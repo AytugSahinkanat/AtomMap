@@ -521,3 +521,23 @@ html.lab-open .app-bar { display: none; }
 .lab-link { display: inline-block; margin-top: 0.35rem; font: 400 0.74rem system-ui, sans-serif; color: var(--accent); border-radius: 4px; }
 .lab-history { margin-bottom: 0.3rem; }
 .lab-history th[scope="row"] { font-variant-numeric: tabular-nums; }
+
+/* Map zoom (experience spec, Requirement 25): three buttons bottom left (the credit is bottom right,
+   the Your map hint top left). At 1x one finger scrolls the page; zoomed in it pans the map. */
+.map-wrap canvas { touch-action: pan-x pan-y; }
+.map-wrap.is-zoomed canvas { touch-action: none; cursor: grab; }
+.map-wrap.is-zoomed.is-panning canvas { cursor: grabbing; }
+.map-zoom { position: absolute; left: 0.4rem; bottom: 0.4rem; z-index: 3; display: flex; gap: 0.25rem; }
+.screen.map .map-zoom button {
+  min-width: 2rem; height: 2rem; padding: 0 0.45rem; border-radius: 6px;
+  font: 500 0.95rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  background: rgba(17, 20, 42, 0.92); color: var(--text); box-shadow: inset 0 0 0 1px var(--border);
+}
+.screen.map .map-zoom button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--accent); }
+.screen.map .map-zoom button:disabled { color: rgba(143, 140, 184, 0.5); opacity: 1; cursor: default; background: rgb(17, 20, 42); }
+.screen.map .map-zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map-wrap .map-credit { max-width: calc(100% - 9.5rem); }
+@media (pointer: coarse), (max-width: 40rem) {
+  .screen.map .map-zoom button { min-width: 2.5rem; height: 2.5rem; font-size: 1.05rem; }
+  .map-wrap .map-credit { max-width: calc(100% - 9.5rem); }
+}

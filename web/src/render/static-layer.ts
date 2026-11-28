@@ -5,6 +5,7 @@
 // Points are drawn by the dynamic layer, not here.
 
 import type { Wall } from '../edges/walls';
+import { FIT, clampZoom, sameZoom, zoomedView, type Zoom } from './zoom';
 
 /** Colours from .kiro/steering/design.md. Edges are background: thin and dim. */
 export const STATIC_COLOURS = {
@@ -227,8 +228,12 @@ export class StaticLayer {
   private lastDpr = -1;
   /** Count of real redraws, for tests. */
   redrawCount = 0;
-  /** View of the last draw, shared with the dynamic layer. */
+  /** View of the last draw (the fit view through the zoom), shared with the dynamic layer. */
   view: View = { scale: 1, offsetX: 0, offsetY: 0, height: 0 };
+  /** The fit view of the last draw (zoom 1x). */
+  fitted: View = { scale: 1, offsetX: 0, offsetY: 0, height: 0 };
+  /** The zoom on top of the fit view (experience spec, Requirement 25). A new size resets it. */
+  zoom: Zoom = FIT;
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -249,6 +254,8 @@ export class StaticLayer {
     if (scene === this.lastScene && w === this.lastW && h === this.lastH && dpr === this.lastDpr) {
       return false;
     }
+    // A new size goes back to the fit view (Requirement 25.5); a new scene object keeps the zoom.
+    if (w !== this.lastW || h !== this.lastH) this.zoom = FIT;
     this.lastScene = scene;
     this.lastW = w;
     this.lastH = h;
@@ -260,9 +267,27 @@ export class StaticLayer {
     this.canvas.style.height = `${h}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    this.view = fitView(scene, w, h);
+    this.fitted = fitView(scene, w, h);
+    this.zoom = clampZoom(this.zoom, w, h);
+    this.view = zoomedView(this.fitted, this.zoom);
     drawStaticScene(this.ctx, scene, this.view, w, h);
     this.redrawCount++;
     return true;
+  }
+
+  /** Draw through a new zoom (clamped). Returns true when the view changed. */
+  setZoom(z: Zoom): boolean {
+    const next = clampZoom(z, this.lastW, this.lastH);
+    if (sameZoom(next, this.zoom) || this.lastScene === null) return false;
+    this.zoom = next;
+    this.view = zoomedView(this.fitted, next);
+    drawStaticScene(this.ctx, this.lastScene, this.view, this.lastW, this.lastH);
+    this.redrawCount++;
+    return true;
+  }
+
+  /** CSS size of the last draw. */
+  get size(): { w: number; h: number } {
+    return { w: this.lastW, h: this.lastH };
   }
 }

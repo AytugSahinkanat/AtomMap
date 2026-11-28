@@ -218,6 +218,11 @@ You_Line: `You: ${valid}` plus ` (${clashes.length} clashes not counted)` when t
 - "Show them on the map" calls the Plan_Selector (`scoreboard.selectPlan`), so the map, the legend, the Tutor's plan line and the exports all follow, as for a click on the card. For a Hand_Pick answer it draws the Valid_Picks as diamonds on the final map; the exports stay with the plans.
 - A click or Enter on a Point after a finished run keeps the Tutor's "why" as before and also writes the box's which line. The box rings the neighbours only while the map shows a plan other than the Hybrid, so it never draws over the Tutor's own ring.
 - The Lab_Label comes in through the input; until the Lab exists (task 14) it is always null.
+### Map zoom
+
+`render/zoom.ts` is pure. A zoom is `{k, tx, ty}` applied to the fit view in screen space: `screen' = k * screen + t`. It is again a `View`: `scale * k`, `offsetX * k + tx` and `height - k * height + k * offsetY - ty` (`zoomedView`), so `toScreenX`, `toWorldX`, the static drawing and the halo radius `(r / 2) * view.scale` work unchanged. `zoomAt(z, factor, x, y, w, h)` keeps the point under (x, y) still, `clampZoom` keeps `k` in 1 to 8 and `t` in `[w - k w, 0] x [h - k h, 0]`, so the map always covers its box. `FIT = {k: 1, tx: 0, ty: 0}` is the fit view exactly.
+
+The static layer keeps its fit view and draws through the zoom; a new size resets the zoom to FIT. The dynamic layer gets new screen positions with `movePoints` (its picks, glow, rings and marks are kept, they are per Point). `render/gestures.ts` is a pure pointer machine: a press that moves less than 5 px is a tap (handled on release), more is a pan; two pointers pinch. map.ts binds it to the dynamic canvas, with the wheel. At 1x the canvas has `touch-action: pan-x pan-y`, so one finger scrolls the page; zoomed in it has `touch-action: none`. The three buttons sit in a row in the bottom left corner of the map box (the credit is bottom right, the hint top left); "+" and "−" zoom by 2x around the centre, "Fit" goes back to 1x, with a 200 ms ease-out unless reduced motion is set.
 ### Daily_Map
 
 `buildDailyMap(seed)` with `mulberry32(seed)` (already in `your-map/editor.ts`):

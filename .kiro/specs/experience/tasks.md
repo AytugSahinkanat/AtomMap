@@ -242,6 +242,13 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
 - [x] 17. Final checkpoint - Ensure all tests pass
   - All tests, the layout check and the smoke test; the owner runs `npm run record-results -- --check` to confirm the 30 measured runs reproduce; ask the user if questions arise.
 
+- [x] 18. Map zoom
+  - [x] 18.1 The view: `render/zoom.ts` (zoom around a point, the 1x to 8x limits, the pan clamp, fit); the static and dynamic layers draw through it
+    - _Requirements: 25.4, 25.6, 25.9_
+  - [x] 18.2 The gestures and buttons: wheel, pinch, pan, tap on release (`render/gestures.ts`), "+", "−", "Fit", reset on Scene change and resize, reduced motion
+    - _Requirements: 25.1, 25.2, 25.3, 25.5, 25.7, 25.8_
+  - [x] 18.3 Tests: view unit and property tests, the gesture machine (a tap hits the right Point when zoomed, a drag picks nothing), the layout check on Kadıköy zoomed in at both sizes
+    - _Requirements: 25.3, 25.4, 25.7_
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The UI property tests are collected in Task 15, after the Lab. The Engine properties (Tasks 2.4, 2.5, 3.3, 3.4) are not optional, because the Engine changes must not move the measured results. The example tests in Tasks 10.3 and 10.5 are not optional either.

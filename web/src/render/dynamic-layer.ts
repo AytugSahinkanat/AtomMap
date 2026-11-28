@@ -139,6 +139,16 @@ export class DynamicLayer {
     this.dirty = true;
   }
 
+  /**
+   * New screen positions for the same Points (the map was zoomed or panned): every per-Point state
+   * (picks, glow, pulses, rings, marks, the Atoms) stays, only where it is drawn changes.
+   */
+  movePoints(xy: ArrayLike<number>): void {
+    if (Math.floor(xy.length / 2) !== this.n) return;
+    this.pos = Float32Array.from(xy as ArrayLike<number>);
+    this.dirty = true;
+  }
+
   /** Clear run state but keep positions. */
   reset(): void {
     this.finalView = false;

@@ -12,7 +12,7 @@
 // message; a run in progress; a finished run with the Tutor.
 // Part 2, the scene flow: the Choose_Scene; for the wifi hall, Kadıköy, both US maps and Today's map the
 // Map_Scene, the Run_Scene, the Results_Scene and the Results_Scene with "Show the list" open (its list
-// must scroll to its last item); the Lab (idle, a run in progress, after two runs with the history and the cards); the Results_Page. The runs of part 2 happen at 1366 x 768; the
+// must scroll to its last item); the map zoom on Kadıköy; the Lab (idle, a run in progress, after two runs with the history and the cards); the Results_Page. The runs of part 2 happen at 1366 x 768; the
 // Map_Scene and the Results_Scene are then checked again at 375 x 667 by resizing the same page.
 // Run numbers: the test page fixes them (crypto.getRandomValues is stubbed for one-number requests in
 // the test page only), so every check runs with Run #1. The app has no switch for this.
@@ -313,6 +313,63 @@ try {
     await atSize(page, WIDE);
     console.log(`layout-check: ${name} done at ${secs()}`);
   }
+
+  // Map zoom (Requirement 25) on Kadıköy, at both sizes: zoom in with "+", the buttons are on the map
+  // and clear of the credit, nothing overflows, a click on a café while zoomed adds it to the hand
+  // pick, a drag adds nothing, and "Fit" goes back.
+  for (const vp of [WIDE, NARROW]) {
+    await atSize(page, vp);
+    await page.goto(`${origin}/#/map/kadikoy`);
+    await page.waitForFunction(() => document.querySelectorAll("main.mapflow").length === 1 && document.querySelector("main.mapflow").dataset.scene === "map", undefined, { timeout: LOAD });
+    await page.locator('main.mapflow ul[aria-label="Points"] li').first().waitFor({ state: "attached", timeout: LOAD });
+    await page.waitForTimeout(900);
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: "Zoom in" }).click();
+      await page.waitForTimeout(300);
+    }
+    const z = await page.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); if (!e || e.hidden || e.closest("[hidden]")) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      const wrap = r(".map-wrap"), bar = r(".map-zoom"), credit = r(".map-credit"), hint = r(".map-hint");
+      const buttons = [...document.querySelectorAll(".map-zoom button")].map((b) => { const x = b.getBoundingClientRect(); return Math.min(x.width, x.height); });
+      const overlaps = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+      return {
+        zoomed: document.querySelector(".map-wrap").classList.contains("is-zoomed"),
+        inside: !!wrap && !!bar && bar.l >= wrap.l && bar.r <= wrap.r && bar.t >= wrap.t && bar.b <= wrap.b,
+        coversNote: overlaps(bar, credit) || overlaps(bar, hint),
+        smallest: Math.min(...buttons),
+        labels: [...document.querySelectorAll(".map-zoom button")].map((b) => b.getAttribute("aria-label")),
+      };
+    });
+    if (!z.zoomed) problems.push(`${vp.name}, zoom: "+" did not zoom in`);
+    if (!z.inside) problems.push(`${vp.name}, zoom: the buttons are not inside the map box`);
+    if (z.coversNote) problems.push(`${vp.name}, zoom: the buttons cover the credit or the hint`);
+    if (vp === NARROW && z.smallest < 40) problems.push(`${vp.name}, zoom: a button is ${z.smallest} px, under 40 px`);
+    if (z.labels.join("|") !== "Zoom in|Zoom out|Fit the whole map") problems.push(`${vp.name}, zoom: labels ${z.labels.join(", ")}`);
+    await checkFlow(page, vp, "Kadıköy: zoomed in");
+    const count = () => page.locator(".hand-pick-count").textContent();
+    const box = await page.locator(".map-wrap canvas").last().boundingBox();
+    const before = await count();
+    let picked = false;
+    for (let gy = 0.2; gy <= 0.8 && !picked; gy += 0.05)
+      for (let gx = 0.2; gx <= 0.8 && !picked; gx += 0.05) {
+        await page.mouse.click(box.x + box.width * gx, box.y + box.height * gy);
+        if ((await count()) !== before) picked = true;
+      }
+    if (!picked) problems.push(`${vp.name}, zoom: no click on the zoomed map added a café to the hand pick`);
+    const after = await count();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 25, { steps: 6 });
+    await page.mouse.up();
+    if ((await count()) !== after) problems.push(`${vp.name}, zoom: a drag changed the hand pick`);
+    await page.getByRole("button", { name: "Fit the whole map" }).click();
+    await page.waitForTimeout(400);
+    if (await page.evaluate(() => document.querySelector(".map-wrap").classList.contains("is-zoomed"))) problems.push(`${vp.name}, zoom: "Fit" did not go back to 1x`);
+    await checkFlow(page, vp, "Kadıköy: after Fit");
+    await page.getByRole("button", { name: "Clear my picks" }).click();
+  }
+  await atSize(page, WIDE);
+  console.log(`layout-check: the map zoom done at ${secs()}`);
 
   // The lab: idle, during a run, after two runs (history rows, cards), at both sizes.
   {

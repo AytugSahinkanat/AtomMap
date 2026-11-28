@@ -374,3 +374,16 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 10. ON a Lab_Run, THE box SHALL show the Lab_Label.
 11. EVERY number in the box SHALL come from the run; THE UI SHALL compute nothing beyond counting and checking the sets. THE Tutor SHALL stay as it is.
 12. THE Results_Scene with the box SHALL fit 1366 x 768 without vertical page scroll and work at 375 px without horizontal scroll.
+
+### Requirement 25: Map zoom
+**User Story:** As a visitor on a dense map (323 cafés in a small box, a wide GeoJSON on Your_Map), I want to zoom in and move around, so that I can see and click one point.
+#### Acceptance Criteria
+1. THE map of the Map_Scene, the Run_Scene, the Results_Scene and the Lab SHALL zoom with the mouse wheel around the cursor and with a two-finger pinch on touch screens. The Card_Previews of the Choose_Scene SHALL NOT zoom.
+2. WHILE the map is zoomed in, dragging with the mouse or one finger SHALL pan it. AT 1x a one-finger drag SHALL scroll the page as before.
+3. THE map SHALL have three buttons "+", "−" and "Fit", with the accessible names "Zoom in", "Zoom out" and "Fit the whole map", reachable by keyboard, at least 40 CSS px on phones, and placed so that they never cover the map's own notes (the OpenStreetMap credit and the Your_Map hint).
+4. THE zoom SHALL go from 1x (the fit view of the ui spec, the smallest) to 8x, and the pan SHALL be clamped so that the map always covers its box.
+5. THE view SHALL go back to the fit view on every Scene change and whenever the map box changes size.
+6. EVERYTHING drawn on the map SHALL follow the view: streets, walls, lines, Points, picks, Clashes, Atoms and their glow, Blockade_Halos, the Tutor's ring, the plan shown by "Show them on the map", Your_Map's frame, and the screen positions of the accessible Point list. Dots, rings and line widths SHALL keep their screen size; things that stand for a real distance (the Blockade_Halo of r/2) SHALL scale with the zoom.
+7. A press that moves less than 5 CSS px SHALL act as a click, on release: the Hand_Pick, "why this point", editing Your_Map and picking Points SHALL work as before, with a hit radius of 12 screen px at every zoom. A longer move SHALL pan and SHALL NOT pick or edit anything. A click on Your_Map in edit mode SHALL add the Point at the metres under the cursor in the zoomed view, inside the 90 x 60 m area as before.
+8. WHERE `prefers-reduced-motion: reduce` is set, THE buttons SHALL change the view at once, with no animated zoom.
+9. THE zoom SHALL NOT change the request, the run, the results, the exports, "Copy request" or the run log.

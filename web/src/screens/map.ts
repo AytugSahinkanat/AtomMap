@@ -44,6 +44,12 @@ import { yourMapLabel } from "../your-map/label";
 import { atomsNotNeeded, atomsNotNeededNote, fixtureMatches, mapCheck } from "../data/map-checks";
 import { buildAnswer, whichLine, type Answer, type AnswerInput, type MapWords } from "../answer";
 import { createAnswerBox } from "./answer-box";
+import { createGestures } from "../render/gestures";
+import { BUTTON_FACTOR, FIT, MAX_K, panBy, sameZoom, zoomAt, zoomBetween, type Zoom } from "../render/zoom";
+/** The buttons' zoom takes this long (no animation with reduced motion). */
+const ZOOM_MS = 200;
+/** Wheel: zoom factor exp(-deltaY * rate), about 1.16x per notch of 100 px. */
+const WHEEL_RATE = 0.0015;
 import { createLabView, type ShownRun } from "../lab/lab-view";
 import { labFirstLine, labLabel, SHOTS_DEFAULT, TOP_DEFAULT_PERCENT, type LabRun } from "../lab/lab-model";
 import { icon as labIcon } from "../lab/icons";
@@ -548,21 +554,17 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
 
   // Why this point: click or tap on a Point after a finished run. A click on
   // no Point leaves the answer. leaveWhy does nothing when no answer is shown.
-  dynamicCanvas.addEventListener("pointerdown", (e) => {
+  function handleTap(px: number, py: number): void {
     // Your map, in the editor state: a click on a Point removes it, a click on an empty spot adds one.
     // The Hand_Pick: a click on a Point picks or unpicks it (Requirement 9.1).
     if (handOpen()) {
-      const box = dynamicCanvas.getBoundingClientRect();
-      const hit = nearestPoint(pointXY, e.clientX - box.left, e.clientY - box.top, 12);
+      const hit = nearestPoint(pointXY, px, py, 12);
       const hitId = hit >= 0 ? scene?.points[hit]?.id : undefined;
       if (hitId !== undefined) toggleHand(hitId);
       return;
     }
     if (mode === "your_map" && editorOpen()) {
       if (yourState === null || scene === null) return;
-      const box = dynamicCanvas.getBoundingClientRect();
-      const px = e.clientX - box.left;
-      const py = e.clientY - box.top;
       const hit = nearestPoint(pointXY, px, py, 12);
       const hitId = hit >= 0 ? (scene.points[hit]?.id ?? null) : null;
       const view = staticLayer.view;
@@ -570,8 +572,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       return;
     }
     if (!finishedShown) return;
-    const r = dynamicCanvas.getBoundingClientRect();
-    const i = nearestPoint(pointXY, e.clientX - r.left, e.clientY - r.top, 12);
+    const i = nearestPoint(pointXY, px, py, 12);
     if (i < 0) {
       strip.leaveWhy();
       answerWhich(null);
@@ -582,8 +583,143 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       strip.showWhy(id);
       answerWhich(id);
     }
+  }
+
+  // ---- map zoom (experience spec, Requirement 25) ----
+  // A press acts on release (a short press is a tap, a longer move pans); the wheel and a pinch zoom.
+  const gestures = createGestures();
+  /** The flow scene the zoom belongs to: a new scene goes back to the fit view. */
+  let zoomScene: FlowScene | null = null;
+  let zoomAnim = 0;
+  const zoomBar = document.createElement("div");
+  zoomBar.className = "map-zoom";
+  zoomBar.setAttribute("role", "group");
+  zoomBar.setAttribute("aria-label", "Map zoom");
+  const zoomButton = (text: string, label: string, onClick: () => void): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    zoomBar.append(b);
+    return b;
+  };
+  const zoomInBtn = zoomButton("+", "Zoom in", () => zoomByButton(BUTTON_FACTOR));
+  const zoomOutBtn = zoomButton("\u2212", "Zoom out", () => zoomByButton(1 / BUTTON_FACTOR));
+  const zoomFitBtn = zoomButton("Fit", "Fit the whole map", () => animateZoom(() => FIT));
+  wrap.append(zoomBar);
+
+  /** Move every Point of the map to its place in the view now. Per-Point state stays. */
+  function placePoints(): void {
+    if (scene === null) return;
+    const view = staticLayer.view;
+    const xy: number[] = [];
+    const screen = scene.points.map((p) => {
+      const sx = toScreenX(view, p.x);
+      const sy = toScreenY(view, p.y);
+      xy.push(sx, sy);
+      return { id: p.id, x: sx, y: sy };
+    });
+    pointXY = xy;
+    dynamicLayer.movePoints(xy);
+    a11y.setPositions(screen);
+  }
+  /** The buttons, the cursor and touch-action follow the zoom. */
+  function syncZoomUi(): void {
+    const k = staticLayer.zoom.k;
+    zoomInBtn.disabled = k >= MAX_K;
+    zoomOutBtn.disabled = k <= 1;
+    zoomFitBtn.disabled = k <= 1;
+    // At 1x one finger scrolls the page; zoomed in it pans the map.
+    wrap.classList.toggle("is-zoomed", k > 1);
+  }
+  function applyZoom(z: Zoom): void {
+    if (!staticLayer.setZoom(z)) return;
+    placePoints();
+    dynamicLayer.draw(true);
+    syncZoomUi();
+  }
+  function stopZoomAnim(): void {
+    if (zoomAnim) cancelAnimationFrame(zoomAnim);
+    zoomAnim = 0;
+  }
+  /** Animate to a target zoom (200 ms ease-out), or jump with reduced motion (Requirement 25.8). */
+  function animateZoom(target: (from: Zoom) => Zoom, step?: (from: Zoom, t: number) => Zoom): void {
+    stopZoomAnim();
+    const from = staticLayer.zoom;
+    const to = target(from);
+    const { w, h } = staticLayer.size;
+    if (reducedQuery?.matches) {
+      applyZoom(to);
+      return;
+    }
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - t0) / ZOOM_MS);
+      applyZoom(t >= 1 ? to : step ? step(from, t) : zoomBetween(from, to, t, w, h));
+      zoomAnim = t < 1 ? requestAnimationFrame(frame) : 0;
+    };
+    zoomAnim = requestAnimationFrame(frame);
+  }
+  /** "+" and "−": around the centre of the map, so the centre stays still. */
+  function zoomByButton(factor: number): void {
+    const { w, h } = staticLayer.size;
+    const at = (z: Zoom, f: number) => zoomAt(z, f, w / 2, h / 2, w, h);
+    animateZoom((z) => at(z, factor), (z, t) => at(z, Math.pow(factor, 1 - Math.pow(1 - t, 3))));
+  }
+  /** Back to the fit view at once (a new Scene; Requirement 25.5). */
+  function resetZoom(): void {
+    stopZoomAnim();
+    applyZoom(FIT);
+    syncZoomUi();
+  }
+  const canvasXY = (e: PointerEvent | WheelEvent): [number, number] => {
+    const box = dynamicCanvas.getBoundingClientRect();
+    return [e.clientX - box.left, e.clientY - box.top];
+  };
+  dynamicCanvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    stopZoomAnim();
+    const [x, y] = canvasXY(e);
+    gestures.down(e.pointerId, x, y, staticLayer.zoom.k > 1);
+    // Zoomed in, the map keeps the pointer for the pan. At 1x a touch stays free to scroll the page.
+    if (e.pointerType !== "touch" || staticLayer.zoom.k > 1) dynamicCanvas.setPointerCapture?.(e.pointerId);
   });
-  document.addEventListener("keydown", (e) => {
+  dynamicCanvas.addEventListener("pointermove", (e) => {
+    const [x, y] = canvasXY(e);
+    const a = gestures.move(e.pointerId, x, y);
+    const { w, h } = staticLayer.size;
+    if (a.kind === "pan") applyZoom(panBy(staticLayer.zoom, a.dx, a.dy, w, h));
+    else if (a.kind === "pinch") applyZoom(panBy(zoomAt(staticLayer.zoom, a.factor, a.x, a.y, w, h), a.dx, a.dy, w, h));
+    wrap.classList.toggle("is-panning", gestures.active);
+  });
+  dynamicCanvas.addEventListener("pointerup", (e) => {
+    const [x, y] = canvasXY(e);
+    const a = gestures.up(e.pointerId, x, y);
+    wrap.classList.toggle("is-panning", gestures.active);
+    if (a.kind === "tap") handleTap(a.x, a.y);
+  });
+  for (const type of ["pointercancel", "lostpointercapture"] as const) {
+    dynamicCanvas.addEventListener(type, (e) => {
+      gestures.cancel(e.pointerId);
+      wrap.classList.toggle("is-panning", gestures.active);
+    });
+  }
+  dynamicCanvas.addEventListener(
+    "wheel",
+    (e) => {
+      const { w, h } = staticLayer.size;
+      const [x, y] = canvasXY(e);
+      const lines = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1;
+      const next = zoomAt(staticLayer.zoom, Math.exp(-e.deltaY * lines * WHEEL_RATE), x, y, w, h);
+      // Zooming out at 1x (or in at 8x) changes nothing: then the page scrolls as before.
+      if (sameZoom(next, staticLayer.zoom)) return;
+      e.preventDefault();
+      stopZoomAnim();
+      applyZoom(next);
+    },
+    { passive: false },
+  );  document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && el.isConnected && sceneNow === "lab") {
       // Escape leaves the lab (Requirement 15.5), unless it only closes an open list or a which line.
       e.preventDefault();
@@ -935,6 +1071,11 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     placeLabParts(sceneNow === "lab");
     // The results controls (seed, run again, back, exports) belong to the Results_Scene only.
     el.dataset.scene = sceneNow;
+    // Every Scene change goes back to the fit view (Requirement 25.5).
+    if (zoomScene !== sceneNow) {
+      zoomScene = sceneNow;
+      resetZoom();
+    }
   }
 
   el.append(labView.bar, flowHeading, strip.el, message, noData, run.el, mapRow);
@@ -1425,6 +1566,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       const names = answerNames();
       for (const p of scene.points) a11y.setPointText(p.id, names?.get(p.id) ?? p.id);
       dynamicLayer.draw(true);
+      syncZoomUi(); // a new size went back to the fit view
       run.resync(); // the final map survives a new size (finished panel opens)
       if (finishedShown && selectedPlan !== "Hybrid") paintPlan(selectedPlan); // resync drew the Hybrid map
       applyRing(); // setPoints and resync may have cleared the Tutor ring
