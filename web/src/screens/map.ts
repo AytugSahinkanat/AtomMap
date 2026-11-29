@@ -1670,7 +1670,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     // The lab's run button follows the same state, and says why it waits.
     labView.setRunButton({
       enabled: ready && choice !== null && !running && !run.active && !yourEmpty,
-      text: running ? "Running…" : ready ? (finishedShown ? "Run again" : "Run") : failed ? "The simulator could not load" : `Getting the simulator ready… ${pct}%`,
+      text: running ? "Running…" : ready ? (labHistory.length > 0 ? "Run again" : "Run") : failed ? "The simulator could not load" : `Getting the simulator ready… ${pct}%`,
     });
     if (!ready) announcedReady = false; // a new worker after a stopped run: announce again
     if (ready && !announcedReady) {

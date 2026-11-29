@@ -192,7 +192,7 @@ export function createLabView(deps: LabViewDeps): LabView {
   const runBtn = document.createElement("button");
   runBtn.type = "submit";
   runBtn.className = "lab-run";
-  runBtn.textContent = "Run again";
+  runBtn.textContent = "Run"; // "Run again" once the first Lab_Run is in the history
   const form = document.createElement("form");
   form.className = "lab-form";
   form.noValidate = true;

@@ -9,6 +9,7 @@
     "build": "node scripts/build-site.mjs",
     "smoke": "node scripts/smoke.mjs",
     "record-results": "node scripts/record-results.mjs",
+    "record-how-it-works": "node scripts/record-how-it-works.mjs",
     "measure-limit": "node scripts/measure-limit.mjs",
     "measure-challenges": "node scripts/measure-challenges.mjs",
     "check-maps": "node scripts/check-maps.mjs",

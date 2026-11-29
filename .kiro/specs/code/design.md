@@ -9,7 +9,7 @@ Principles:
 - **Apart from the maps.** A separate worker, never the map Worker, and never both at once. User code cannot reach the map Worker, its Engine instance or any map result.
 - **Honest by construction.** Every terminal line and time, every number in the Check_Line, every glow in the Atom_Picture and every Guide_Claim comes from what really ran. The Check says what it checks and what it does not.
 - **Logic in Python.** The rules (Limits, Check, Exact_Max, errors) live in `atommap.code`, the worker only passes messages, and the page only shows them (structure steering).
-- **No new dependencies, no new hosts.** The same wheels, no editor library, no web font.
+- **No new dependencies, no new hosts.** The same wheels, no editor library. The fonts are the site's own files (experience spec, Requirement 36).
 
 ## Architecture
 

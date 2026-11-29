@@ -12,6 +12,8 @@ import {
   snapshot,
   STAGGER_MS,
 } from "./transitions";
+import { isListed } from "./maps";
+import { createTopBar } from "./top-bar";
 
 export type StepScene = "choose" | "map" | "run" | "results";
 
@@ -73,12 +75,6 @@ export function createStage(): Stage {
   const el = document.createElement("div");
   el.className = "app";
 
-  const bar = document.createElement("header");
-  bar.className = "app-bar";
-  const brand = document.createElement("a");
-  brand.className = "app-brand";
-  brand.href = "#/";
-  brand.textContent = "AtomMap";
   const steps = document.createElement("nav");
   steps.className = "scene-steps";
   steps.setAttribute("aria-label", "Steps");
@@ -100,11 +96,9 @@ export function createStage(): Stage {
   });
   steps.append(ol);
   steps.hidden = true;
-  const results = document.createElement("a");
-  results.className = "results-link";
-  results.href = "#/results";
-  results.textContent = "What we measured";
-  bar.append(brand, steps, results);
+  // The Top_Bar holds the Brand_Mark, the Wordmark, these Scene_Steps and the Nav.
+  const topBar = createTopBar({ steps, isListed });
+  const bar = topBar.el;
 
   const slot = document.createElement("div");
   slot.className = "stage";
@@ -221,6 +215,9 @@ export function createStage(): Stage {
     },
     setStep(scene) {
       steps.hidden = scene === null || scene === "choose";
+      // Map Scenes: 17 px Wordmark, no Tag_Line, so the bar stays at most 40 px high.
+      topBar.setCompact(scene !== null && scene !== "choose");
+      topBar.refresh();
       for (const li of items) {
         const current = li.dataset.scene === scene;
         li.classList.toggle("is-current", current);

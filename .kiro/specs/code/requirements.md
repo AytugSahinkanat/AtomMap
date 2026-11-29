@@ -8,7 +8,7 @@ The hard deadline is the night of November 30, 2026: built, tested and checked b
 
 The Engine, the map Worker, the Lab and the steering rules are defined in the engine, ui, tutor and experience specs. This spec adds to them and does not change any of their results. All rules of `.kiro/steering/honesty.md` apply, and the look follows the "Code area" section of `.kiro/steering/design.md`.
 
-Out of scope: real hardware, accounts, a server, sharing code with other people, loading code from a link, an editor library, other languages than Python, a web font (it may come with the first page change, a later spec).
+Out of scope: real hardware, accounts, a server, sharing code with other people, loading code from a link, an editor library, other languages than Python.
 
 ## Glossary
 
@@ -51,7 +51,7 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 1. THE app SHALL have the route `#/code` (the Code_Area with the last Item opened in this browser, or "Six atoms in a ring" on the first visit) and `#/code/<id>` (the Code_Area with that Item). An unknown id SHALL open `#/code` and replace the address.
 2. THE Lab's "For developers" box SHALL link to the Code_Area with "Write your own code". The first page links to it later (a later spec); the route SHALL work without that link.
 3. AT 1366 x 768 THE Code_Area SHALL have three columns: the Item list on the left, the Editor in the middle, the Output_Panel on the right, with no vertical page scroll. AT 375 px it SHALL be one column with no horizontal scroll and every control reachable.
-4. THE Code_Area SHALL be darker like the Lab and SHALL use the system monospace stack for code and readouts, and no web font.
+4. THE Code_Area SHALL be darker like the Lab and SHALL use JetBrains Mono (experience spec, Requirement 36) for code and readouts, with the system monospace stack behind it.
 5. THE Code_Area SHALL be on unless the build-time setting `VITE_CODE_AREA=0` is set, so the tests that need it off can still turn it off. In a default build (the one CI deploys, the smoke test and the layout check) `#/code` opens the Code_Area and the Lab shows the link "Write your own code". With `VITE_CODE_AREA=0`, `#/code` opens the Choose_Scene and no link is shown. Nothing at runtime SHALL change it.
 
 ### Requirement 2: The Code_Worker and memory

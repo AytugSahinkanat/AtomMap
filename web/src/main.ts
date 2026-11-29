@@ -14,6 +14,7 @@ import { createChooseScene } from "./scenes/choose";
 import { isListed, mapEntry } from "./scenes/maps";
 import { formatRoute, parseRoute, type MapSlug, type Route } from "./scenes/router";
 import { createStage } from "./scenes/stage";
+import { createTopBar, type TopBar } from "./scenes/top-bar";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
 import { createCodeArea, type CodeArea } from "./code/code-area";
@@ -224,6 +225,7 @@ function showChoose(): Promise<void> {
         f.exitLab("map");
         routing = false;
       }
+      document.documentElement.classList.add("ground");
       stage.slot.replaceChildren(choose.el);
       top = "choose";
       stage.setStep(null);
@@ -259,6 +261,9 @@ function openMap(slug: MapSlug): Promise<void> {
   });
 }
 
+/** The Top_Bar of the Results_Page, made the first time it is shown. */
+let resultsBar: TopBar | null = null;
+
 async function route(): Promise<void> {
   if (stage.locked) {
     // Applied when the transition ends: only the latest address counts.
@@ -268,6 +273,8 @@ async function route(): Promise<void> {
   const hash = location.hash;
   lastHash = hash;
   const r = parseRoute(hash);
+  // Page_Ground (Requirement 27): only the Choose_Scene and the Results_Page have it.
+  if (r.scene !== "choose" && r.scene !== "measured") document.documentElement.classList.remove("ground");
   if (r.scene === "code") {
     await showCode(r.item);
     return;
@@ -282,8 +289,14 @@ async function route(): Promise<void> {
       routing = false;
     }
     document.documentElement.classList.remove("lab-open");
+    document.documentElement.classList.add("ground");
     const container = document.createElement("div");
-    root.replaceChildren(container);
+    container.className = "ground-col";
+    // The same bar as the app's, above the page (Requirement 28.1): full Wordmark and Tag_Line.
+    resultsBar ??= createTopBar({ steps: null, isListed });
+    resultsBar.setCompact(false);
+    resultsBar.refresh();
+    root.replaceChildren(resultsBar.el, container);
     await showResults(container);
     const h = container.querySelector<HTMLElement>("h1");
     if (h && location.hash === hash) {

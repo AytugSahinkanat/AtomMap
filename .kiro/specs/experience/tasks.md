@@ -251,31 +251,31 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     - _Requirements: 25.3, 25.4, 25.7_
 ### The look (Requirements 26 to 38), December 1, 2026
 Built on December 1, after the Code_Area's final checkpoint is green; frozen that evening. If time runs short, cut in this order: the Map_Switcher (Task 25.2), How_It_Works step 04 (part of Task 24.2), the Page_Ground hatch (part of Task 19.2).
-- [ ] 19. Steering, fonts and tokens
-  - [ ] 19.1 Apply the steering and the code spec wording
+- [x] 19. Steering, fonts and tokens
+  - [x] 19.1 Apply the steering and the code spec wording
     - The design's "Steering text" word for word into `.kiro/steering/design.md`; the four lines of "Code spec wording changes"
     - _Requirements: 37.1, 37.2_
-  - [ ] 19.2 Add the fonts and the Look_Tokens
+  - [x] 19.2 Add the fonts and the Look_Tokens
     - The eight woff2 files from `@fontsource/space-grotesk@5.3.0` and `@fontsource/jetbrains-mono@5.3.0` into `web/public/fonts/` with both LICENSE files and `fonts.json` (integrity, sha256); `@font-face` with latin and latin-ext ranges and `font-display: swap`; `--font-display`, `--font-mono` and the Look_Tokens, `.plate`, `.surface`, `.glass`, the buttons, `.eyebrow`, the Grain; the Page_Ground on `html.ground`
     - _Requirements: 26.1, 26.5, 26.9, 27.1, 27.2, 27.3, 27.4, 36.1, 36.2, 36.3, 36.5_
-- [ ] 20. The recorded data
-  - [ ] 20.1 Record the Hero_Shots
+- [x] 20. The recorded data
+  - [x] 20.1 Record the Hero_Shots
     - `scripts/record_hero_shots.py` (seed 1, `run_user_code` on `items/ring.py`, the replay order, the versions); `web/public/hero-shots.json`; `engine/tests/test_hero_shots.py` (slow) compares a fresh run exactly
     - _Requirements: 29.10, 38.2_
-  - [ ] 20.2 Record the How_File
+  - [x] 20.2 Record the How_File
     - `web/scripts/record-how-it-works.mjs` on top of `record-lib.mjs`: Kadıköy, walking, seed 1, Measured_Defaults; the first Hybrid group with its frequencies, the four plans' picks, totals and shares; refuse to write unless they equal the `results.json` row; never write `results.json`
     - _Requirements: 32.4, 32.6_
-- [ ] 21. Top_Bar, brand and Nav
+- [x] 21. Top_Bar, brand and Nav
   - `scenes/top-bar.ts`, the Brand_Mark inline and as `web/favicon.svg`, the Wordmark and the Tag_Line, the Nav in a Glass pill (Code only while CODE_AREA is on), `labTarget`, the Lab's "Run" before the first Lab_Run, the bar on the Results_Page, 40 px on the map Scenes
   - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6_
-- [ ] 22. The hero
-  - [ ] 22.1 The hero text and buttons
+- [x] 22. The hero
+  - [x] 22.1 The hero text and buttons
     - The two columns, the eyebrow, title, teal line and muted line (the park trees variant behind its release), the three buttons, "Start with a map" (scroll and focus, instant with reduced motion), the small line
     - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.11_
-  - [ ] 22.2 The Hero_Ring replay
+  - [x] 22.2 The Hero_Ring replay
     - `hero/replay.ts` (pure) and `scenes/hero.ts`: the atoms, the lines from the cut, the bars, 2.5 shots a second in the replay order, the counting caption, start in view, pause and "Replay", hidden page, reduced motion, the "SIMULATION" label, redraw after the fonts load
     - _Requirements: 29.5, 29.6, 29.7, 29.8, 29.9, 36.6_
-  - [ ] 22.3 Follow an atom
+  - [x] 22.3 Follow an atom
     - Mouse, touch, arrow keys and Escape, blur; the followed shots only; the rings and accent lines; the bars "when atom N lit up"; the caption and the live region once per selection; reduced motion
     - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.6, 30.7, 30.8_
 - [ ] 23. The Path_Strip

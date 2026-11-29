@@ -8,6 +8,7 @@ import { drawPreview } from "./card-preview";
 import { getChips, MAPS, MapGateError, onChips, setChips, type ChipState, type MapEntry } from "./maps";
 import type { MapSlug } from "./router";
 import { readToday } from "../daily/today";
+import { createHero, type Hero } from "./hero";
 
 export const CHOOSE_TITLE = "Choose a map";
 export const CHOOSE_QUESTION =
@@ -21,6 +22,8 @@ export interface ChooseDeps {
 export interface ChooseScene {
   el: HTMLElement;
   heading: HTMLElement;
+  /** The hero (its Plate has the mount point for the Hero_Ring). */
+  hero: Hero;
   /** Parts that come in one after another when the scene opens. */
   enterParts(): HTMLElement[];
   /** Redraw every card (its data may have changed, for example Your map's points). */
@@ -73,7 +76,7 @@ function radioChip(
 
 export function createChooseScene(deps: ChooseDeps): ChooseScene {
   const el = document.createElement("main");
-  el.className = "scene choose";
+  el.className = "scene choose ground-col";
   el.setAttribute("aria-labelledby", "choose-title");
   const heading = document.createElement("h1");
   heading.id = "choose-title";
@@ -84,7 +87,17 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   question.textContent = CHOOSE_QUESTION;
   const grid = document.createElement("div");
   grid.className = "map-cards";
-  el.append(heading, question, grid);
+  // The maps section: its id is the target of the Nav link and of "Start with a map".
+  const maps = document.createElement("section");
+  maps.id = "maps";
+  maps.className = "choose-maps ground-line";
+  maps.append(heading, question, grid);
+  const hero = createHero({
+    isListed: (s) => MAPS.some((m) => m.slug === s),
+    parkTreesReleased: MAPS.some((m) => (m.slug as string) === "park-trees"),
+    mapsSection: () => maps,
+  });
+  el.append(hero.el, maps);
 
   const cards: Card[] = MAPS.map((entry) => buildCard(entry));
   for (const c of cards) grid.append(c.el);
@@ -221,8 +234,10 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   return {
     el,
     heading,
-    enterParts: () => [heading, question, ...cards.map((c) => c.el)],
+    hero,
+    enterParts: () => [hero.el, heading, question, ...cards.map((c) => c.el)],
     refresh() {
+      hero.refresh();
       readToday(); // "today" is read once each time the Choose_Scene opens
       for (const c of cards) void draw(c);
     },

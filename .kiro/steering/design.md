@@ -17,6 +17,17 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 - Accent `#7f77dd` for buttons and focus
 - Text contrast at least AA on the dark background
 
+## Colours and surfaces
+
+- Plates behind every canvas that shows data: two soft glows (accent at the top left, teal at the bottom right), the 24 px grid at about 7%, over a dark vertical gradient, with a soft vignette. The canvas itself is transparent.
+- Surfaces for every card and panel: a dark vertical gradient, a 1 px light border at 9% and a 1 px light line inside the top edge.
+- Glass for text on a plate: a see-through dark layer with a 9 px blur where the browser has it, and a 1 px light border.
+- A faint grain over each scene, from an inline SVG. On the first page and "What we measured", 1 px rails, + ticks at each section line and a faint hatch outside the rails, not on phones.
+- These gradients are allowed. Still no heavy drop shadows.
+- A glowing atom only ever shows real data. Nothing glows as decoration.
+- Text on glass, plates, surfaces and buttons keeps at least 4.5:1, large text (24 px or more) at least 3:1.
+- The primary button: the dark label `#0b0d17` on a gradient from `#8c85ea` to `#7770dc`.
+
 ## Map
 
 - Atoms glow teal `#5dcaa5`. Glow strength = how often the atom was picked in the shots. Soft blur.
@@ -36,12 +47,13 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 
 ## Type and shape
 
-- One font: the system ui stack. No web fonts.
-- The one exception is the lab: its labels and readouts may use the system monospace stack (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`). Still no web fonts, and nowhere else.
+- Two fonts, self-hosted from the site: Space Grotesk (400 and 500) for the wordmark and headings, JetBrains Mono (400 and 500) for the lab, the code area, buttons, the nav, eyebrows, map tags, the tag line and readouts.
+- Body text stays in the system ui stack. Behind Space Grotesk: the system ui stack. Behind JetBrains Mono: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`. `font-display: swap`.
+- The font files are woff2 in `web/public/fonts/`, latin and latin-ext, with their OFL licences. No request to another host, ever.
+- Buttons and the nav: JetBrains Mono capitals, 12 px, letter spacing 0.08em. Eyebrows the same, in teal, with a small dot.
 - Two weights only: 400 and 500.
 - Numbers use tabular figures.
-- Rounded corners 8 to 10 px.
-- No heavy shadows. No gradients, except the atom glow.
+- Rounded corners: 10 px for glass and buttons, 12 px for cards, 14 px for plates.
 
 ## Motion
 
@@ -50,6 +62,10 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 - A map card opens its map with a container transform: the card preview grows into the map box, about 520 ms, same ease-out.
 - No clicks while a transition runs.
 - A picked point locks in with a small pulse. Its neighbours fade out.
+- The map opening, the first time a map opens in a visit from a card or the map switcher: the background draws from the centre outward (about 0.7 s), the points fade in from 0.6 s with a small teal ring that grows and fades (about 0.6 s), the lines fade in from 1.25 s (about 0.4 s), about 1.7 s in all. A glass caption with the map's real counts. A click or a key skips it and picks nothing. Never on run, results or lab, never from a link.
+- The hero replays 100 recorded shots at 2.5 shots a second, once, with a pause button. Each atom brightens only in a shot where it really lit up, and its glow builds up to how often it really lit up.
+- Following an atom replays only the recorded shots in which it lit up. Its neighbours get a dashed ring.
+- With `prefers-reduced-motion`: no map opening, no replay; the last frame at once.
 - With `prefers-reduced-motion`: no pulses, no glow animation, no scene transitions. Show the final state only. This always works, in every scene and in the lab.
 
 ## Lab
@@ -61,7 +77,7 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 ## Code area
 
 - The lab's darker look: background `#07080f` with the faint measurement grid. Three columns at 1366 px (examples and challenges, the editor, the atoms with the output and the check), one column on phones.
-- Code, line numbers, terminal lines and readouts use the system monospace stack. No web font, no editor library.
+- Code, line numbers, terminal lines and readouts use JetBrains Mono. No editor library.
 - The editor is calm: muted line numbers, the current guide step's lines highlighted with a faint accent band and a bar in the number column (not colour alone). No syntax colouring is needed.
 - The atom picture follows the map: teal atoms whose glow is how often they lit up, atom numbers next to the dots, and thin lines between atoms closer than the distance the code gives (no blockade circles: at our pulse they would claim a blockade that is not there).
 - The way in is a power button: a dark power screen with the lab's grid, a round "Start Python" button, a small light that is off and "PYTHON · OFF". Python starts only when it is pressed. The press sinks the button slightly, the symbol and the light turn teal with a soft glow, a teal ring fills (about 0.55 s); then the screen comes on like an old monitor, a thin teal line that opens into the terminal. No white flash.
@@ -74,3 +90,9 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 
 - Plain English, short sentences, no hype.
 - Say "simulation", not "quantum computer".
+
+## Brand
+
+- The mark: one atom's blockade. A dashed ring in accent purple at about 55% around a lit teal atom, a dark outlined atom inside the ring (it can't light up) and a second lit teal atom outside it. Flat fills, no glow: it is a symbol, not data. Also the favicon.
+- The wordmark: "AtomMap" in Space Grotesk 500, about 21 px (17 px on the map scenes).
+- The tag line: "SIMULATED ATOMS · REAL MAPS", JetBrains Mono capitals, muted.

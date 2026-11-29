@@ -105,7 +105,7 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
 
 ## Notes
 
-- No new dependencies: no editor library, no web font, the same pinned wheels. Pyodide stays at 0.27.7.
+- No new dependencies: no editor library, the same pinned wheels; the fonts are the site's own files. Pyodide stays at 0.27.7.
 - The Code_Area never touches `results.json`, `map-checks.json`, the fixtures or the map Worker's requests.
 - The Limits come from the measurement in the design: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse per Simulation, 2,000 lines per Run.
 - Word rules as in the app: plain English, "simulation" not "quantum computer", no speed claims, no "AI", no winner words.
