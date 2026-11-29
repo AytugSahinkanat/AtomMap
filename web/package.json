@@ -10,6 +10,7 @@
     "smoke": "node scripts/smoke.mjs",
     "record-results": "node scripts/record-results.mjs",
     "measure-limit": "node scripts/measure-limit.mjs",
+    "measure-challenges": "node scripts/measure-challenges.mjs",
     "check-maps": "node scripts/check-maps.mjs",
     "layout-check": "node scripts/layout-check.mjs",
     "check": "tsc -p . --noEmit",

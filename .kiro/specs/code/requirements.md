@@ -81,7 +81,7 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 3. `LocalSimulator.run_batch` SHALL be refused with "Use run(...) here, one program at a time."
 4. WHEN a Run prints more than the line Limit, THE Output_Panel SHALL keep the first lines up to the Limit and add "Output cut after 2,000 lines."
 5. THE Limit_Wrapper SHALL count the Simulations and the shots of the Run (Run_Counts) for the Check, also when the Simulation comes from `atommap.api.run`.
-6. THE Code_Area SHALL show the Limits in plain words, with the measured time "on our test laptop".
+6. THE Code_Area SHALL show the Limits in plain words, with the measured time "on our test laptop". Because the time depends on where the atoms are, not only on how many there are, the text SHALL say so and give the range measured on the Challenges as written, not only on a ring. THE card or Guide of "No safe first pick" SHALL say once that this Challenge takes longer, with its measured time on our test laptop.
 
 ### Requirement 4: The Editor
 
@@ -130,7 +130,7 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 1. THE Check SHALL test that the picks are valid: every pick is a point of the Challenge, no point is picked twice, and no two picks are joined by an edge. An invalid set SHALL be named with its first problem.
 2. THE Check SHALL compare the size of a valid set with the Exact_Max of the Challenge, found by trying every subset (at most 16 points).
 3. THE Check SHALL report the Run_Counts of the Run. A Challenge SHALL count as solved only when the set is valid, its size equals the Exact_Max, and at least one Simulation ran in the same Run.
-4. THE Check_Line SHALL say all three plainly, for example: "Your set: 3 atoms, no two neighbours. The most possible on a ring of 7 is 3, checked by trying all 128 sets. Atoms used: 1 simulation, 100 shots. Solved." THE Check SHALL say that it checks that a simulation ran, not that the set came from its shots.
+4. THE Check_Line SHALL say all three plainly, for example: "Your set: 3 atoms, no two neighbours. The most possible on this graph of 7 points is 3, checked by trying all 128 sets. Atoms used: 1 simulation, 100 shots. Solved." THE Check SHALL say that it checks that a simulation ran, not that the set came from its shots.
 5. THE Code_Store SHALL keep the solved Challenges in this browser (shown later on the first page).
 6. EVERY Challenge SHALL have a Reference_Solution that pytest runs natively and that the Check counts as solved.
 

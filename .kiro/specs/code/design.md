@@ -87,9 +87,9 @@ Each Run does `exec(compile(code, "<your code>", "exec"), prepare(item_id))`, wh
 
 ### Limits (measured)
 
-All in the built site's own Pyodide, Chromium 159, the owner's laptop, with the owner's ring program as a visitor writes it (`LocalSimulator("braket_ahs").run(program, shots=..., steps=...)`, no `blockade_radius`, so the full state space), one run each. The laptop was much faster on November 30 than on November 29 (the worker started in 8 s instead of 15 s); both series are kept.
+All in the built site's own Pyodide, Chromium 159, the owner's laptop, with the owner's ring program as a visitor writes it (`LocalSimulator("braket_ahs").run(program, shots=..., steps=...)`, no `blockade_radius`, so the full state space), one run each. The laptop was much faster in the second series than in the first (the worker started in 8 s instead of 15 s); both series are kept.
 
-| Atoms | Shots | Steps | Pulse | Nov 29 | Nov 29, again | Nov 30 |
+| Atoms | Shots | Steps | Pulse | First series | First series, again | Second series |
 |---|---|---|---|---|---|---|
 | 6 | 100 | 400 | 4 µs | 1.7 s | 1.4 s | |
 | 8 | 100 | 400 | 4 µs | 9.9 s | 9.7 s | |
@@ -103,11 +103,23 @@ All in the built site's own Pyodide, Chromium 159, the owner's laptop, with the 
 | 12 | 1,000 | 400 | 4 µs | 35.6 s | | |
 | 14 | 100 | 400 | 4 µs | 145.2 s | | |
 
-The worker itself took 14 to 16 s to start on November 29 and 8 to 9 s on November 30. Natively (the owner, a ring of 10, 100 shots): 3.0 s at 100 steps, 2.4 s at 400, 3.2 s at 1,000, and 14.0 s with a 20 µs pulse.
+The worker itself took 14 to 16 s to start in the first series and 8 to 9 s in the second. Natively (the owner, a ring of 10, 100 shots): 3.0 s at 100 steps, 2.4 s at 400, 3.2 s at 1,000, and 14.0 s with a 20 µs pulse.
+
+### The Challenges as written (measured)
+
+In the built site (`VITE_CODE_AREA=1`), Chromium, the owner's laptop, Python switched on with the power button (boot 10.2 s), each Challenge's starting code as written, run 3 times in a row without a restart. `web/scripts/measure-challenges.mjs` made the runs; it fixes its settings before the first run and keeps every run in `web/scripts/code-challenge-times.json`. The time is the "Ran for N s." line the page shows. This is how long a visitor waits on this laptop, not a speed comparison.
+
+| Challenge | Atoms | Edges | Run 1 | Run 2 | Run 3 | Owner's browser runs |
+|---|---|---|---|---|---|---|
+| Ring of seven | 7 | 7 | 1.1 s | 1.0 s | 1.0 s | 1.2 s |
+| The tangled eight | 8 | 9 | 4.7 s | 4.7 s | 4.7 s | 5.5 s |
+| No safe first pick | 10 | 14 | 26.6 s | 27.1 s | 27.3 s | 31.1 s, 32.4 s |
+
+The last column holds the owner's earlier runs of the same code in the browser, kept as they were. The ring of 10 in the first table took 4.8 s at the same atom count, so where the atoms are matters: "No safe first pick" has the same 10 atoms but took 26.6 to 32.4 s, where the ring of 10 took 4.8 to 13.6 s. Natively (the owner, 100 shots): ring of 10 2.4 s, "No safe first pick" 12.3 s, and the same points spread out x1.25 2.5 s. The Challenge's points stay as they are: they follow the placement rules and pytest checks them. The Limits panel and the card of "No safe first pick" use these numbers.
 
 The Limits:
 
-- **10 atoms per Simulation.** 12 atoms took 33 to 41 s at the slow series and at Braket's default 1,000 steps.
+- **10 atoms per Simulation.** 12 atoms took 33 to 41 s at the slow series and at Braket's default 1,000 steps. How long 10 atoms take depends on where they are, not only on how many (see "The Challenges as written" below): 4.8 to 13.6 s for a ring of 10, 26.6 to 32.4 s for "No safe first pick". The Limits panel says "5 to 33 s, depending on where the atoms are".
 - **1,000 shots per Simulation.** Shots cost almost nothing next to the time evolution.
 - **1,000 steps per Simulation**, Braket's default, so copied Braket code runs unchanged.
 - **A 4 µs pulse**, the examples' length. A longer pulse costs time (8 µs: up to 2.6x in the browser; 20 µs: about 6x natively), and Braket's local simulator allows up to 20 µs.
@@ -137,7 +149,7 @@ The examples compute the cut in their own code, `blockade = (C6 / (5 * omega)) *
 2. Size against `exact_max(challenge)`: the largest independent set found by trying all `2^n` subsets (n at most 16, here 7 to 10). It is also stored in `challenges.json`; a test checks the two agree.
 3. Atoms used: the Run_Counts so far in this Run.
 
-Solved = valid and size = Exact_Max and at least 1 Simulation. The Check_Line: "Your set: 3 atoms, no two neighbours. The most possible on a ring of 7 is 3, checked by trying all 128 sets. Atoms used: 1 simulation, 100 shots. Solved." When not solved it says which part is missing. The first Check_Line of a visit adds "The check makes sure a simulation ran in this run, not that your set came from its shots."
+Solved = valid and size = Exact_Max and at least 1 Simulation. The Check_Line: "Your set: 3 atoms, no two neighbours. The most possible on this graph of 7 points is 3, checked by trying all 128 sets. Atoms used: 1 simulation, 100 shots. Solved." When not solved it says which part is missing. The first Check_Line of a visit adds "The check makes sure a simulation ran in this run, not that your set came from its shots."
 
 ### Challenge data (part 2)
 

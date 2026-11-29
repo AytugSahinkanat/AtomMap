@@ -82,6 +82,16 @@ describe("the Challenge Guides and cards", () => {
       expect(c.hints[0]).not.toBe(c.hints[1]);
     }
   });
+  it("only No safe first pick says that it takes longer, once, with the measured time", () => {
+    for (const c of challenges) {
+      const hits = GUIDES[c.id].filter((s) => s.text.includes("takes longer"));
+      if (c.id === "no-safe-first-pick") {
+        expect(hits, c.id).toHaveLength(1);
+        expect(hits[0].text).toContain("27 to 32 s on our test laptop");
+        expect(hits[0].text).toContain("Press Run.");
+      } else expect(hits, c.id).toHaveLength(0);
+    }
+  });
   it("the hints open one at a time", () => {
     expect(hintButtonText(0)).toBe("Show hint 1");
     expect(hintButtonText(1)).toBe("Show hint 2");
@@ -252,7 +262,7 @@ describe("the messages", () => {
   const limits = { atoms: 10, shots: 1000, steps: 1000, pulse_us: 4e-6 * 1e6, lines: 2000 };
   it("say the Limits from the worker in plain words", () => {
     expect(MSG.limitsLine(limits)).toBe("limits: 10 atoms, 1,000 shots, 1,000 steps, 4 µs per simulation");
-    expect(MSG.limitsNote(limits)).toContain("On our test laptop");
+    expect(MSG.limitsNote(limits)).toContain("On our test laptop a 10-atom simulation took 5 to 33 s in the browser, depending on where the atoms are.");
     expect(MSG.cutText(2000)).toBe("Output cut after 2,000 lines.");
   });
   it("count simulations and shots", () => {

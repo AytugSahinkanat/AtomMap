@@ -1,0 +1,86 @@
+{
+  "note": "How long the three Challenges took as written, in the built Code_Area. Not a speed comparison. See .kiro/specs/code/design.md.",
+  "date": "2026-11-29",
+  "chromium": "see playwright",
+  "machine": {
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+    "logical_cpus": 16,
+    "memory_gb": 16,
+    "os": "win32 10.0.26200"
+  },
+  "settings": {
+    "challenges": [
+      "ring-of-seven",
+      "tangled-eight",
+      "no-safe-first-pick"
+    ],
+    "runs_each": 3,
+    "order": "Item list order, runs in a row, no restart, no extra warm-up"
+  },
+  "boot_seconds": 10.24,
+  "runs": [
+    {
+      "challenge": "ring-of-seven",
+      "run": 1,
+      "seconds": 1.1,
+      "ok": true,
+      "done_line": "Ran for 1.1 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "ring-of-seven",
+      "run": 2,
+      "seconds": 1,
+      "ok": true,
+      "done_line": "Ran for 1.0 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "ring-of-seven",
+      "run": 3,
+      "seconds": 1,
+      "ok": true,
+      "done_line": "Ran for 1.0 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "tangled-eight",
+      "run": 1,
+      "seconds": 4.7,
+      "ok": true,
+      "done_line": "Ran for 4.7 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "tangled-eight",
+      "run": 2,
+      "seconds": 4.7,
+      "ok": true,
+      "done_line": "Ran for 4.7 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "tangled-eight",
+      "run": 3,
+      "seconds": 4.7,
+      "ok": true,
+      "done_line": "Ran for 4.7 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "no-safe-first-pick",
+      "run": 1,
+      "seconds": 26.6,
+      "ok": true,
+      "done_line": "Ran for 26.6 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "no-safe-first-pick",
+      "run": 2,
+      "seconds": 27.1,
+      "ok": true,
+      "done_line": "Ran for 27.1 s. Atoms used: 1 simulation, 100 shots."
+    },
+    {
+      "challenge": "no-safe-first-pick",
+      "run": 3,
+      "seconds": 27.3,
+      "ok": true,
+      "done_line": "Ran for 27.3 s. Atoms used: 1 simulation, 100 shots."
+    }
+  ]
+}

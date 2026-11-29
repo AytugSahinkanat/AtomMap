@@ -42,7 +42,7 @@ export const CLAIMS: Readonly<Record<string, string>> = {
  * The Guide of a Challenge. The code lines are the same in every Challenge's starting code, so the
  * anchors are shared; `rule` adds the step about the AtomMap rule (the Challenges where it matters).
  */
-function challengeGuide(o: { id: string; what: string; rule: boolean }): GuideStep[] {
+function challengeGuide(o: { id: string; what: string; rule: boolean; slow?: string }): GuideStep[] {
   const steps: GuideStep[] = [
     {
       text: `${o.what} It counts as solved when your set has no two neighbours, has the most atoms possible, and a simulation ran in the same run. The card above has two hints, shown one at a time if you want them.`,
@@ -68,7 +68,7 @@ function challengeGuide(o: { id: string; what: string; rule: boolean }): GuideSt
       words: ["pulse", "laser", "detuning"],
     },
     {
-      text: "This line builds the program and runs it 100 times. Each time is one shot: at the end every atom is lit or not. Press Run.",
+      text: `This line builds the program and runs it 100 times. Each time is one shot: at the end every atom is lit or not. Press Run.${o.slow ? ` ${o.slow}` : ""}`,
       lines: ['result = LocalSimulator("braket_ahs").run('],
       words: ["program", "shot", "lit"],
     },
@@ -196,6 +196,7 @@ export const GUIDES: Readonly<Record<string, readonly GuideStep[]>> = {
     id: "no-safe-first-pick",
     what: "Ten points, some joined by a line (they are neighbours). Each point is an atom. Your goal: pick as many points as you can, with no two neighbours picked.",
     rule: true,
+    slow: "This one takes longer than the others: 27 to 32 s on our test laptop, because of where its atoms are.",
   }),
 };
 
