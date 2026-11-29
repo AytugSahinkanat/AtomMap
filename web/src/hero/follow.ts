@@ -29,6 +29,15 @@ export function tapTarget(current: number | null, hit: number | null): number | 
   return hit === current ? null : hit;
 }
 
+/**
+ * Whether a new selection plays its shots. It does once the replay has started or ended, unless the
+ * visitor paused it with the button. Reaching the end is not a pause. Reduced motion never plays.
+ */
+export function playsOnSelect(s: { started: boolean; ended: boolean; pausedByVisitor: boolean; reduced: boolean }): boolean {
+  if (s.reduced || s.pausedByVisitor) return false;
+  return s.started || s.ended;
+}
+
 export type KeyResult = { kind: "select"; atom: number } | { kind: "stop" } | null;
 
 /** Left and Up go to the previous atom, Right and Down to the next, around the ring. The first arrow selects atom 1. */

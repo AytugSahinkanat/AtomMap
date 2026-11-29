@@ -10,9 +10,9 @@ import { labTarget } from "./top-bar";
 import { createGlowSprites, glowLevel } from "../render/sprites";
 import { layoutAtoms } from "../code/atom-picture";
 import { frame, heroCaption, lines, loadHeroShots, type HeroShots } from "../hero/replay";
-import { applyKey, createFollowState, nearestAtom, tapTarget, TAP_SLOP_PX } from "../hero/follow";
+import { applyKey, createFollowState, nearestAtom, playsOnSelect, tapTarget, TAP_SLOP_PX } from "../hero/follow";
 
-export const HERO_EYEBROW = "• AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER";
+export const HERO_EYEBROW = "AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER";
 export const HERO_TITLE = "Pick as many points as you can on a real map.";
 export const HERO_TEAL = "Watch simulated atoms help with the hard part.";
 export const HERO_NOTE = "A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere.";
@@ -165,6 +165,8 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
     let started = false;
     let playing = false;
     let ended = false;
+    /** True only when the visitor pressed the button to pause; reaching the end does not set it. */
+    let pausedByVisitor = false;
     let acc = 0;
     let lastTs = 0;
     let raf = 0;
@@ -324,6 +326,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
     function start(): void {
       started = true;
       playing = true;
+      pausedByVisitor = false;
       updateButton();
       schedule();
     }
@@ -337,12 +340,14 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
           updateText();
           started = true;
           playing = true;
+          pausedByVisitor = false;
           updateButton();
           schedule();
         } else if (!started) {
           start();
         } else {
           playing = !playing;
+          pausedByVisitor = !playing;
           updateButton();
           if (playing) schedule();
         }
@@ -357,6 +362,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
         start();
       } else {
         playing = !playing;
+        pausedByVisitor = !playing;
         updateButton();
         if (playing) schedule();
       }
@@ -367,6 +373,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
       const said = follow.select(k);
       if (said === null) return;
       if (was === null) stashedAcc = acc;
+      if (playsOnSelect({ started, ended, pausedByVisitor, reduced })) playing = true;
       acc = 0;
       flashAt.fill(-Infinity);
       live.textContent = said;
@@ -435,6 +442,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
       if (r.announcement === null) return;
       // applyKey already moved the state; redo what selectAtom does around it.
       if (before === null) stashedAcc = acc;
+      if (playsOnSelect({ started, ended, pausedByVisitor, reduced })) playing = true;
       acc = 0;
       flashAt.fill(-Infinity);
       live.textContent = r.announcement;

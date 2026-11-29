@@ -17,10 +17,21 @@
 // Run numbers: the test page fixes them (crypto.getRandomValues is stubbed for one-number requests in
 // the test page only), so every check runs with Run #1. The app has no switch for this.
 //
+// Part 3, the look (task 28.2; Requirements 26.7, 38.4, 38.5): the Choose_Scene with and without the code
+// links (the "without" is a second vite build with VITE_CODE_AREA=0 into web/dist-nocode, served in front of
+// dist/); How_It_Works on each step at both sizes (no sideways scroll, plate and caption inside the viewport,
+// the canvas drawn); the Kadıköy Map_Opening: frame times (p95 at most 25 ms at 1366 x 768 unthrottled is the
+// rule; 375 px with 4x CPU throttling and the 375 px unthrottled run are only reported), a screenshot at about
+// 0.9 s (written to the temp folder, path printed) with a canvas drawn; the hero replay's frame times
+// (reported); and the contrast of 26.7: the text of an element is made transparent, its line boxes are
+// screenshotted, and the lightest (light text) or darkest (dark text) rendered pixel behind it is compared
+// with the text colour (4.5:1, or 3:1 from 24 px).
+//
 // Exit codes: 0 pass, 1 fail, 0 with a "LAYOUT CHECK SKIPPED" line if the build or Chromium is not available.
 import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -58,7 +69,7 @@ try {
 
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml",
+  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2",
   ".whl": "application/octet-stream", ".zip": "application/zip", ".map": "application/json",
 };
 const server = createServer((req, res) => {
@@ -139,6 +150,8 @@ try {
     await page.goto(origin + "/", { timeout: 30_000 });
     // The scene flow (experience spec): the Choose_Scene, then the Your map card.
     await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
+    // Your map is in the "Your own" Map_Group (Requirement 33); its panel shows once that tab is selected.
+    await page.getByRole("tab", { name: "Your own" }).click();
     await page.getByRole("button", { name: /^Open Your map/ }).click();
     await page.locator("main.mapflow").waitFor({ state: "visible", timeout: LOAD });
     // The Points as text panel is folded by default; open it so its controls are checked too.
@@ -211,7 +224,7 @@ const NARROW = VIEWPORTS[1];
 const WIDE = VIEWPORTS[0];
 
 /** Page size, and at narrow widths every visible control inside the width. */
-async function checkFlow(page, vp, state) {
+async function checkFlow(page, vp, state, { scrolls = false } = {}) {
   const m = await page.evaluate(() => {
     const el = document.scrollingElement;
     const outside = [];
@@ -223,10 +236,21 @@ async function checkFlow(page, vp, state) {
         if (r.left < -0.5 || r.right > innerWidth + 0.5) outside.push(`${c.tagName.toLowerCase()} "${(c.textContent || c.getAttribute("aria-label") || "").trim().slice(0, 30)}"`);
       }
     }
-    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside };
+    // Requirement 29.11: the first screen shows the Top_Bar, the hero and the top of the Path_Strip.
+    const top = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top + scrollY : null; };
+    const firstScreen = { bar: top(".app-bar"), hero: top(".hero"), strip: top(".path-strip") };
+    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside, firstScreen };
   });
   const bad = [];
-  if (vp.width === 1366 && m.sh > m.ih) bad.push(`page scrolls: scrollHeight ${m.sh} > innerHeight ${m.ih}`);
+  // The Choose_Scene scrolls at 1366 x 768 (Requirement 29.11 replaces 21.1 for it); every other Scene must fit.
+  const choose = state.startsWith("Choose_Scene");
+  if (vp.width === 1366 && !choose && !scrolls && m.sh > m.ih) bad.push(`page scrolls: scrollHeight ${m.sh} > innerHeight ${m.ih}`);
+  if (vp.width === 1366 && choose) {
+    for (const [name, y] of Object.entries(m.firstScreen)) {
+      if (y === null) bad.push(`no ${name} on the Choose_Scene`);
+      else if (y >= m.ih) bad.push(`the ${name} starts at ${y.toFixed(0)} px, below the first screen (${m.ih} px)`);
+    }
+  }
   if (vp.width === 375 && m.sw > m.iw) bad.push(`page scrolls sideways: scrollWidth ${m.sw} > innerWidth ${m.iw}`);
   for (const o of m.outside) bad.push(`${o} is outside the width`);
   const verdict = bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`;
@@ -474,15 +498,337 @@ try {
   await page.goto(`${origin}/#/results`);
   await page.getByRole("heading", { name: "What we measured" }).waitFor({ state: "visible", timeout: LOAD });
   await page.waitForTimeout(500);
+  await checkFlow(page, WIDE, "Results_Page", { scrolls: true });
   await atSize(page, NARROW);
   await checkFlow(page, NARROW, "Results_Page");
   await ctx.close();
 } catch (e) {
   problems.push(`scene flow: ${String(e.message).split("\n")[0]}`);
 }
+// ---- Part 3: the look (task 28.2; Requirements 26.7, 38.4, 38.5) ----
+const SHOTS_DIR = join(tmpdir(), "atommap-layout");
+mkdirSync(SHOTS_DIR, { recursive: true });
+const report = []; // numbers for design.md, printed at the end
+const CONTRAST = []; // { vp, label, ratio, need }
+
+/** sRGB relative luminance of 0..255 channels. */
+const lum = (r, g, b) => {
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+
+/**
+ * The contrast of the text of `selector` (the first visible match) against the rendered pixels behind it.
+ * The text is made transparent with a style tag, the line boxes of the text are screenshotted, and the
+ * lightest (light text) or darkest (dark text) pixel inside them is the background. Rendered pixels, so the
+ * Plate, the Glass blur, the Grain and the page ground are all in it. `scroll: false` leaves the page alone.
+ */
+async function contrast(page, vp, label, selector, { dark = false, scroll = true, whilePlaying = false } = {}) {
+  // For the Map_Caption: the sample only counts while the Map_Opening plays and the caption is not fading out.
+  const steady = () => page.evaluate(() => document.querySelector("main.mapflow .map-wrap")?.dataset.opening === "playing" && !document.querySelector(".map-caption")?.classList.contains("is-leaving"));
+  if (scroll) {
+    await page.evaluate((sel) => {
+      const el = [...document.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+      el?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }, selector);
+    await page.waitForTimeout(250);
+  }
+  const info = await page.evaluate((sel) => {
+    const el = [...document.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const color = cs.color; // read before the probe makes it transparent
+    const size = parseFloat(cs.fontSize);
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const vw = innerWidth, vh = innerHeight;
+    const rects = [...range.getClientRects()]
+      .map((r) => ({ x0: Math.max(0, Math.floor(r.left)), y0: Math.max(0, Math.floor(r.top)), x1: Math.min(vw, Math.ceil(r.right)), y1: Math.min(vh, Math.ceil(r.bottom)) }))
+      .filter((r) => r.x1 - r.x0 >= 2 && r.y1 - r.y0 >= 2);
+    const style = document.createElement("style");
+    style.id = "__contrast_probe";
+    style.textContent = `${sel}, ${sel} * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }`;
+    document.head.append(style);
+    return { color, size, rects };
+  }, selector);
+  if (!info || info.rects.length === 0) {
+    problems.push(`${vp.name}, contrast of ${label}: "${selector}" not found or has no text box`);
+    return;
+  }
+  try {
+    const clip = {
+      x: Math.min(...info.rects.map((r) => r.x0)), y: Math.min(...info.rects.map((r) => r.y0)),
+    };
+    clip.width = Math.max(...info.rects.map((r) => r.x1)) - clip.x;
+    clip.height = Math.max(...info.rects.map((r) => r.y1)) - clip.y;
+    await page.waitForTimeout(120); // a frame with the transparent text
+    if (whilePlaying && !(await steady())) {
+      problems.push(`${vp.name}, contrast of ${label}: the Map_Opening was over before the sample was taken`);
+      return;
+    }
+    const png = await page.screenshot({ clip, type: "png" });
+    if (whilePlaying && !(await steady())) {
+      problems.push(`${vp.name}, contrast of ${label}: the Map_Opening ended during the sample`);
+      return;
+    }
+    const px = await page.evaluate(async ({ b64, rects, clip: c }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const cv = document.createElement("canvas");
+      cv.width = img.width;
+      cv.height = img.height;
+      const g = cv.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      let lo = null, hi = null, n = 0;
+      for (const r of rects) {
+        const w = r.x1 - r.x0, h = r.y1 - r.y0;
+        const d = g.getImageData(r.x0 - c.x, r.y0 - c.y, w, h).data;
+        for (let i = 0; i < d.length; i += 4) {
+          const L = 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+          n++;
+          if (lo === null || L < lo.L) lo = { L, rgb: [d[i], d[i + 1], d[i + 2]] };
+          if (hi === null || L > hi.L) hi = { L, rgb: [d[i], d[i + 1], d[i + 2]] };
+        }
+      }
+      return { lo, hi, n };
+    }, { b64: png.toString("base64"), rects: info.rects, clip });
+    const m = /rgba?\((\d+), (\d+), (\d+)/.exec(info.color);
+    const tl = lum(+m[1], +m[2], +m[3]);
+    const ratio = dark ? (px.lo.L + 0.05) / (tl + 0.05) : (tl + 0.05) / (px.hi.L + 0.05);
+    const need = info.size >= 24 ? 3 : 4.5;
+    const bg = dark ? px.lo.rgb : px.hi.rgb;
+    CONTRAST.push({ vp: vp.name, label, ratio, need, text: info.color, bg: `rgb(${bg.join(",")})`, size: info.size, n: px.n });
+    if (ratio < need) problems.push(`${vp.name}, contrast of ${label}: ${ratio.toFixed(2)}:1, needs ${need}:1 (text ${info.color} on ${dark ? "darkest" : "lightest"} pixel rgb(${bg.join(",")}))`);
+  } finally {
+    await page.evaluate(() => document.getElementById("__contrast_probe")?.remove());
+  }
+}
+
+const p95of = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length === 0 ? 0 : s[Math.min(s.length - 1, Math.ceil(0.95 * s.length) - 1)]; };
+const mean = (xs) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+
+/** A fresh context on the Choose_Scene with the Kadıköy preview loaded. */
+async function chooseContext(vp, base, { throttle = 1, init } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  if (init) await ctx.addInitScript(init);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => problems.push(`${vp.name}: page error: ${e.message}`));
+  await page.goto(base + "/", { timeout: 30_000 });
+  await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
+  await page.locator('.map-card[data-slug="kadikoy"] .map-card-status').waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
+  await page.waitForFunction(() => /(Shot \d+ of \d+\.|All 100 shots\.)/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: LOAD });
+  await page.evaluate(() => document.fonts?.ready);
+  await page.waitForTimeout(600);
+  let cdp = null;
+  if (throttle > 1) {
+    cdp = await ctx.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+  }
+  return { ctx, page, cdp };
+}
+
+/** Choose_Scene with the code links off: a second vite build with VITE_CODE_AREA=0, served in front of dist/. */
+async function noCodeVariant() {
+  if (process.env.VITE_CODE_AREA === "0") {
+    console.log("layout-check: VITE_CODE_AREA=0 is set, so dist/ itself has no code links; the variant with them is not built");
+    return null;
+  }
+  const out = join(web, "dist-nocode");
+  const r = spawnSync(process.execPath, [join(web, "node_modules", "vite", "bin", "vite.js"), "build", "--outDir", "dist-nocode", "--emptyOutDir"], {
+    cwd: web, env: { ...process.env, VITE_CODE_AREA: "0" }, encoding: "utf8",
+  });
+  if (r.status !== 0) {
+    problems.push(`the CODE_AREA-off build failed: ${(r.stderr || r.stdout || "").split("\n").slice(-5).join(" ")}`);
+    return null;
+  }
+  const srv = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? "/").split("?")[0]);
+    for (const root of [out, dist]) {
+      const file = normalize(join(root, path === "/" ? "index.html" : path));
+      if (file.startsWith(root) && existsSync(file) && statSync(file).isFile()) {
+        res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+        res.end(readFileSync(file));
+        return;
+      }
+    }
+    res.writeHead(404).end("not found");
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  return { srv, base: `http://127.0.0.1:${srv.address().port}` };
+}
+
+const HOW_STEPS = [1, 2, 3, 4];
+try {
+  // 1. The Choose_Scene without the code links (and, in the normal build, with them present).
+  const variant = await noCodeVariant();
+  for (const vp of VIEWPORTS) {
+    const { ctx, page } = await chooseContext(vp, origin);
+    const withCode = await page.evaluate(() => ({
+      nav: document.querySelectorAll('.main-nav a[data-part="code"]').length,
+      hero: [...document.querySelectorAll(".hero-btn")].filter((b) => /Write your own code/.test(b.textContent ?? "")).length,
+    }));
+    if (process.env.VITE_CODE_AREA !== "0" && (withCode.nav !== 1 || withCode.hero !== 1)) problems.push(`${vp.name}, Choose_Scene with the code links: nav link ${withCode.nav}, hero button ${withCode.hero}, expected 1 and 1`);
+    await checkFlow(page, vp, "Choose_Scene (code links on)");
+    await ctx.close();
+    if (variant) {
+      const v = await chooseContext(vp, variant.base);
+      const off = await v.page.evaluate(() => ({
+        nav: document.querySelectorAll('.main-nav a[data-part="code"], a[href="#/code"]').length,
+        hero: [...document.querySelectorAll("a, button")].filter((b) => /Write your own code/.test(b.textContent ?? "")).length,
+        hint: /code/i.test(document.querySelector(".path-strip")?.textContent ?? ""),
+      }));
+      if (off.nav !== 0 || off.hero !== 0) problems.push(`${vp.name}, Choose_Scene without the code links: still ${off.nav} link(s) to #/code and ${off.hero} "Write your own code" button(s)`);
+      await checkFlow(v.page, vp, "Choose_Scene (code links off)");
+      await v.ctx.close();
+    }
+  }
+  if (variant) variant.srv.close();
+  else if (process.env.VITE_CODE_AREA !== "0") problems.push("the Choose_Scene without the code links was not checked (the variant build failed)");
+  console.log(`layout-check: the Choose_Scene with and without the code links done at ${secs()}`);
+
+  // 2. How_It_Works on each step, with the contrast of a caption (each step) and of a dim tab.
+  for (const vp of VIEWPORTS) {
+    const { ctx, page } = await chooseContext(vp, origin);
+    for (const n of HOW_STEPS) {
+      const state = `How_It_Works step ${n}`;
+      await page.locator(`#how-tab-${n}`).scrollIntoViewIfNeeded();
+      await page.locator(`#how-tab-${n}`).click();
+      await page.locator(".how-plate").scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.querySelector(".how-plate").scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForFunction(() => { const c = document.querySelector(".how-stage canvas:not([hidden])"); return !!c && c.width > 1; }, undefined, { timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      const g = await page.evaluate(() => {
+        const q = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+        const plate = q(".how-plate"), cap = q(".how-caption");
+        const cv = document.querySelector(".how-stage canvas:not([hidden])");
+        let drawn = 0;
+        if (cv) {
+          const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 0) drawn++;
+        }
+        const el = document.scrollingElement;
+        return { plate, cap, drawn, hasCanvas: !!cv, sw: el.scrollWidth, iw: innerWidth, ih: innerHeight, text: document.querySelector(".how-caption")?.textContent ?? "" };
+      });
+      const bad = [];
+      if (g.sw > g.iw) bad.push(`page scrolls sideways (${g.sw} > ${g.iw})`);
+      if (!g.plate || !g.cap) bad.push("no plate or caption");
+      else {
+        if (g.plate.left < -0.5 || g.plate.right > g.iw + 0.5) bad.push(`the plate is outside the width (${g.plate.left.toFixed(0)}..${g.plate.right.toFixed(0)})`);
+        if (g.cap.left < g.plate.left - 0.5 || g.cap.right > g.plate.right + 0.5 || g.cap.top < g.plate.top - 0.5 || g.cap.bottom > g.plate.bottom + 0.5) bad.push("the caption is not inside the plate");
+        if (g.cap.top < -0.5 || g.cap.bottom > g.ih + 0.5) bad.push(`the caption is outside the viewport (${g.cap.top.toFixed(0)}..${g.cap.bottom.toFixed(0)} of ${g.ih})`);
+        if (g.plate.height <= g.ih && (g.plate.top < -0.5 || g.plate.bottom > g.ih + 0.5)) bad.push("the plate is not inside the viewport");
+      }
+      if (!g.hasCanvas) bad.push("no canvas shown");
+      else if (g.drawn < 200) bad.push(`the canvas is blank (${g.drawn} drawn pixels)`);
+      if (/^Loading|could not|failed/i.test(g.text)) bad.push(`the caption says "${g.text.slice(0, 50)}"`);
+      lines.push(`${vp.name}  ${state.padEnd(34)} plate ${g.plate ? `${Math.round(g.plate.width)}x${Math.round(g.plate.height)}` : "-"}  drawn px ${g.drawn}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+      for (const b of bad) problems.push(`${vp.name}, ${state}: ${b}`);
+      await contrast(page, vp, `How_It_Works caption (step ${n})`, ".how-caption", { scroll: false });
+      if (n === 1) await contrast(page, vp, "dim How_It_Works tab (large text)", ".how-tab:not(.is-selected) .how-title");
+    }
+    await ctx.close();
+  }
+  console.log(`layout-check: How_It_Works done at ${secs()}`);
+
+  // 3. Contrast on the Choose_Scene: the hero caption, a muted line on a Surface (two), the primary button.
+  for (const vp of VIEWPORTS) {
+    const { ctx, page } = await chooseContext(vp, origin);
+    await contrast(page, vp, "hero caption", ".ring-caption");
+    await contrast(page, vp, "muted line on a Surface (Path_Strip card)", ".path-count");
+    await contrast(page, vp, "muted line on a Surface (Map_Card line)", ".map-card-desc");
+    await contrast(page, vp, "primary button", ".hero-btn.btn-primary", { dark: true });
+    await ctx.close();
+  }
+
+  // 4. The Kadıköy Map_Opening: frame times, a map in the middle (a screenshot, a canvas drawn) and the Map_Caption contrast.
+  const openWith = async (vp, opts) => {
+    const c = await chooseContext(vp, origin, { ...opts, init: () => { window.__recordOpeningFrames = true; } });
+    await c.page.locator('.map-card[data-slug="kadikoy"] .map-card-open').click();
+    await c.page.waitForSelector('main.mapflow .map-wrap[data-opening="playing"]', { timeout: LOAD });
+    return { ...c, t0: Date.now() };
+  };
+  for (const [vp, throttle] of [[WIDE, 1], [NARROW, 4], [NARROW, 1]]) {
+    const o = await openWith(vp, { throttle });
+    await o.page.waitForSelector('main.mapflow .map-wrap[data-opening="done"]', { timeout: 30_000 });
+    const frames = await o.page.evaluate(() => window.__openingFrames ?? []);
+    const p = p95of(frames), mx = Math.max(0, ...frames);
+    const gated = throttle === 1 && vp === WIDE;
+    const verdict = gated ? (p <= 25 && frames.length >= 20 ? "ok" : `FAIL (limit 25 ms, at least 20 frames)`) : "reported, not gated";
+    const row = { what: "Kadıköy Map_Opening", vp: vp.name, throttle, frames: frames.length, p95: p, mean: mean(frames), max: mx };
+    report.push(row);
+    lines.push(`${vp.name}  Map_Opening frames, CPU ${throttle}x`.padEnd(46) + ` ${frames.length} frames  p95 ${p.toFixed(1)} ms  mean ${mean(frames).toFixed(1)} ms  max ${mx.toFixed(1)} ms  ${verdict}`);
+    if (gated && !(p <= 25 && frames.length >= 20)) problems.push(`${vp.name}: Map_Opening p95 ${p.toFixed(1)} ms over ${frames.length} frames (limit 25 ms at 1366 x 768)`);
+    await o.ctx.close();
+  }
+  for (const vp of VIEWPORTS) {
+    const o = await openWith(vp, {});
+    const state = `Map_Opening at 0.9 s`;
+    await contrast(o.page, vp, "Map_Caption (early in the Map_Opening)", ".map-caption", { scroll: false, whilePlaying: true });
+    await o.page.waitForTimeout(Math.max(0, 650 - (Date.now() - o.t0)));
+    await contrast(o.page, vp, "Map_Caption (as the Points fade in, about 0.7 s)", ".map-caption", { scroll: false, whilePlaying: true });
+    await o.page.waitForTimeout(Math.max(0, 900 - (Date.now() - o.t0)));
+    const mid = await o.page.evaluate(() => {
+      const wrap = document.querySelector("main.mapflow .map-wrap");
+      const counts = [...wrap.querySelectorAll("canvas")].map((cv) => {
+        const d = cv.getContext("2d")?.getImageData(0, 0, cv.width, cv.height).data;
+        let n = 0;
+        if (d) for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+        return n;
+      });
+      return { opening: wrap.dataset.opening, counts, caption: document.querySelector(".map-caption")?.textContent ?? "" };
+    });
+    const shot = join(SHOTS_DIR, `map-opening-${vp.name}.png`);
+    await o.page.screenshot({ path: shot });
+    const bad = [];
+    if (mid.opening !== "playing") bad.push(`data-opening is "${mid.opening}" at 0.9 s, not "playing"`);
+    if (!mid.counts.some((n) => n > 200)) bad.push(`no canvas drawn (pixels per canvas ${mid.counts.join(", ")})`);
+    if (!/^Kadıköy · 323 cafés · 2,096 pairs within a 150 m walk$/.test(mid.caption)) bad.push(`the Map_Caption says "${mid.caption}"`);
+    await checkFlow(o.page, vp, state);
+    lines.push(`${vp.name}  ${state.padEnd(34)} canvas pixels ${mid.counts.join("/")}  screenshot ${shot}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+    for (const b of bad) problems.push(`${vp.name}, ${state}: ${b}`);
+    await o.ctx.close();
+  }
+  console.log(`layout-check: the Map_Opening done at ${secs()}`);
+
+  // 5. The hero replay: frame times, reported (the phone rule for blur and Grain is measured by measure-glass.mjs).
+  for (const [vp, throttle] of [[WIDE, 1], [NARROW, 4]]) {
+    const { ctx, page, cdp } = await chooseContext(vp, origin, { throttle });
+    const before = await page.locator(".ring-caption").textContent();
+    const frames = await page.evaluate((ms) => new Promise((done) => {
+      const out = [];
+      let last = 0, end = 0;
+      const tick = (t) => {
+        if (last !== 0) out.push(t - last);
+        else end = t + ms;
+        last = t;
+        if (t < end) requestAnimationFrame(tick);
+        else done(out);
+      };
+      requestAnimationFrame(tick);
+      document.querySelector(".hero-plate").scrollIntoView({ block: "center", behavior: "instant" });
+    }), 8000);
+    const after = await page.locator(".ring-caption").textContent();
+    const shotNo = (t) => Number(/Shot (\d+) of/.exec(t ?? "")?.[1] ?? -1);
+    const running = shotNo(after) > shotNo(before);
+    void cdp;
+    const p = p95of(frames);
+    report.push({ what: "hero replay", vp: vp.name, throttle, frames: frames.length, p95: p, mean: mean(frames), max: Math.max(0, ...frames) });
+    lines.push(`${vp.name}  hero replay frames, CPU ${throttle}x`.padEnd(46) + ` ${frames.length} frames  p95 ${p.toFixed(1)} ms  mean ${mean(frames).toFixed(1)} ms  max ${Math.max(0, ...frames).toFixed(1)} ms  reported, not gated (shot ${shotNo(before)} -> ${shotNo(after)})`);
+    if (!running) problems.push(`${vp.name}: the hero replay did not advance while its frame times were recorded (shot ${shotNo(before)} -> ${shotNo(after)})`);
+    await ctx.close();
+  }
+} catch (e) {
+  problems.push(`the look checks: ${String(e.message).split("\n")[0]}`);
+}
+
 await browser.close();
 server.close();
 
+for (const c of CONTRAST) {
+  lines.push(`contrast  ${c.vp.padEnd(8)} ${c.label.padEnd(58)} ${c.ratio.toFixed(2).padStart(5)}:1 (needs ${c.need}:1)  text ${c.text} on rgb ${c.bg}, ${c.size}px  ${c.ratio >= c.need ? "ok" : "FAIL"}`);
+}
 console.log(lines.join("\n"));
 if (problems.length > 0) {
   console.error(`LAYOUT CHECK FAILED (after ${secs()}):\n- ${problems.join("\n- ")}`);

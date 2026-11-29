@@ -16,6 +16,7 @@ import {
   TEAL_COLOUR,
 } from './sprites';
 import type { AtomsView } from './shot-replay';
+import type { OpeningFrame } from './opening';
 
 /** Clash marks of the hand pick: red with a cross or a dash, so they are not colour alone. */
 export const CLASH_COLOUR = '#ff6b6b';
@@ -70,6 +71,7 @@ export class DynamicLayer {
   private reducedMotion = false;
   private finalView = false;
   private dirty = true;
+  private opening: OpeningFrame | null = null;
 
   /** The Group on the atoms (experience spec, Requirement 7), drawn from real events only. */
   private atoms: {
@@ -265,6 +267,40 @@ export class DynamicLayer {
     this.dirty = true;
   }
 
+  /**
+   * The Map_Opening (Requirement 35): while a frame is set, only the Points and rings that have
+   * started are drawn. Null returns to the normal draw. The caller redraws with draw(true).
+   */
+  setOpening(frame: OpeningFrame | null): void {
+    this.opening = frame;
+    this.dirty = true;
+  }
+
+  private drawOpening(ctx: CanvasRenderingContext2D, f: OpeningFrame): void {
+    ctx.save();
+    for (let i = 0; i < this.n; i++) {
+      const a = f.alpha[i];
+      if (a <= 0) continue; // not started yet
+      const x = this.pos[2 * i];
+      const y = this.pos[2 * i + 1];
+      if (f.ringA[i] > 0) {
+        ctx.globalAlpha = f.ringA[i];
+        ctx.strokeStyle = TEAL_COLOUR;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, f.ringR[i], 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // The same dot as an undecided Point in the normal draw (0.8 alpha at the end).
+      ctx.globalAlpha = 0.8 * a;
+      ctx.fillStyle = GREY_COLOUR;
+      ctx.beginPath();
+      ctx.arc(x, y, POINT_R * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   /** Jump every tween to its end (skip, reduced motion, plan switch). */
   finishTweens(): void {
     for (let i = 0; i < this.n; i++) {
@@ -322,6 +358,10 @@ export class DynamicLayer {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cssW, this.cssH);
+    if (this.opening) {
+      this.drawOpening(ctx, this.opening);
+      return;
+    }
 
     if (this.tile) this.drawTile(ctx);
     if (this.atoms) this.drawAtomsUnder(ctx);

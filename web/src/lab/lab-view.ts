@@ -80,6 +80,11 @@ export interface LabView {
   setHistory(rows: readonly HistoryRow[]): void;
   /** Focus "Run again" (after a run, so keyboard focus does not drop to the page). */
   focusRun(): void;
+  /**
+   * The id of the experiment card whose "Set it up" was pressed last, while no control has changed
+   * since (Requirement 31.3). Null otherwise.
+   */
+  setUpExperiment(): string | null;
   /** True when focus is inside the lab's own parts, or nowhere. */
   holdsFocus(): boolean;
 }
@@ -189,6 +194,9 @@ export function createLabView(deps: LabViewDeps): LabView {
   const r = field("lab-r", "r", R_NOTE, parseLabR, "decimal", "m");
   const shots = field("lab-shots", "Shots per group", SHOTS_NOTE, parseShots, "numeric", "10–200");
   const top = field("lab-top", "Top group", TOP_NOTE, parseTopPercent, "decimal", "%");
+  /** The experiment whose values stand in the controls, unchanged (Requirement 31.3). */
+  let setUp: string | null = null;
+  for (const f of [seed, r, shots, top]) f.input.addEventListener("input", () => (setUp = null));
   const runBtn = document.createElement("button");
   runBtn.type = "submit";
   runBtn.className = "lab-run";
@@ -257,6 +265,7 @@ export function createLabView(deps: LabViewDeps): LabView {
         return;
       }
       fill(next.value);
+      setUp = x.id;
       expStatus.textContent = `${x.title}: the instruments are set. Press Run again to run it.`;
       runBtn.focus();
     });
@@ -411,6 +420,7 @@ export function createLabView(deps: LabViewDeps): LabView {
       r.note.textContent = rNote;
     },
     setControls(v) {
+      setUp = null;
       seed.input.value = String(v.seed);
       r.input.value = String(v.r);
       shots.input.value = String(v.shots);
@@ -448,6 +458,9 @@ export function createLabView(deps: LabViewDeps): LabView {
     },
     focusRun() {
       runBtn.focus();
+    },
+    setUpExperiment() {
+      return setUp;
     },
     holdsFocus() {
       const a = document.activeElement;

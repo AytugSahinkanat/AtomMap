@@ -12,6 +12,7 @@
     "record-how-it-works": "node scripts/record-how-it-works.mjs",
     "measure-limit": "node scripts/measure-limit.mjs",
     "measure-challenges": "node scripts/measure-challenges.mjs",
+    "measure-glass": "node scripts/measure-glass.mjs",
     "check-maps": "node scripts/check-maps.mjs",
     "layout-check": "node scripts/layout-check.mjs",
     "check": "tsc -p . --noEmit",

@@ -119,6 +119,16 @@
         "executionId": "1836e88d-4e3c-4338-bc85-a1d5cca1ea1d",
         "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
         "timestamp": 1795982384119
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983114231
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983213216
       }
     ],
     "22. The hero": [
@@ -126,6 +136,147 @@
         "executionId": "1836e88d-4e3c-4338-bc85-a1d5cca1ea1d",
         "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
         "timestamp": 1795982384206
+      }
+    ],
+    "23. The Path_Strip": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983213337
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983466694
+      }
+    ],
+    "24.1 The tabs and the captions": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983467217
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983711163
+      }
+    ],
+    "24.2 The four pictures": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983711387
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983896906
+      }
+    ],
+    "24. How_It_Works": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983897423
+      }
+    ],
+    "25.1 Map_Groups and Map_Tags": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795983897783
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984145710
+      }
+    ],
+    "25.2 The Map_Switcher": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984145837
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984402887
+      }
+    ],
+    "25. Maps": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984402997
+      }
+    ],
+    "26. The Map_Opening": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984403091
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984889698
+      }
+    ],
+    "27. The new surfaces in every Scene": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795984889831
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795987749124
+      }
+    ],
+    "28.1 vitest and the word tests": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795987749430
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795987975568
+      }
+    ],
+    "28.2 Smoke and layout": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795987976083
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795989995709
+      }
+    ],
+    "28. Tests of the look": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795989995784
+      }
+    ],
+    "29. Checkpoint, the look": [
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795989995879
+      },
+      {
+        "executionId": "0c10f764-a508-4930-ab3b-68d8c488a625",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1795990752300
       }
     ]
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import raw from "../../public/hero-shots.json";
-import { applyKey, createFollowState, keyTarget, nearestAtom, SELECT_RADIUS_PX, tapTarget } from "./follow";
+import { applyKey, createFollowState, keyTarget, nearestAtom, playsOnSelect, SELECT_RADIUS_PX, tapTarget } from "./follow";
 import { followAnnouncement, followSequence, neighbours, parseHeroShots } from "./replay";
 
 const file = parseHeroShots(raw)!;
@@ -172,5 +172,20 @@ describe("reduced motion (Requirement 30.7)", () => {
     const s = createFollowState(file, false);
     s.select(1);
     expect(s.view()!.caption).toContain(`Replaying those: 1 of ${followSequence(file, 1).length}.`);
+  });
+});
+
+describe("follow after the end (Requirement 30.2)", () => {
+  const base = { started: true, ended: false, pausedByVisitor: false, reduced: false };
+  it("follow after the end plays", () => {
+    expect(playsOnSelect({ ...base, ended: true })).toBe(true);
+  });
+  it("a visitor pause stays paused when a new atom is selected", () => {
+    expect(playsOnSelect({ ...base, pausedByVisitor: true })).toBe(false);
+    expect(playsOnSelect({ ...base, ended: true, pausedByVisitor: true })).toBe(false);
+  });
+  it("reduced motion and a replay not yet started do not play on select", () => {
+    expect(playsOnSelect({ ...base, ended: true, reduced: true })).toBe(false);
+    expect(playsOnSelect({ ...base, started: false })).toBe(false);
   });
 });

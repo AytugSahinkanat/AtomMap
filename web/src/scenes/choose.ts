@@ -5,10 +5,15 @@
 import { YOUR_R_MAX, YOUR_R_MIN } from "../settings";
 import { parseR } from "../your-map/editor";
 import { drawPreview } from "./card-preview";
-import { getChips, MAPS, MapGateError, onChips, setChips, type ChipState, type MapEntry } from "./maps";
+import { getChips, MAPS, MapGateError, mapTags, measuredMaps, onChips, setChips, type ChipState, type MapEntry } from "./maps";
+import { browserHome, loadHome, saveHome, type HomeTab } from "../home/store";
+import { loadResults } from "../data/results";
+import { effectiveTab, GROUPS, shownGroups, tabKeyTarget } from "./map-tabs";
 import type { MapSlug } from "./router";
 import { readToday } from "../daily/today";
-import { createHero, type Hero } from "./hero";
+import { createHero, startWithMap, type Hero } from "./hero";
+import { createPathStrip } from "./path-strip";
+import { createHowItWorks } from "./how-it-works";
 
 export const CHOOSE_TITLE = "Choose a map";
 export const CHOOSE_QUESTION =
@@ -39,6 +44,7 @@ interface Card {
   status: HTMLElement;
   /** The note line (Local_Progress on Today's map), hidden when empty. */
   note: HTMLElement;
+  tags: HTMLElement;
   setChipValue(s: ChipState): void;
   token: number;
 }
@@ -85,26 +91,112 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   const question = document.createElement("p");
   question.className = "choose-question";
   question.textContent = CHOOSE_QUESTION;
-  const grid = document.createElement("div");
-  grid.className = "map-cards";
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "eyebrow choose-eyebrow";
+  eyebrow.textContent = "MAPS";
+  const tablist = document.createElement("div");
+  tablist.className = "map-tabs glass";
+  tablist.setAttribute("role", "tablist");
+  tablist.setAttribute("aria-label", "Kinds of maps");
+  const shown = shownGroups(MAPS);
+  const panels = new Map<HomeTab, HTMLElement>();
+  const tabs = new Map<HomeTab, HTMLButtonElement>();
+  for (const g of GROUPS.filter((x) => shown.includes(x.id))) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = `maps-tab-${g.id}`;
+    tab.className = "map-tab";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", `maps-panel-${g.id}`);
+    tab.textContent = g.label;
+    const panel = document.createElement("div");
+    panel.id = `maps-panel-${g.id}`;
+    panel.className = "map-cards";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    tabs.set(g.id, tab);
+    panels.set(g.id, panel);
+    tablist.append(tab);
+  }
+  const grids = [...panels.values()];
   // The maps section: its id is the target of the Nav link and of "Start with a map".
   const maps = document.createElement("section");
   maps.id = "maps";
   maps.className = "choose-maps ground-line";
-  maps.append(heading, question, grid);
+  maps.append(eyebrow, heading, question, tablist, ...grids);
   const hero = createHero({
     isListed: (s) => MAPS.some((m) => m.slug === s),
     parkTreesReleased: MAPS.some((m) => (m.slug as string) === "park-trees"),
     mapsSection: () => maps,
   });
-  el.append(hero.el, maps);
+  // The Path_Strip (Requirement 31): under the hero, above the maps.
+  const strip = createPathStrip({
+    listed: () => MAPS.map((m) => m.slug),
+    toMaps: () => startWithMap(maps, typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches),
+  });
+  // How_It_Works (Requirement 32): under the Path_Strip, above the maps.
+  const how = createHowItWorks();
+  el.append(hero.el, strip.el, how.el, maps);
 
+  // MEASURED comes from the map names of results.json, read once. Without the file there is no tag.
+  // Declared before the cards: buildCard draws the tags at once.
+  let measured: ReadonlySet<string> = new Set();
+  let resultsRead = false;
   const cards: Card[] = MAPS.map((entry) => buildCard(entry));
-  for (const c of cards) grid.append(c.el);
+  for (const c of cards) panels.get(c.entry.group)?.append(c.el);
+
+  // The selected Map_Group is kept in the Home_Store; a stored tab that is not shown falls back to the first.
+  let selected = effectiveTab(loadHome(browserHome()).tab, shown);
+  function select(id: HomeTab, focus: boolean, save: boolean): void {
+    selected = id;
+    for (const [k, tab] of tabs) {
+      const on = k === id;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      panels.get(k)!.hidden = !on;
+    }
+    if (focus) tabs.get(id)?.focus();
+    if (save) saveHome(browserHome(), { ...loadHome(browserHome()), tab: id });
+    for (const c of cards) if (c.entry.group === id) void draw(c);
+  }
+  const order = [...tabs.keys()];
+  for (const [id, tab] of tabs) {
+    tab.addEventListener("click", () => select(id, false, true));
+    tab.addEventListener("keydown", (e) => {
+      const to = tabKeyTarget(e.key, order.indexOf(id), order.length);
+      if (to === null) return;
+      e.preventDefault();
+      select(order[to], true, true);
+    });
+  }
+  if (selected !== null) select(selected, false, false);
+
+  function renderTags(): void {
+    for (const c of cards) c.tags.replaceChildren(...tagItems(c.entry));
+  }
+  function tagItems(entry: MapEntry): HTMLElement[] {
+    return mapTags(entry, measured).map((t) => {
+      const li = document.createElement("li");
+      li.className = `map-tag map-tag-${t.kind}`;
+      li.textContent = t.text;
+      return li;
+    });
+  }
+  async function readMeasured(): Promise<void> {
+    if (resultsRead) return;
+    resultsRead = true;
+    try {
+      const r = await loadResults();
+      if (r.ok) measured = measuredMaps(r.value);
+    } catch {
+      // No file: no MEASURED tag.
+    }
+    renderTags();
+  }
 
   function buildCard(entry: MapEntry): Card {
     const art = document.createElement("article");
-    art.className = "map-card";
+    art.className = "map-card surface";
     art.dataset.slug = entry.slug;
     const title = document.createElement("h2");
     title.className = "map-card-title";
@@ -117,7 +209,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     const desc = document.createElement("p");
     desc.className = "map-card-desc";
     const box = document.createElement("div");
-    box.className = "map-card-preview";
+    box.className = "map-card-preview plate";
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     const status = document.createElement("span");
@@ -171,14 +263,18 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     const note = document.createElement("p");
     note.className = "map-card-note muted";
     note.hidden = true;
-    art.append(title, desc, box, chipBox, note);
+    const tags = document.createElement("ul");
+    tags.className = "map-tags";
+    tags.setAttribute("aria-label", "Tags");
+    art.append(title, tags, desc, box, chipBox, note);
     if (entry.credit) {
       const credit = document.createElement("p");
       credit.className = "map-card-credit";
       credit.textContent = entry.credit;
       art.append(credit);
     }
-    const card: Card = { entry, el: art, open, desc, canvas, status, note, setChipValue, token: 0 };
+    const card: Card = { entry, el: art, open, desc, canvas, status, note, tags, setChipValue, token: 0 };
+    tags.replaceChildren(...tagItems(entry));
     open.addEventListener("click", () => {
       if (!open.disabled) deps.onOpen(entry.slug, canvas);
     });
@@ -229,17 +325,21 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   const ro = new ResizeObserver(() => {
     if (el.isConnected) for (const c of cards) void draw(c);
   });
-  ro.observe(grid);
+  for (const g of grids) ro.observe(g);
 
   return {
     el,
     heading,
     hero,
-    enterParts: () => [hero.el, heading, question, ...cards.map((c) => c.el)],
+    enterParts: () => [hero.el, strip.el, how.el, eyebrow, heading, question, tablist, ...cards.map((c) => c.el)],
     refresh() {
+      void readMeasured();
       hero.refresh();
+      strip.refresh();
+      void how.load();
       readToday(); // "today" is read once each time the Choose_Scene opens
-      for (const c of cards) void draw(c);
+      for (const c of cards) if (selected === null || c.entry.group === selected) void draw(c);
     },
   };
 }
+

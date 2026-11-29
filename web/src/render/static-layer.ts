@@ -125,7 +125,34 @@ export function drawStaticScene(
   ctx.clearRect(0, 0, width, height);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  drawFrameAndStreets(ctx, scene, view, stats);
+  drawEdgeLines(ctx, scene, view, stats);
+  drawWalls(ctx, scene, view, stats);
+  return stats;
+}
 
+/**
+ * The Map_Opening draws the scene in two layers with the same code as the normal draw
+ * (experience spec, Requirement 35.7): the background (frame, streets, walls) and the edges.
+ */
+export function drawOpeningBackground(ctx: CanvasRenderingContext2D, scene: StaticScene, view: View, width: number, height: number): void {
+  const stats: DrawStats = { streets: 0, edges: 0, concrete: 0, drywall: 0, frame: 0 };
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  drawFrameAndStreets(ctx, scene, view, stats);
+  drawWalls(ctx, scene, view, stats);
+}
+
+export function drawOpeningEdges(ctx: CanvasRenderingContext2D, scene: StaticScene, view: View, width: number, height: number): void {
+  const stats: DrawStats = { streets: 0, edges: 0, concrete: 0, drywall: 0, frame: 0 };
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  drawEdgeLines(ctx, scene, view, stats);
+}
+
+function drawFrameAndStreets(ctx: CanvasRenderingContext2D, scene: StaticScene, view: View, stats: DrawStats): void {
   // Your map: the drawing area as a thin frame, under everything else.
   if (scene.frame) {
     const x0 = toScreenX(view, 0);
@@ -158,7 +185,9 @@ export function drawStaticScene(
     ctx.stroke();
     stats.streets = 1;
   }
+}
 
+function drawEdgeLines(ctx: CanvasRenderingContext2D, scene: StaticScene, view: View, stats: DrawStats): void {
   // Conflict edges: very thin and dim.
   if (scene.edges.length > 0) {
     const byId = new Map<string, StaticPoint>();
@@ -177,7 +206,9 @@ export function drawStaticScene(
     ctx.stroke();
     stats.edges = 1;
   }
+}
 
+function drawWalls(ctx: CanvasRenderingContext2D, scene: StaticScene, view: View, stats: DrawStats): void {
   // Walls: concrete thick and solid, drywall thin and dotted.
   const walls = scene.walls ?? [];
   const concrete = walls.filter((w) => w.kind === 'concrete');
@@ -209,7 +240,6 @@ export function drawStaticScene(
     ctx.setLineDash([]);
     stats.drywall = 1;
   }
-  return stats;
 }
 
 /**
@@ -256,6 +286,7 @@ export class StaticLayer {
     }
     // A new size goes back to the fit view (Requirement 25.5); a new scene object keeps the zoom.
     if (w !== this.lastW || h !== this.lastH) this.zoom = FIT;
+    this.opening = null; // a new scene or size is drawn normally; the player ends the Map_Opening
     this.lastScene = scene;
     this.lastW = w;
     this.lastH = h;
@@ -284,6 +315,76 @@ export class StaticLayer {
     drawStaticScene(this.ctx, this.lastScene, this.view, this.lastW, this.lastH);
     this.redrawCount++;
     return true;
+  }
+
+  private opening: { bg: HTMLCanvasElement; edges: HTMLCanvasElement } | null = null;
+
+  /**
+   * Start the Map_Opening: the background and the edges are drawn once each into two offscreen
+   * canvases (the normal draw code, split in two). Returns false when there is nothing to draw on.
+   */
+  openingBegin(): boolean {
+    const scene = this.lastScene;
+    if (scene === null || this.lastW < 1 || this.lastH < 1) return false;
+    const make = (): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = this.canvas.width;
+      c.height = this.canvas.height;
+      return c;
+    };
+    const bg = make();
+    const edges = make();
+    for (const [c, draw] of [
+      [bg, drawOpeningBackground],
+      [edges, drawOpeningEdges],
+    ] as const) {
+      const cx = c.getContext('2d');
+      if (!cx) return false;
+      cx.setTransform(this.lastDpr, 0, 0, this.lastDpr, 0, 0);
+      draw(cx, scene, this.view, this.lastW, this.lastH);
+    }
+    this.opening = { bg, edges };
+    return true;
+  }
+
+  /**
+   * One frame of the Map_Opening: two drawImage calls, whatever the number of edges.
+   * `radius` null draws the whole background (no circle); `edgeAlpha` is 0 to 1.
+   */
+  openingFrame(f: { radius: number | null; cx: number; cy: number; edgeAlpha: number }): void {
+    const o = this.opening;
+    if (o === null) return;
+    const ctx = this.ctx;
+    ctx.setTransform(this.lastDpr, 0, 0, this.lastDpr, 0, 0);
+    ctx.clearRect(0, 0, this.lastW, this.lastH);
+    ctx.save();
+    if (f.radius !== null) {
+      ctx.beginPath();
+      ctx.arc(f.cx, f.cy, Math.max(0, f.radius), 0, Math.PI * 2);
+      ctx.clip();
+    }
+    ctx.drawImage(o.bg, 0, 0, this.lastW, this.lastH);
+    ctx.restore();
+    if (f.edgeAlpha > 0) {
+      ctx.globalAlpha = Math.min(1, f.edgeAlpha);
+      ctx.drawImage(o.edges, 0, 0, this.lastW, this.lastH);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** End or skip the Map_Opening: the normal draw, so the end is the map without it. */
+  openingEnd(): void {
+    if (this.opening === null) return;
+    this.opening = null;
+    if (this.lastScene !== null) {
+      this.ctx.setTransform(this.lastDpr, 0, 0, this.lastDpr, 0, 0);
+      drawStaticScene(this.ctx, this.lastScene, this.view, this.lastW, this.lastH);
+      this.redrawCount++;
+    }
+  }
+
+  get isOpening(): boolean {
+    return this.opening !== null;
   }
 
   /** CSS size of the last draw. */

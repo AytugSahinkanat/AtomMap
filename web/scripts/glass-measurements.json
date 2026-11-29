@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "settings": {
+    "width": 375,
+    "height": 667,
+    "cpu_throttling": 4,
+    "seconds": 10,
+    "repeats": 3,
+    "browser": "chromium (playwright)"
+  },
+  "rule": {
+    "rise_ms": 4,
+    "p95_ms": 33
+  },
+  "runs": {
+    "all on": [
+      {
+        "frames": 600,
+        "p95_ms": 16.7,
+        "mean_ms": 16.69
+      },
+      {
+        "frames": 601,
+        "p95_ms": 16.8,
+        "mean_ms": 16.67
+      },
+      {
+        "frames": 601,
+        "p95_ms": 16.8,
+        "mean_ms": 16.67
+      }
+    ],
+    "blur off": [
+      {
+        "frames": 601,
+        "p95_ms": 16.8,
+        "mean_ms": 16.67
+      },
+      {
+        "frames": 600,
+        "p95_ms": 16.7,
+        "mean_ms": 16.69
+      },
+      {
+        "frames": 601,
+        "p95_ms": 16.8,
+        "mean_ms": 16.67
+      }
+    ],
+    "grain off": [
+      {
+        "frames": 601,
+        "p95_ms": 16.8,
+        "mean_ms": 16.67
+      },
+      {
+        "frames": 601,
+        "p95_ms": 16.7,
+        "mean_ms": 16.67
+      },
+      {
+        "frames": 600,
+        "p95_ms": 16.8,
+        "mean_ms": 16.69
+      }
+    ]
+  },
+  "median_p95_ms": {
+    "all on": 16.8,
+    "blur off": 16.8,
+    "grain off": 16.8
+  },
+  "blur_fails": false,
+  "grain_fails": false
+}

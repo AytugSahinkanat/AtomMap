@@ -7,7 +7,11 @@
 // Choose_Scene shows before the simulator is ready; the wifi hall card; wait for the enabled Run
 // button; Run (Run #1, fixed in the test page only); "Skip to the end"; the Results_Scene within
 // RESULTS_LAG_S of the worker's result; four ready cards; the answer headline with the most picks;
-// with reduced motion no Element.animate call. Then every request went to the same origin (no tile
+// with reduced motion no Element.animate call. On the Choose_Scene (Requirement 38.3): the Wordmark,
+// the hero caption counting ("All 100 shots." with reduced motion), following an atom by ArrowRight
+// changes the caption, the fonts load from the site's own origin. Then Kadıköy: the Map_Opening plays
+// (data-opening "playing" then "done"), a click on a Point during it skips it and picks nothing; with
+// reduced motion it never plays. Finally every request went to the same origin (no tile
 // server, no Overpass, no other host).
 //
 // Exit codes: 0 pass, 1 fail, 0 with a "SKIPPED" line if the build or Chromium
@@ -59,7 +63,7 @@ try {
 // ---- 3. static server for dist/ ----
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml",
+  ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2",
   ".whl": "application/octet-stream", ".zip": "application/zip", ".map": "application/json",
 };
 const server = createServer((req, res) => {
@@ -121,6 +125,157 @@ function instrument() {
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-scene"], childList: true });
 }
 
+/**
+ * The Choose_Scene (experience spec, Requirement 38.3): the Wordmark, the hero caption counting (or "All
+ * 100 shots." with reduced motion), following an atom by keyboard changes the caption, and the fonts
+ * load from the site's own origin.
+ */
+async function chooseChecks(page, reduced, say, fail) {
+  const wordmark = (await page.locator(".app-wordmark").first().textContent()) ?? "";
+  if (wordmark !== "AtomMap") fail(`the Wordmark says "${wordmark}", expected "AtomMap"`);
+  const caption = page.locator(".ring-caption");
+  await page.waitForFunction(() => /(Shot \d+ of \d+\.|All 100 shots\.)/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: 30_000 });
+  const shotOf = async () => {
+    const m = /Shot (\d+) of (\d+)\./.exec((await caption.textContent()) ?? "");
+    return m ? Number(m[1]) : null;
+  };
+  if (reduced) {
+    const text = (await caption.textContent()) ?? "";
+    if (!text.includes(" All 100 shots. ")) fail(`with reduced motion the hero caption says "${text}", expected it to contain "All 100 shots."`);
+    say("hero caption: All 100 shots.");
+  } else {
+    await page.locator(".hero-plate").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => /Shot [1-9]\d* of/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: 15_000 }).catch(() => {});
+    const a = await shotOf();
+    await page.waitForFunction((n) => { const m = /Shot (\d+) of/.exec(document.querySelector(".ring-caption")?.textContent ?? ""); return m !== null && Number(m[1]) > n; }, a ?? 0, { timeout: 15_000 }).catch(() => {});
+    const b = await shotOf();
+    say(`hero caption counts: shot ${a} then shot ${b}`);
+    if (a === null || b === null || !(b > a)) fail(`the hero caption did not count up (shot ${a}, later shot ${b})`);
+  }
+  // Following an atom by keyboard: ArrowRight on the ring canvas changes the caption and the bars title.
+  const before = (await caption.textContent()) ?? "";
+  const titleBefore = (await page.locator(".ring-bars-title").textContent()) ?? "";
+  await page.locator(".ring-canvas").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction((t) => (document.querySelector(".ring-bars-title")?.textContent ?? "") !== t, titleBefore, { timeout: 5000 }).catch(() => {});
+  const after = (await caption.textContent()) ?? "";
+  const titleAfter = (await page.locator(".ring-bars-title").textContent()) ?? "";
+  say(`following atom 1: title "${titleAfter}", caption "${after.slice(0, 60)}"`);
+  if (!/^when atom \d+ lit up/.test(titleAfter)) fail(`ArrowRight did not follow an atom (bars title "${titleAfter}")`);
+  if (after === before) fail("ArrowRight did not change the hero caption");
+  await page.keyboard.press("Escape");
+  // Fonts: loaded faces include both families, every /fonts/ file came from this origin with status 200.
+  await page.waitForFunction(() => [...document.fonts].some((f) => f.status === "loaded" && f.family.includes("Space Grotesk")), undefined, { timeout: 15_000 }).catch(() => {});
+  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family} ${f.weight}`));
+  say(`fonts loaded: ${loaded.join(", ") || "none"}`);
+  if (!loaded.some((f) => f.includes("Space Grotesk"))) fail("Space Grotesk did not load");
+  const fontFiles = pageFonts.get(page) ?? [];
+  if (fontFiles.length === 0) fail("no request for a file under /fonts/");
+  for (const f of fontFiles) {
+    if (new URL(f.url).origin !== origin) fail(`a font came from another origin: ${f.url}`);
+    if (f.status !== 200) fail(`font ${f.url} answered ${f.status}`);
+  }
+  say(`${fontFiles.length} font file(s) from ${origin}/fonts/`);
+}
+
+/** The /fonts/ responses of each page, filled by the response listeners. */
+const pageFonts = new Map();
+function watchFonts(page) {
+  const list = [];
+  pageFonts.set(page, list);
+  page.on("response", (r) => {
+    if (new URL(r.url()).pathname.includes("/fonts/")) list.push({ url: r.url(), status: r.status() });
+  });
+}
+
+/**
+ * Kadıköy's Map_Opening (Requirement 38.3). Normal motion: it plays (data-opening "playing", then "done") and
+ * a click on a Point during it skips it without picking (the spot is found first on a finished map of the same
+ * layout, then clicked during a second opening). Reduced motion: it never plays.
+ */
+async function openingFlow(reduced) {
+  const name = reduced ? "opening, reduced motion" : "opening";
+  const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const open = async (ctx) => {
+    const page = await ctx.newPage();
+    page.on("request", (r) => urls.push(r.url()));
+    page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+    await page.goto(origin + "/", { timeout: 30_000 });
+    const card = page.locator('.map-card[data-slug="kadikoy"]');
+    await card.locator(".map-card-status").waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
+    await card.locator(".map-card-open").click({ timeout: 30_000 });
+    return page;
+  };
+  const wrapOf = (page) => page.locator("main.mapflow .map-wrap").first();
+  const count = (page) => page.locator(".hand-pick-count").textContent();
+  const ctx1 = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+  try {
+    const page = await open(ctx1);
+    const wrap = wrapOf(page);
+    if (reduced) {
+      await page.locator('main.mapflow[data-scene="map"] ul[aria-label="Points"] li').first().waitFor({ state: "attached", timeout: LOAD });
+      let seen = false;
+      for (let i = 0; i < 12; i++) {
+        if ((await wrap.getAttribute("data-opening")) === "playing") seen = true;
+        await page.waitForTimeout(250);
+      }
+      say(`data-opening is "${await wrap.getAttribute("data-opening")}" after 3 s`);
+      if (seen) bad("the Map_Opening played with reduced motion");
+      return;
+    }
+    await page.waitForSelector('main.mapflow .map-wrap[data-opening="playing"]', { timeout: LOAD });
+    say("Map_Opening playing");
+    await page.waitForSelector('main.mapflow .map-wrap[data-opening="done"]', { timeout: 15_000 });
+    say("Map_Opening done");
+    // Find a spot on the finished map that picks a Point.
+    await page.waitForTimeout(500);
+    const box = await page.locator("main.mapflow .map-wrap canvas").last().boundingBox();
+    const start = await count(page);
+    let spot = null;
+    for (let gy = 0.2; gy <= 0.8 && !spot; gy += 0.05)
+      for (let gx = 0.2; gx <= 0.8 && !spot; gx += 0.05) {
+        const x = box.x + box.width * gx, y = box.y + box.height * gy;
+        await page.mouse.click(x, y);
+        if ((await count(page)) !== start) spot = { x, y };
+      }
+    if (!spot) {
+      bad("no click on the finished map picked a Point, so the skip test has no spot");
+      return;
+    }
+    clickSpot = spot;
+    say(`a click at (${spot.x.toFixed(0)}, ${spot.y.toFixed(0)}) picks a Point on the finished map`);
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+    return;
+  } finally {
+    await ctx1.close();
+  }
+  if (reduced) return;
+  // Second visit, same layout: the same click during the Map_Opening skips it and picks nothing.
+  const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  try {
+    const page = await open(ctx2);
+    await page.waitForSelector('main.mapflow .map-wrap[data-opening="playing"]', { timeout: LOAD });
+    const start = await count(page);
+    await page.mouse.click(clickSpot.x, clickSpot.y);
+    await page.waitForTimeout(150);
+    const state = await wrapOf(page).getAttribute("data-opening");
+    await page.waitForTimeout(800); // longer than the swallow window for the click that belongs to the press
+    const end = await count(page);
+    say(`click during the Map_Opening: data-opening "${state}", picks "${start}" -> "${end}"`);
+    if (state !== "done") bad(`the click did not skip the Map_Opening (data-opening "${state}")`);
+    if (end !== start) bad(`the click during the Map_Opening picked a Point ("${start}" -> "${end}")`);
+    await page.mouse.click(clickSpot.x, clickSpot.y);
+    if ((await count(page)) === start) bad("after the skip the same click picked nothing, so the spot proves nothing");
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx2.close();
+  }
+}
+let clickSpot = null;
+
 /** One pass of the scene flow on the wifi hall. */
 async function flow(name, reducedMotion) {
   const ctx = await browser.newContext({ reducedMotion });
@@ -128,6 +283,7 @@ async function flow(name, reducedMotion) {
   const page = await ctx.newPage();
   page.on("request", (r) => urls.push(r.url()));
   page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+  watchFonts(page);
   const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
   const fail = (m) => problems.push(`${name}: ${m}`);
   try {
@@ -136,6 +292,9 @@ async function flow(name, reducedMotion) {
     await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
     const chooseAt = await page.evaluate(() => performance.now());
     say("Choose_Scene visible");
+    await chooseChecks(page, reducedMotion === "reduce", say, fail);
+    // The wifi hall is in the "Rules from real life" Map_Group (Requirement 33); select its tab first.
+    await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: /^Open Wifi hall/ }).click({ timeout: 30_000 });
     await page.waitForFunction(() => document.querySelectorAll("main.mapflow").length === 1, undefined, { timeout: 30_000 });
     const runText = await page.locator(".run-row button").first().textContent();
@@ -250,6 +409,8 @@ async function codeFlow() {
 try {
   await flow("motion", "no-preference");
   await flow("reduced motion", "reduce");
+  await openingFlow(false);
+  await openingFlow(true);
   await codeFlow();
 } finally {
   await browser.close();

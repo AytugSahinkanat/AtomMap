@@ -71,9 +71,26 @@ import { createStrip } from "../tutor/strip";
 import { downloadCsv, downloadGeoJson, type ExportInput } from "../export";
 import { CARD_LABELS, type EngineName } from "../scoreboard-model";
 import { stageSentence } from "./loading";
-import { getChips, mapEntry, setChips, setYourPointsSource } from "../scenes/maps";
+import { MAPS, getChips, mapEntry, setChips, setYourPointsSource } from "../scenes/maps";
+import { createMapSwitcher } from "../scenes/map-switcher";
 import type { MapSlug } from "../scenes/router";
 import { atStart, unnamedLabel } from "../point-label";
+import type { OpenSource } from "../scenes/map-switcher";
+import { mapCaption } from "../scenes/map-caption";
+import {
+  backgroundFull,
+  backgroundRadius,
+  createSkipMachine,
+  edgeAlpha,
+  fillFrame,
+  makeFrame,
+  makePlan,
+  openingDone,
+  recordsFrames,
+  shouldPlayOpening,
+  type OpeningFrame,
+  type OpeningPlan,
+} from "../render/opening";
 
 /** The scenes this map belongs to. */
 export type FlowScene = "map" | "run" | "results" | "lab";
@@ -240,11 +257,15 @@ export interface MapScreenDeps {
   onFinished(result: unknown): void;
   /** Stop the run in the worker (the back button during a run). The worker is replaced by a new one. */
   cancel?(): void;
+  /** True while a scene transition runs: a Map_Switcher link is then ignored. */
+  locked?(): boolean;
   /** Called right before the scene changes, while the old parts are still on screen. */
   sceneWillChange?(from: FlowScene, to: FlowScene): void;
   /** Called right after the scene changed. */
   sceneDidChange?(to: FlowScene): void;
   /** "Open the lab" was pressed (main.ts routes to the lab). */
+  /** A Lab_Run finished with the values of an experiment card unchanged (Home_Store). */
+  onExperiment?(id: string): void;
   openLab?(): void;
   /** "Leave the lab" or Escape (main.ts routes back). */
   leaveLab?(): void;
@@ -272,6 +293,11 @@ export interface MapScreen {
   parts(scene: FlowScene): HTMLElement[];
   /** The map box, the target of the container transform. */
   readonly mapBox: HTMLElement;
+  /**
+   * The map `slug` is open and its transition has ended: play the Map_Opening when it is the first
+   * time in this visit and the map came from a card or the Map_Switcher (Requirement 35.4).
+   */
+  playOpening(slug: MapSlug, source: OpenSource): void;
   /** Lay the map out again (after it was put into the page). */
   relayout(): void;
   /** Open the lab over the scene on screen (no transition of its own). */
@@ -339,6 +365,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   const flowHeading = document.createElement("h1");
   flowHeading.className = "visually-hidden";
   flowHeading.tabIndex = -1;
+  // On the Results_Scene its text is the Map_Switcher button; on the Run_Scene and in the Lab plain text.
+  const flowSwitcher = createMapSwitcher({ heading: flowHeading, entries: () => MAPS, locked: () => deps.locked?.() ?? false });
 
   // ---- controls ----
   let mode: Mode = "channel_plan";
@@ -754,6 +782,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   const sideTitle = document.createElement("h1");
   sideTitle.className = "map-side-title";
   sideTitle.tabIndex = -1;
+  const sideSwitcher = createMapSwitcher({ heading: sideTitle, entries: () => MAPS, locked: () => deps.locked?.() ?? false });
+  sideSwitcher.setEnabled(true);
   const labelLine = document.createElement("p");
   labelLine.className = "map-label";
   const chipRow = document.createElement("div");
@@ -1050,6 +1080,10 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       // Keyboard focus stays in the lab: on "Run again" (it was disabled during the run).
       if (inLab && labView.holdsFocus()) labView.focusRun();
       deps.onFinished(result);
+      if (runLab !== null) {
+        const id = labView.setUpExperiment();
+        if (id !== null) deps.onExperiment?.(id);
+      }
       if (!inLab) deps.sceneDidChange?.("results");
     },
     onProgress: () => refreshScoreboard(),
@@ -1067,7 +1101,18 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
 
   function setFlowHeading(): void {
     const title = mapEntry(currentSlug)?.title ?? "Map";
-    flowHeading.textContent = sceneNow === "results" ? `Results: ${title}` : `Run: ${title}`;
+    if (sceneNow === "results") {
+      // The map's name is the Map_Switcher button, at the top of the results panel (Requirement 34.1).
+      flowHeading.className = "map-side-title results-title";
+      if (flowHeading.parentNode !== scoreboard.el) scoreboard.el.prepend(flowHeading);
+      flowSwitcher.setMap(currentSlug, `Results: ${title}`);
+      flowSwitcher.setEnabled(true);
+    } else {
+      // Run_Scene and Lab: plain text, no menu (Requirement 34.3).
+      flowHeading.className = "visually-hidden";
+      if (flowHeading.parentNode !== el) el.insertBefore(flowHeading, strip.el);
+      flowSwitcher.setEnabled(false, `Run: ${title}`);
+    }
     // The lab has its own heading in its top bar.
     flowHeading.hidden = sceneNow === "map" || sceneNow === "lab";
     placeLabParts(sceneNow === "lab");
@@ -1363,7 +1408,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     clickGroup.el.hidden = !(yours && open);
     for (const b of [clearButton, randomButton, rInput, useButton, fileInput, textArea]) b.disabled = !open;
     textPanel.hidden = !(yours && open);
-    mapHint.hidden = !(yours && open);
+    // While the Map_Caption shows, the hint waits (Requirement 35.2).
+    mapHint.hidden = !(yours && open) || captionShown;
     mapHint.textContent = yourNote ?? (yourPickMode ? YOUR_PICK_HINT : YOUR_MAP_HINT);
     mapHint.classList.toggle("is-error", yourNote !== null);
     runHint.hidden = !(yours && open && (yourState?.points.length ?? 0) === 0);
@@ -1390,6 +1436,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   // ---- the lab: open and leave (main.ts plays the entrance and the transitions) ----
   function enterLab(): void {
     if (sceneNow === "lab" || sceneNow === "run") return;
+    endOpening(true);
     sceneNow = "lab";
     setFlowHeading();
     labView.setMap(mapEntry(currentSlug)?.title ?? "Map", { value: mapR(), readOnly: mode === "place" && walking });
@@ -1549,6 +1596,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     wrap.style.height = `${height}px`;
     const dpr = window.devicePixelRatio || 1;
     const redrew = staticLayer.update(scene, width, height, dpr);
+    // A new map, toggle or size draws normally: the Map_Opening ends there.
+    if (redrew && openingRun !== null) endOpening(true);
     if (redrew || width !== lastW) {
       lastW = width;
       dynamicLayer.resize(width, height, dpr);
@@ -1574,6 +1623,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       applyRing(); // setPoints and resync may have cleared the Tutor ring
       refreshHand(); // setPoints cleared the Hand_Pick marks too
     }
+    tryStartOpening();
   }
 
   function render(): void {
@@ -1693,6 +1743,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   function startRun(seedValue: number, lab?: LabRun): void {
     if (run.active || running) return;
     if (choice === null || scene === null || !state.ready) return;
+    endOpening(true);
     const inLab = sceneNow === "lab";
     // The lab settings belong to this run from its start. A new r redraws the lines first, so the
     // request and the map use the same edges.
@@ -1781,12 +1832,210 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     if (!inLab) deps.sceneDidChange?.("run");
   }
 
+  // ---- the Map_Opening (experience spec, Requirement 35) ----
+  // Two offscreen layers (background, edges) are drawn once; each frame is two drawImage calls on
+  // the static canvas, and the dynamic layer draws only the Points and rings that have started.
+  // The end and a skip run the normal draw, so the end is the map without the Map_Opening.
+  /** The maps opened in this visit (in memory only). */
+  const opened = new Set<MapSlug>();
+  const skip = createSkipMachine();
+  const caption = document.createElement("p");
+  caption.className = "map-caption glass";
+  caption.hidden = true;
+  wrap.append(caption);
+  /** While the Map_Caption shows, the Your_Map hint waits. */
+  let captionShown = false;
+  let captionTimer = 0;
+  /** A Map_Opening was asked for and waits for the map to be drawn. */
+  let pendingOpening = false;
+  let openingRun: {
+    raf: number;
+    t0: number | null;
+    last: number | null;
+    plan: OpeningPlan;
+    frame: OpeningFrame;
+    hasBackground: boolean;
+    record: number[] | null;
+  } | null = null;
+
+  function hideCaption(): void {
+    window.clearTimeout(captionTimer);
+    caption.hidden = true;
+    caption.classList.remove("is-leaving");
+    if (captionShown) {
+      captionShown = false;
+      updateYourUi();
+    }
+  }
+  /** The caption fades out (a CSS transition), or goes at once. */
+  function leaveCaption(instant: boolean): void {
+    if (!captionShown) return;
+    if (instant) {
+      hideCaption();
+      return;
+    }
+    caption.classList.add("is-leaving");
+    window.clearTimeout(captionTimer);
+    captionTimer = window.setTimeout(hideCaption, 350);
+  }
+
+  /** End the Map_Opening (its end, a skip, or the app moving on): the normal draw. */
+  function endOpening(instantCaption = false): void {
+    pendingOpening = false;
+    const o = openingRun;
+    if (o === null) {
+      if (instantCaption) leaveCaption(true);
+      return;
+    }
+    openingRun = null;
+    cancelAnimationFrame(o.raf);
+    skip.stop();
+    staticLayer.openingEnd();
+    dynamicLayer.setOpening(null);
+    dynamicLayer.draw(true);
+    wrap.dataset.opening = "done";
+    refreshHand();
+    leaveCaption(instantCaption);
+  }
+
+  function openingStep(now: number): void {
+    const o = openingRun;
+    if (o === null) return;
+    if (!el.isConnected) {
+      endOpening(true);
+      return;
+    }
+    o.t0 ??= now;
+    if (o.last !== null && o.record !== null) o.record.push(now - o.last);
+    o.last = now;
+    const t = (now - o.t0) / 1000;
+    if (openingDone(t)) {
+      endOpening();
+      return;
+    }
+    const { plan } = o;
+    staticLayer.openingFrame({
+      radius: !o.hasBackground || backgroundFull(t) ? null : backgroundRadius(plan, t),
+      cx: plan.cx,
+      cy: plan.cy,
+      edgeAlpha: edgeAlpha(t),
+    });
+    fillFrame(plan, t, o.frame);
+    dynamicLayer.setOpening(o.frame);
+    dynamicLayer.draw(true);
+    o.raf = requestAnimationFrame(openingStep);
+  }
+
+  /** Start a waiting Map_Opening as soon as the map is drawn. */
+  function tryStartOpening(): void {
+    if (!pendingOpening || openingRun !== null || scene === null || wrap.hidden || sceneNow !== "map" || !el.isConnected) return;
+    if (staticLayer.size.w < 2 || staticLayer.size.h < 2) return;
+    pendingOpening = false;
+    // The zoom stays at the fit view during the Map_Opening (Requirement 35.7).
+    if (staticLayer.zoom.k > 1) resetZoom();
+    if (!staticLayer.openingBegin()) return;
+    const { w, h } = staticLayer.size;
+    const view = staticLayer.view;
+    // The midpoints of the street segments and walls, so the circle reaches them.
+    const mids: number[] = [];
+    for (const line of scene.streets ?? []) {
+      for (let i = 1; i < line.length; i++) {
+        mids.push(toScreenX(view, (line[i - 1][0] + line[i][0]) / 2), toScreenY(view, (line[i - 1][1] + line[i][1]) / 2));
+      }
+    }
+    for (const wl of scene.walls ?? []) mids.push(toScreenX(view, (wl.x1 + wl.x2) / 2), toScreenY(view, (wl.y1 + wl.y2) / 2));
+    const plan = makePlan(pointXY, mids, w / 2, h / 2);
+    const entry = mapEntry(currentSlug);
+    if (entry !== undefined) {
+      const noun = PLACES.find((p) => p.slug === currentSlug)?.noun ?? "points";
+      caption.textContent = mapCaption(entry, { walking }, { points: scene.points.length, edges: scene.edges.length, r: mapR(), noun });
+      window.clearTimeout(captionTimer);
+      caption.classList.remove("is-leaving");
+      caption.hidden = false;
+      captionShown = true;
+      updateYourUi();
+    }
+    const win = window as unknown as { __recordOpeningFrames?: boolean; __openingFrames?: number[] };
+    const record = recordsFrames(window.location.search, win.__recordOpeningFrames) ? [] : null;
+    if (record !== null) win.__openingFrames = record;
+    openingRun = {
+      raf: 0,
+      t0: null,
+      last: null,
+      plan,
+      frame: makeFrame(scene.points.length),
+      hasBackground: mids.length > 0,
+      record,
+    };
+    wrap.dataset.opening = "playing";
+    skip.start();
+    openingRun.raf = requestAnimationFrame(openingStep);
+    // The first frame is the empty start, drawn now so the full map never shows before it.
+    staticLayer.openingFrame({ radius: openingRun.hasBackground ? 0 : null, cx: plan.cx, cy: plan.cy, edgeAlpha: 0 });
+    fillFrame(plan, 0, openingRun.frame);
+    dynamicLayer.setOpening(openingRun.frame);
+    dynamicLayer.draw(true);
+  }
+
+  // Skip: a press on the map box (capture phase) or a key (not Tab or Shift) ends it; the press's
+  // pointerup and click are swallowed, so no Point is picked, and the key does nothing else.
+  const stopEvent = (e: Event): void => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  wrap.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (skip.pointerDown(e.pointerId, performance.now()) === "skip") {
+        stopEvent(e);
+        endOpening();
+      }
+    },
+    true,
+  );
+  wrap.addEventListener(
+    "pointerup",
+    (e) => {
+      if (skip.pointerUp(e.pointerId, performance.now()) === "swallow") stopEvent(e);
+    },
+    true,
+  );
+  wrap.addEventListener(
+    "click",
+    (e) => {
+      if (skip.click(performance.now()) === "swallow") stopEvent(e);
+    },
+    true,
+  );
+  // A wheel on the map is a gesture: it skips (the zoom stays at the fit view). The page may still scroll.
+  wrap.addEventListener(
+    "wheel",
+    (e) => {
+      if (skip.gesture() === "skip") {
+        e.stopPropagation();
+        endOpening();
+      }
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (skip.key(e.key) === "skip") {
+        stopEvent(e);
+        endOpening();
+      }
+    },
+    true,
+  );
+
   // ---- the scenes ----
   setYourPointsSource(() => ensureYourState().points);
 
   function select(slug: MapSlug): void {
     const entry = mapEntry(slug);
     if (!entry) return;
+    endOpening(true);
     if (running) deps.cancel?.();
     currentSlug = slug;
     const c = getChips(slug);
@@ -1816,7 +2065,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
         void placeSelector.select(place.name);
       }
     }
-    sideTitle.textContent = slug === "today" ? `Today's map, ${todayText()}` : entry.title;
+    sideSwitcher.setMap(slug, slug === "today" ? `Today's map, ${todayText()}` : entry.title);
     showMap(false, true);
     render();
   }
@@ -1893,6 +2142,14 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     openLabButton,
     parts,
     mapBox: wrap,
+    playOpening(slug, source) {
+      // Every map opening is noted; the Map_Opening plays only for a card or the switcher, the first
+      // time, with motion allowed. A route from an address adds the slug without playing.
+      const play = shouldPlayOpening(opened, slug, source, reducedQuery?.matches ?? false);
+      if (!play || slug !== currentSlug || sceneNow !== "map") return;
+      pendingOpening = true;
+      tryStartOpening();
+    },
     relayout() {
       lastW = 0;
       layout();

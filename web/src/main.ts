@@ -13,11 +13,13 @@ import { showResults } from "./screens/results";
 import { createChooseScene } from "./scenes/choose";
 import { isListed, mapEntry } from "./scenes/maps";
 import { formatRoute, parseRoute, type MapSlug, type Route } from "./scenes/router";
+import { clearSwitcherChoice, takeOpenSource } from "./scenes/map-switcher";
 import { createStage } from "./scenes/stage";
 import { createTopBar, type TopBar } from "./scenes/top-bar";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
 import { createCodeArea, type CodeArea } from "./code/code-area";
+import { browserHome, loadHome, recordExperiment, recordRun, saveHome } from "./home/store";
 
 const root = document.getElementById("app") ?? document.body;
 const stage = createStage();
@@ -115,12 +117,17 @@ function ensureFlow(): MapScreen {
   let prepared: ReturnType<typeof stage.prepare> | null = null;
   let entering: HTMLElement[] = [];
   const f = createMapScreen({
+    locked: () => stage.locked,
     start: (payload) => client?.start(payload),
     // Only a run still in the worker needs a new worker; a finished one is just left.
     cancel: () => {
       if (client?.busy) restartWorker();
     },
-    onFinished,
+    onFinished: (result) => {
+      onFinished(result);
+      saveHome(browserHome(), recordRun(loadHome(browserHome()), f.slug));
+    },
+    onExperiment: (id) => saveHome(browserHome(), recordExperiment(loadHome(browserHome()), id)),
     openLab: () => {
       if (stage.locked || f.scene !== "results") return;
       labPushed = true;
@@ -237,11 +244,14 @@ function showChoose(): Promise<void> {
   });
 }
 
-function openMap(slug: MapSlug): Promise<void> {
+async function openMap(slug: MapSlug): Promise<void> {
   const f = ensureFlow();
   const card = fromCard && fromCard.slug === slug && top === "choose" ? fromCard : null;
   fromCard = null;
-  return stage.swap({
+  // Where the map was opened from: a card, the Map_Switcher or an address. The Map_Opening plays
+  // after the transition, only for a card or the switcher (Requirement 35.4).
+  const source = takeOpenSource(slug, card !== null);
+  await stage.swap({
     exit: topEls(),
     apply: () => {
       leaveCode();
@@ -259,6 +269,7 @@ function openMap(slug: MapSlug): Promise<void> {
     announce: `${ANNOUNCE.map}: ${titleOf(slug)}`,
     container: card ? { from: card.canvas, rect: card.rect, to: () => f.mapBox } : undefined,
   });
+  f.playOpening(slug, source);
 }
 
 /** The Top_Bar of the Results_Page, made the first time it is shown. */
@@ -273,6 +284,8 @@ async function route(): Promise<void> {
   const hash = location.hash;
   lastHash = hash;
   const r = parseRoute(hash);
+  // A Map_Switcher choice that did not lead to a map (the address went elsewhere) is dropped.
+  if (r.scene === "choose" || r.scene === "measured" || r.scene === "code") clearSwitcherChoice();
   // Page_Ground (Requirement 27): only the Choose_Scene and the Results_Page have it.
   if (r.scene !== "choose" && r.scene !== "measured") document.documentElement.classList.remove("ground");
   if (r.scene === "code") {

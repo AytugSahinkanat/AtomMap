@@ -147,7 +147,7 @@ export function playContainer(preview: HTMLCanvasElement, from: DOMRect, target:
   // A panel box with the preview inside, kept at its own aspect (object-fit), so the points
   // never stretch while the box grows.
   const copy = document.createElement("div");
-  copy.className = "container-copy";
+  copy.className = "container-copy plate";
   copy.setAttribute("aria-hidden", "true");
   const img = document.createElement("img");
   img.alt = "";

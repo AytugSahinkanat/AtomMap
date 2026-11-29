@@ -65,8 +65,16 @@ export interface CardData extends PreviewData {
   description: string;
 }
 
+export type MapGroup = "places" | "rules" | "own";
+
 export interface MapEntry {
   slug: MapSlug;
+  /** The Map_Group of the tab bar (Requirement 33.1). */
+  group: MapGroup;
+  /** Short name for the Map_Switcher. */
+  shortName: string;
+  /** Marked new: its card gets the NEW Map_Tag. False for every map today. */
+  isNew: boolean;
   /** Name on the card. */
   name: string;
   /** Heading of the Map_Scene. */
@@ -88,9 +96,12 @@ export class MapGateError extends Error {
 }
 
 /** The US maps (Requirement 13): listed only with a passing Map_Check (see data/map-checks.ts). */
-function usMap(slug: "sf-bus" | "nyc-bike", name: "sf_bus_stops" | "nyc_bike_share", label: string, noun: "stops" | "stations"): MapEntry {
+function usMap(slug: "sf-bus" | "nyc-bike", name: "sf_bus_stops" | "nyc_bike_share", label: string, noun: "stops" | "stations", shortName: string): MapEntry {
   return {
     slug,
+    group: "places",
+    shortName,
+    isNew: false,
     name: label,
     title: label,
     chip: "distance",
@@ -115,13 +126,16 @@ export function usListed(name: "sf_bus_stops" | "nyc_bike_share"): boolean {
 }
 
 const US_MAPS: readonly { entry: MapEntry; name: "sf_bus_stops" | "nyc_bike_share" }[] = [
-  { entry: usMap("sf-bus", "sf_bus_stops", "San Francisco bus stops (Mission)", "stops"), name: "sf_bus_stops" },
-  { entry: usMap("nyc-bike", "nyc_bike_share", "New York bike-share stations (Greenwich Village)", "stations"), name: "nyc_bike_share" },
+  { entry: usMap("sf-bus", "sf_bus_stops", "San Francisco bus stops (Mission)", "stops", "San Francisco"), name: "sf_bus_stops" },
+  { entry: usMap("nyc-bike", "nyc_bike_share", "New York bike-share stations (Greenwich Village)", "stations", "New York"), name: "nyc_bike_share" },
 ];
 
 export const MAPS: readonly MapEntry[] = [
   {
     slug: "hall",
+    group: "rules",
+    shortName: "Wifi hall",
+    isNew: false,
     name: "Wifi hall",
     title: "Wifi hall",
     chip: "walls",
@@ -142,6 +156,9 @@ export const MAPS: readonly MapEntry[] = [
   },
   {
     slug: "kadikoy",
+    group: "places",
+    shortName: "Kadıköy",
+    isNew: false,
     name: "Kadıköy cafés",
     title: "Kadıköy, Istanbul",
     chip: "distance",
@@ -157,6 +174,9 @@ export const MAPS: readonly MapEntry[] = [
   ...US_MAPS.filter((m) => usListed(m.name)).map((m) => m.entry),
   {
     slug: "your-map",
+    group: "own",
+    shortName: "Your map",
+    isNew: false,
     name: "Your map",
     title: "Your map",
     chip: "r",
@@ -176,6 +196,9 @@ export const MAPS: readonly MapEntry[] = [
     // The Daily_Map (Requirement 11): the same map for everyone on one UTC date. No chips: one
     // Round, straight line, r = 10 m, and the Run_Number is the Daily_Seed.
     slug: "today",
+    group: "own",
+    shortName: "Today's map",
+    isNew: false,
     name: "Today's map",
     title: "Today's map",
     chip: "none",
@@ -201,4 +224,32 @@ export function mapEntry(slug: MapSlug): MapEntry | undefined {
 /** True when the slug has a card now. Other slugs send the route to the Choose_Scene. */
 export function isListed(slug: MapSlug): boolean {
   return mapEntry(slug) !== undefined;
+}
+
+/** The map names of results.json that have a card. The sparse control has none. */
+const RESULT_MAPS: Readonly<Record<string, MapSlug>> = { "Wifi hall": "hall", "Kadıköy, Istanbul": "kadikoy" };
+
+/** The maps of the Results_Page, read from the map names of results.json (never set by hand). */
+export function measuredMaps(results: { runs: readonly { map: string }[] }): Set<MapSlug> {
+  const out = new Set<MapSlug>();
+  for (const r of results.runs) {
+    const slug = Object.hasOwn(RESULT_MAPS, r.map) ? RESULT_MAPS[r.map] : undefined;
+    if (slug !== undefined) out.add(slug);
+  }
+  return out;
+}
+
+export interface MapTag {
+  text: "MEASURED" | "NEW" | "YOURS" | "DAILY";
+  kind: "measured" | "new" | "yours" | "daily";
+}
+
+/** The Map_Tags of a card, in this order. */
+export function mapTags(entry: Pick<MapEntry, "slug" | "isNew">, measured: ReadonlySet<string>): MapTag[] {
+  const tags: MapTag[] = [];
+  if (measured.has(entry.slug)) tags.push({ text: "MEASURED", kind: "measured" });
+  if (entry.isNew) tags.push({ text: "NEW", kind: "new" });
+  if (entry.slug === "your-map") tags.push({ text: "YOURS", kind: "yours" });
+  if (entry.slug === "today") tags.push({ text: "DAILY", kind: "daily" });
+  return tags;
 }

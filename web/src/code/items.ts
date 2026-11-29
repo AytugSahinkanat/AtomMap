@@ -47,3 +47,4 @@ export async function loadItemCode(item: Item, fetcher: (url: string) => Promise
   cache.set(item.id, text);
   return text;
 }
+export const CHALLENGE_IDS: readonly string[] = ITEMS.filter((i) => i.kind === "challenge").map((i) => i.id);

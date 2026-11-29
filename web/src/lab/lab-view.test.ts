@@ -79,6 +79,22 @@ describe("lab view (real Chromium)", () => {
     expect(await runs(p)).toEqual([{ seed: 6, r: 30, shots: 10, top_share: 0.1 }]);
   });
 
+  it("the experiment rule: set-up values unchanged keep the card, a changed control clears it (31.3)", async (ctx) => {
+    const p = need(ctx);
+    await mount(p);
+    const id = () => p.evaluate(() => (window as any).__v.setUpExperiment() as string | null);
+    expect(await id()).toBeNull();
+    await p.getByRole("button", { name: "Set it up: 10 shots" }).click();
+    expect(await id()).toBe("shots");
+    await p.locator(".lab-run").click(); // runs with the values unchanged
+    expect(await id()).toBe("shots");
+    await p.fill("#lab-seed", "9");
+    expect(await id()).toBeNull();
+    await p.getByRole("button", { name: "Set it up: Top group 10%" }).click();
+    expect(await id()).toBe("top10");
+    await p.evaluate(() => (window as any).__v.setControls({ seed: 1, r: 20, shots: 100, top_share: 0.4 }));
+    expect(await id()).toBeNull();
+  });
   it("a value outside its range shows its message next to it and starts no run", async (ctx) => {
     const p = need(ctx);
     await mount(p);

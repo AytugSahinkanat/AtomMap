@@ -3,7 +3,7 @@ import { flashLevel, pauseLabel, STEP_MS, HERO_EYEBROW, HERO_NOTE, HERO_TEAL, HE
 
 describe("hero texts (Requirement 29.2, 29.3)", () => {
   it("has the exact eyebrow, title, teal line and note", () => {
-    expect(HERO_EYEBROW).toBe("• AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER");
+    expect(HERO_EYEBROW).toBe("AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER");
     expect(HERO_TITLE).toBe("Pick as many points as you can on a real map.");
     expect(HERO_TEAL).toBe("Watch simulated atoms help with the hard part.");
     expect(HERO_NOTE).toBe("A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere.");
