@@ -1,10 +1,10 @@
 // Times the three Challenges of the Code_Area as written (code spec, design "Limits (measured)").
 //
-//   $env:VITE_CODE_AREA="1"; npm run build      (once, first)
+//   npm run build                                (once, first; the code area is on by default)
 //   npm run measure-challenges                   reuse dist/, write scripts/code-challenge-times.json
 //
 // Settings, fixed before the first run (honesty rule 8): the built dist/ (a build with
-// VITE_CODE_AREA=1), Chromium through Playwright, one fresh browser context, Python switched on with the
+// default build), Chromium through Playwright, one fresh browser context, Python switched on with the
 // power button (the boot has its own warm-up simulation), then each Challenge's starting code, exactly
 // as written, run 3 times in a row without a restart, in the order of the Item list. The time of a run
 // is the one the page shows in its own "Ran for N s." line (the worker's measured time of the Run).
@@ -24,9 +24,10 @@ export const RUNS_EACH = 3;
 const LOAD = 5 * 60_000;
 const RUN = 10 * 60_000;
 
-if (!existsSync(join(dist, "index.html"))) throw new Error("web/dist/index.html is missing. Build with VITE_CODE_AREA=1 first.");
+if (!existsSync(join(dist, "index.html"))) throw new Error("web/dist/index.html is missing. Run npm run build first.");
 const { chromium } = await import("playwright");
 const browser = await chromium.launch();
+const chromiumVersion = browser.version();
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml",
@@ -80,7 +81,7 @@ try {
 const out = {
   note: "How long the three Challenges took as written, in the built Code_Area. Not a speed comparison. See .kiro/specs/code/design.md.",
   date: new Date().toISOString().slice(0, 10),
-  chromium: "see playwright",
+  chromium: chromiumVersion,
   machine: { cpu: cpus()[0]?.model?.trim() ?? "unknown", logical_cpus: cpus().length, memory_gb: Math.round(totalmem() / 2 ** 30), os: `${platform()} ${release()}` },
   settings: { challenges: CHALLENGES, runs_each: RUNS_EACH, order: "Item list order, runs in a row, no restart, no extra warm-up" },
   boot_seconds: bootSeconds,

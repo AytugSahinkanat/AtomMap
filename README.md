@@ -53,6 +53,7 @@ These rules live in [`.kiro/steering/honesty.md`](.kiro/steering/honesty.md) and
 
 - No speed claims. The classical results are always shown next to the quantum-assisted one.
 - Every result is labelled as a simulation.
+- The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.
 - The quantum share is always shown, including 0% ("the atoms weren't needed on this map").
 - The explanation only uses numbers from the run. The answer says "This is the most found in this run. It is not proven to be the most possible."
 - Measurements follow a protocol fixed before the first run, and every run is published.
@@ -71,6 +72,17 @@ Atoms + rules picked more points than atoms alone in all 30 runs. A desktop Pyth
 
 The two US maps and Today's map have their own check, [`web/src/data/map-checks.json`](web/src/data/map-checks.json): every run with all four plans, timed in the built site. A US map is shown only when seeds 1 to 3 each finished within 60 seconds on the same version of its data.
 
+## Code area
+Write your own Amazon Braket Python and run it in your browser: `#/code` on the site, or "Write your own code" in the Lab. Python starts only when you press the power button (about 10 to 20 s on our test laptop). Nothing leaves your device, and everything it shows is a simulation, not real hardware. The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.
+
+Three examples show one idea each:
+- Six atoms in a ring: your first simulation, the blockade on a ring.
+- Move two atoms apart: where does the blockade stop?
+- Your own graph: the AtomMap engine on points you choose.
+
+Three challenges ask for a set of points with no two neighbours: Ring of seven, The tangled eight and No safe first pick. Press submit and the check does three things. It tests that your set is valid (no two neighbours), compares its size with the most possible, found by trying every subset, and reports how many simulations and shots your run used. A challenge counts as solved only when the set is valid, has the most points possible, and at least one simulation ran in the same run. The check tests that a simulation ran. It cannot tell whether your set came from its shots.
+
+Limits per simulation: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse. The time depends on where the atoms are, not only on how many there are. On our test laptop (Chromium 159, one machine) a 10-atom simulation took 5 to 33 s in the browser. The challenges as written took 1.0 to 1.1 s (Ring of seven), 4.7 s (The tangled eight) and 26 to 32 s (No safe first pick). With nothing else running, No safe first pick took 25.8 s, and the same code with every point 1.25 times farther out took 5.1 s. The runs are in [`web/scripts/code-challenge-times.json`](web/scripts/code-challenge-times.json) and in [`.kiro/specs/code/design.md`](.kiro/specs/code/design.md). These are waiting times on one laptop, not a speed comparison.
 ## Build on AtomMap
 
 The engine is one Python package, [`engine/`](engine), and the web app runs the same code in the browser. You send it a request as JSON and get the four plans back as JSON.

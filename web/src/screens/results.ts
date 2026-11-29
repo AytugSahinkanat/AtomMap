@@ -9,7 +9,7 @@ import {
   type RunRecord,
   type ValidateResult,
 } from '../data/results';
-import { CARD_LABELS, CARD_ORDER, CITATION, formatPercent, type EngineName } from '../scoreboard-model';
+import { CARD_LABELS, CARD_ORDER, CITATION, IDEAL_SIMULATION_NOTE, formatPercent, type EngineName } from '../scoreboard-model';
 
 export const EXAMPLE_NOTICE = 'This is example data, not a measurement.';
 export const RESULT_LABEL = 'simulation';
@@ -217,6 +217,7 @@ export function renderResultsPage(file: ResultsFile): HTMLElement {
   root.append(wrap);
 
   root.append(el('p', REPRODUCIBILITY_NOTE, 'results-repro'));
+  root.append(el('p', IDEAL_SIMULATION_NOTE, 'results-ideal'));
   root.append(el('p', CITATION, 'muted results-cite'));
   return root;
 }

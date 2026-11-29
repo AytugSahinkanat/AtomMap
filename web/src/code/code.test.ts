@@ -87,7 +87,7 @@ describe("the Challenge Guides and cards", () => {
       const hits = GUIDES[c.id].filter((s) => s.text.includes("takes longer"));
       if (c.id === "no-safe-first-pick") {
         expect(hits, c.id).toHaveLength(1);
-        expect(hits[0].text).toContain("27 to 32 s on our test laptop");
+        expect(hits[0].text).toContain("26 to 32 s on our test laptop");
         expect(hits[0].text).toContain("Press Run.");
       } else expect(hits, c.id).toHaveLength(0);
     }

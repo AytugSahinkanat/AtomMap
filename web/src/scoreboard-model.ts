@@ -35,6 +35,8 @@ export const TIE_TEXT = "tie";
 export const ERROR_TEXT = "This method could not finish on this map.";
 export const CITATION = "Schuetz et al., Phys. Rev. Research 8, 033296 (2026), doi:10.1103/nh3b-1wv5";
 export const ONE_RUN_NOTE = "One run proves nothing.";
+/** Braket's local simulator has no noise model: it solves the Schrödinger equation exactly and draws the shots from the final state's probabilities. */
+export const IDEAL_SIMULATION_NOTE = "The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.";
 
 export type ResultLabel = "simulation" | "real hardware";
 

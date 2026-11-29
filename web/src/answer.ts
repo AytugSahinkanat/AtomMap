@@ -2,6 +2,7 @@
 // the numbers of one run. Pure, no DOM. Nothing is computed beyond counting and checking the sets
 // the plans (or the visitor's Hand_Pick) returned: no new search, no new set.
 
+import { atStart } from "./point-label";
 import { CARD_LABELS, CARD_ORDER, type EngineName } from "./scoreboard-model";
 
 /** How the map names its points and its distance rule. */
@@ -238,7 +239,7 @@ export function whichLine(
   const own = answer.rounds.find((r) => r.ids.includes(id));
   if (own) {
     return {
-      text: input.mode === "channel_plan" ? `${name(id)} is on channel ${own.channel}.` : `${name(id)} is one of the ${answer.count}.`,
+      text: input.mode === "channel_plan" ? `${atStart(name(id))} is on channel ${own.channel}.` : `${atStart(name(id))} is one of the ${answer.count}.`,
       ring: [],
     };
   }
@@ -250,22 +251,22 @@ export function whichLine(
       if (here.length) parts.push(`${list(here)} on channel ${r.channel}`);
       ring.push(...here);
     }
-    return { text: parts.length ? `${name(id)} clashes with ${joinWords(parts)}.` : `${name(id)} clashes with no access point that has a channel.`, ring };
+    return { text: parts.length ? `${atStart(name(id))} clashes with ${joinWords(parts)}.` : `${atStart(name(id))} clashes with no access point that has a channel.`, ring };
   }
   const here = answer.rounds.flatMap((r) => r.ids).filter((x) => nb.has(x));
   return here.length
-    ? { text: `${name(id)} is ${input.words.near} ${list(here)}.`, ring: here }
+    ? { text: `${atStart(name(id))} is ${input.words.near} ${list(here)}.`, ring: here }
     : { text: `No point of the answer is ${input.words.near} ${name(id)}.`, ring: [] };
 }
 
 /** "Show the list" as groups: one per channel on the channel plan (with its title), else one group. */
 export function answerGroups(answer: Answer, names?: ReadonlyMap<string, string>): { title: string | null; items: string[] }[] {
   const name = (x: string) => names?.get(x) ?? x;
-  return answer.rounds.map((r) => ({ title: r.channel !== null ? `Channel ${r.channel}` : null, items: r.ids.map(name) }));
+  return answer.rounds.map((r) => ({ title: r.channel !== null ? `Channel ${r.channel}` : null, items: r.ids.map((x) => atStart(name(x))) }));
 }
 
 /** "Show the list": one line per Round on the channel plan, else one line. */
 export function answerList(answer: Answer, names?: ReadonlyMap<string, string>): string[] {
   const name = (x: string) => names?.get(x) ?? x;
-  return answer.rounds.map((r) => (r.channel !== null ? `Channel ${r.channel}: ` : "") + r.ids.map(name).join(", "));
+  return answer.rounds.map((r) => (r.channel !== null ? `Channel ${r.channel}: ` : "") + r.ids.map((x, i) => (r.channel === null && i === 0 ? atStart(name(x)) : name(x))).join(", "));
 }

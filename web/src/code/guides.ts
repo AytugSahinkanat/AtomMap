@@ -196,7 +196,7 @@ export const GUIDES: Readonly<Record<string, readonly GuideStep[]>> = {
     id: "no-safe-first-pick",
     what: "Ten points, some joined by a line (they are neighbours). Each point is an atom. Your goal: pick as many points as you can, with no two neighbours picked.",
     rule: true,
-    slow: "This one takes longer than the others: 27 to 32 s on our test laptop, because of where its atoms are.",
+    slow: "This one takes longer than the others: 26 to 32 s on our test laptop, because of where its atoms are.",
   }),
 };
 

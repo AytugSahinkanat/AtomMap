@@ -2,7 +2,7 @@
 
 ## Overview
 
-Two parts, against the deadline of the night of November 30, 2026. Part 1: the Code_Worker, the Limits, the power screen and the boot terminal, the Editor, the Examples, the Guide and the errors. Part 2: the Atom_Picture, the Challenges and their Check, the monitor animations (the line on, the TV off) and the end-to-end tests. Then the owner checks it in the browser. The Code_Area is on only in builds with `VITE_CODE_AREA=1`; if part 2 is not green by the deadline, the deployed build keeps it off.
+Two parts, against the deadline of the night of November 30, 2026. Part 1: the Code_Worker, the Limits, the power screen and the boot terminal, the Editor, the Examples, the Guide and the errors. Part 2: the Atom_Picture, the Challenges and their Check, the monitor animations (the line on, the TV off) and the end-to-end tests. Then the owner checks it in the browser. The Code_Area is on by default since the release; `VITE_CODE_AREA=0` turns it off for the tests that need that.
 
 The map Worker's request path must not move. After Task 1.1 (the shared boot) the owner runs `npm run record-results -- --check` in `web/`.
 
@@ -34,7 +34,7 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
 
 - [x] 3. The scene and the Editor
   - [x] 3.1 Add the route and the build switch
-    - `#/code` and `#/code/<id>`, an unknown id goes to `#/code`; `CODE_AREA` from `VITE_CODE_AREA` in `settings.ts`; "Write your own code" in the Lab's "For developers" box only while it is on
+    - `#/code` and `#/code/<id>`, an unknown id goes to `#/code`; `CODE_AREA` from `VITE_CODE_AREA` in `settings.ts` (on unless `VITE_CODE_AREA=0`); "Write your own code" in the Lab's "For developers" box only while it is on
     - _Requirements: 1.1, 1.2, 1.5_
   - [x] 3.2 The power screen and the boot terminal
     - `web/src/code/power.ts`: the Power_Screen (a real button, the light, the texts), the press animation, the Boot_Terminal from real stage messages (typing, spinner, counting time, "ok" with the measured time, the limits and the amber line), the 0.8 s pause and the fade, the skip, the boot log in the Output_Panel, the "PYTHON · ON" pill, reduced motion, the live region; `bootLines` as a pure function. The monitor line and the TV-off squeeze come in part 2
@@ -98,7 +98,7 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
     - 5. Atom numbers stay 0-based; the first Guide step of each Example that shows atom numbers says once that Python counts from 0; vitest checks the sentence is in that step only
     - _Requirements: 2.8, 2.9, 6.3, 6.8, 9.1, 9.3_
   - [x] 9.1 Smoke and layout
-    - Build with `VITE_CODE_AREA=1`; the smoke test presses the power button and runs "Six atoms in a ring" (the two printed lines, the Atom_Picture, no request to another host); the layout check covers the Power_Screen, the Boot_Terminal, idle, after a Run, the Words_List and a Check_Line at both sizes
+    - Default build; the smoke test presses the power button and runs "Six atoms in a ring" (the two printed lines, the Atom_Picture, no request to another host); the layout check covers the Power_Screen, the Boot_Terminal, idle, after a Run, the Words_List and a Check_Line at both sizes
     - _Requirements: 11.4, 11.5_
   - [x] 9.2 Final checkpoint
     - All web and engine tests, both typechecks, the build, smoke and the layout check pass; then the owner checks the Code_Area in the browser and decides on the release commit

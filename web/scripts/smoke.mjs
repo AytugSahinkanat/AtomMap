@@ -191,10 +191,9 @@ async function flow(name, reducedMotion) {
 }
 
 /**
- * The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5), only in a build made with
- * VITE_CODE_AREA=1. It is found by looking: with the switch off, #/code is an unknown route and no
- * power button appears, and the part says it was skipped. If VITE_CODE_AREA=1 is set in this
- * process and the button is missing, that is a failure, not a skip.
+ * The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5). It is on in a default build. Only when
+ * VITE_CODE_AREA=0 is set in this process (a build with the switch off: #/code is an unknown route and
+ * no power button appears) is the part skipped, and it says so. Otherwise a missing button is a failure.
  */
 async function codeFlow() {
   const name = "code area";
@@ -209,8 +208,8 @@ async function codeFlow() {
     const button = page.locator(".code-power-btn");
     const on = await button.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
     if (!on) {
-      if (process.env.VITE_CODE_AREA === "1") fail("VITE_CODE_AREA=1 is set but #/code shows no power button");
-      else console.log(`smoke (${name}): SKIPPED THIS PART, the build has no Code_Area (build with VITE_CODE_AREA=1)`);
+      if (process.env.VITE_CODE_AREA === "0") console.log(`smoke (${name}): SKIPPED THIS PART, VITE_CODE_AREA=0 is set, the build has no Code_Area`);
+      else fail("#/code shows no power button (the code area is on by default; only VITE_CODE_AREA=0 turns it off)");
       return;
     }
     say("Power_Screen visible");

@@ -350,6 +350,19 @@ describe("Results_Page reproducibility note (real Chromium)", () => {
     expect(NOTE).not.toMatch(BANNED);
   });
 
+  it("says once, right after it, that the simulation is ideal", async (ctx) => {
+    const p = need(ctx);
+    await render(p, file(false, [run(1, "ok")]));
+    const r = await p.evaluate(() => {
+      const ps = [...document.querySelectorAll("main > *")];
+      const ideal = ps.filter((e) => e.classList.contains("results-ideal"));
+      const repro = ps.findIndex((e) => e.classList.contains("results-repro"));
+      return { count: ideal.length, text: ideal[0]?.textContent ?? null, after: ps.indexOf(ideal[0]) - repro };
+    });
+    expect(r.count).toBe(1);
+    expect(r.text).toBe("The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.");
+    expect(r.after).toBe(1);
+  });
   it("is absent in the loading and error states", async (ctx) => {
     const p = need(ctx);
     const s = await show(p, "fail");

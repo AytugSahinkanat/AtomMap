@@ -2,6 +2,7 @@
 // physics words, shown inline the first time a Guide step uses one, and in a list that can be
 // opened at any time.
 
+import { IDEAL_SIMULATION_NOTE } from "../scoreboard-model";
 export type WordId = "atom" | "lit" | "blockade" | "shot" | "laser" | "detuning" | "pulse" | "program" | "python-on";
 
 export interface Word {
@@ -32,7 +33,7 @@ export const WORDS: readonly Word[] = [
   {
     id: "shot",
     term: "Shot",
-    text: "One run of the pulse and one look at the atoms at the end: which ones are lit. A simulation does many shots, and they differ, so you count how often each atom lit up.",
+    text: `One run of the pulse and one look at the atoms at the end: which ones are lit. A simulation does many shots, and they differ, because each look is a random draw from the final state's probabilities, so you count how often each atom lit up. ${IDEAL_SIMULATION_NOTE}`,
   },
   {
     id: "laser",

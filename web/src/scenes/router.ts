@@ -6,7 +6,7 @@
 //   #/map/<map>/results        Results_Scene
 //   #/map/<map>/lab            the lab (experience task 14)
 //   #/results                  the "What we measured" page (ui spec), unchanged
-//   #/code, #/code/<id>        the code area (code spec), only in builds with VITE_CODE_AREA=1
+//   #/code, #/code/<id>        the code area (code spec), on unless the build has VITE_CODE_AREA=0
 //
 // Anything else is the Choose_Scene, so every string gives a valid route.
 

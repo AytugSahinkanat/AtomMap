@@ -52,7 +52,7 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 2. THE Lab's "For developers" box SHALL link to the Code_Area with "Write your own code". The first page links to it later (a later spec); the route SHALL work without that link.
 3. AT 1366 x 768 THE Code_Area SHALL have three columns: the Item list on the left, the Editor in the middle, the Output_Panel on the right, with no vertical page scroll. AT 375 px it SHALL be one column with no horizontal scroll and every control reachable.
 4. THE Code_Area SHALL be darker like the Lab and SHALL use the system monospace stack for code and readouts, and no web font.
-5. THE Code_Area SHALL be on only in builds made with the build-time setting `VITE_CODE_AREA=1` (the builds for the smoke test, the layout check and the owner's check). In the build that CI deploys it SHALL be off: `#/code` opens the Choose_Scene and no link to it is shown. Nothing on the live site SHALL turn it on. The release is one commit that makes it on by default.
+5. THE Code_Area SHALL be on unless the build-time setting `VITE_CODE_AREA=0` is set, so the tests that need it off can still turn it off. In a default build (the one CI deploys, the smoke test and the layout check) `#/code` opens the Code_Area and the Lab shows the link "Write your own code". With `VITE_CODE_AREA=0`, `#/code` opens the Choose_Scene and no link is shown. Nothing at runtime SHALL change it.
 
 ### Requirement 2: The Code_Worker and memory
 

@@ -289,7 +289,7 @@ export function createLabView(deps: LabViewDeps): LabView {
   devLink.className = "lab-link";
   devLink.textContent = "Use the engine with your own data (README)";
   dev.body.append(devIntro, devCmd, devOr, devPy, devNote, devLink);
-  // The code area (code spec, Requirement 1.2), only in builds where it is on.
+  // The code area (code spec, Requirement 1.2), unless the build turned it off (VITE_CODE_AREA=0).
   if (CODE_AREA) {
     const codeLink = document.createElement("a");
     codeLink.href = "#/code";

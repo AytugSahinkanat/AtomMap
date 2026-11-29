@@ -46,9 +46,9 @@ function bin(pkgDir, rel) {
 }
 
 // The code area (code spec, Requirement 1.5) is a build-time switch read by vite from the
-// environment: on only with VITE_CODE_AREA=1 (smoke, layout check, the owner's check). The CI
-// deploy build does not set it, so the live site has it off.
-console.log(`code area: ${process.env.VITE_CODE_AREA === "1" ? "on (VITE_CODE_AREA=1)" : "off"}`);
+// environment: on unless VITE_CODE_AREA=0 (the tests that need it off). The CI deploy build does not
+// set it, so the live site has it on.
+console.log(`code area: ${process.env.VITE_CODE_AREA === "0" ? "off (VITE_CODE_AREA=0)" : "on (default)"}`);
 const py = findPython();
 const node = process.execPath;
 run(py[0], [...py.slice(1), "scripts/build_engine_bundle.py"], repo);

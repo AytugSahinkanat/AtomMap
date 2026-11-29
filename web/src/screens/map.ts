@@ -73,6 +73,7 @@ import { CARD_LABELS, type EngineName } from "../scoreboard-model";
 import { stageSentence } from "./loading";
 import { getChips, mapEntry, setChips, setYourPointsSource } from "../scenes/maps";
 import type { MapSlug } from "../scenes/router";
+import { atStart, unnamedLabel } from "../point-label";
 
 /** The scenes this map belongs to. */
 export type FlowScene = "map" | "run" | "results" | "lab";
@@ -876,7 +877,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   function answerNames(): Map<string, string> | undefined {
     if (mode !== "place" || state.placeFixture === null) return undefined;
     const m = new Map<string, string>();
-    for (const p of state.placeFixture.points) if (p.name) m.set(p.id, p.name);
+    const unnamedNoun = state.placeFixture.name === "sf_bus_stops" ? "bus stop" : state.placeFixture.name === "nyc_bike_share" ? "station" : "café";
+    for (const p of state.placeFixture.points) m.set(p.id, p.name ? p.name : unnamedLabel(unnamedNoun, p.id));
     return m;
   }
   /** A click or Enter on a Point after a finished run: the box names its neighbours in the answer. */
@@ -1564,7 +1566,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       a11y.setPoints(screen);
       // Screen readers hear the same names as the Tutor and the Answer_Box (place maps), else the id.
       const names = answerNames();
-      for (const p of scene.points) a11y.setPointText(p.id, names?.get(p.id) ?? p.id);
+      for (const p of scene.points) a11y.setPointText(p.id, atStart(names?.get(p.id) ?? p.id));
       dynamicLayer.draw(true);
       syncZoomUi(); // a new size went back to the fit view
       run.resync(); // the final map survives a new size (finished panel opens)

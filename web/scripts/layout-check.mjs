@@ -17,7 +17,8 @@
 // Run numbers: the test page fixes them (crypto.getRandomValues is stubbed for one-number requests in
 // the test page only), so every check runs with Run #1. The app has no switch for this.
 //
-// Exit codes: 0 pass, 1 fail, 0 with a "LAYOUT CHECK SKIPPED" line if the build or Chromium is not available.import { spawnSync } from "node:child_process";
+// Exit codes: 0 pass, 1 fail, 0 with a "LAYOUT CHECK SKIPPED" line if the build or Chromium is not available.
+import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize, resolve } from "node:path";
@@ -401,9 +402,9 @@ try {
     console.log(`layout-check: the lab done at ${secs()}`);
   }
 
-  // The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5), only in a build made with
-  // VITE_CODE_AREA=1. Found by looking: no power button after #/code means the build has it off, and
-  // this part says it was skipped (a failure if VITE_CODE_AREA=1 is set in this process). A fresh
+  // The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5). It is on in a default build. Only when
+  // VITE_CODE_AREA=0 is set in this process is this part skipped (and it says so); otherwise a missing
+  // power button is a failure. A fresh
   // context, so the first visit (the typed boot) is what is checked. The states: the Power_Screen,
   // the Boot_Terminal (while Python loads, then with the limits), idle, after a Run, the Words_List
   // open, and a Check_Line shown (a Challenge's starting code run). Each at 1366 x 768, then 375 x 667.
@@ -415,8 +416,8 @@ try {
     const btn = cp.locator(".code-power-btn");
     const on = await btn.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
     if (!on) {
-      if (process.env.VITE_CODE_AREA === "1") problems.push('code area: VITE_CODE_AREA=1 is set but #/code shows no power button');
-      else console.log("layout-check: SKIPPED THE CODE AREA PART, the build has no Code_Area (build with VITE_CODE_AREA=1)");
+      if (process.env.VITE_CODE_AREA === "0") console.log("layout-check: SKIPPED THE CODE AREA PART, VITE_CODE_AREA=0 is set, the build has no Code_Area");
+      else problems.push("code area: #/code shows no power button (the code area is on by default; only VITE_CODE_AREA=0 turns it off)");
     } else {
       const both = async (state) => {
         await atSize(cp, WIDE);

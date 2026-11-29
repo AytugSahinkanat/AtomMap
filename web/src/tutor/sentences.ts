@@ -4,6 +4,7 @@
 // in `needs` and is not built when one is missing (Requirement 4.14).
 // Task 4.2 adds Steps 6 to 8, the idle text and the non-Hybrid sentence.
 
+import { atStart } from "../point-label";
 import { CARD_LABELS, CARD_ORDER, formatPercent, type EngineName } from "../scoreboard-model";
 import type { Facts, WhyFacts } from "./facts";
 
@@ -352,7 +353,7 @@ export function whyDefs(why: WhyFacts): WhyDef[] {
   return [
     {
       needs: ["clashes"],
-      make: (w) => `${w.id} clashes with ${n(w.clashes)} other ${noun(w.clashes, "point", "points")}.`,
+      make: (w) => `${atStart(w.id)} clashes with ${n(w.clashes)} other ${noun(w.clashes, "point", "points")}.`,
     },
     ...why.rounds.flatMap((_, i) => whyRoundDefs(i)),
     {

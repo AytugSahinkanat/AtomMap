@@ -52,7 +52,7 @@ The engine bundle already ships every file under `engine/src/atommap/`, so `code
 
 ### Routes and the build switch
 
-`router.ts` gets `{ scene: "code"; item: string | null }` for `#/code` and `#/code/<id>`. `settings.ts` gets `CODE_AREA = import.meta.env.VITE_CODE_AREA === "1"`, read at build time. While it is false the router treats `#/code` as unknown (Choose_Scene) and the Lab shows no link. The smoke test, the layout check and the owner's check build with `VITE_CODE_AREA=1`; the CI deploy build does not set it. Nothing at runtime can change it. The release is one commit that changes the default to on.
+`router.ts` gets `{ scene: "code"; item: string | null }` for `#/code` and `#/code/<id>`. `settings.ts` gets `CODE_AREA = import.meta.env.VITE_CODE_AREA !== "0"`, read at build time. While it is false the router treats `#/code` as unknown (Choose_Scene) and the Lab shows no link. `CODE_AREA` is on unless `VITE_CODE_AREA=0`, so the tests that need it off can still turn it off. The smoke test, the layout check and the CI deploy build use the default (on). Nothing at runtime can change it.
 
 ### Two Pythons never at once
 
@@ -107,19 +107,21 @@ The worker itself took 14 to 16 s to start in the first series and 8 to 9 s in t
 
 ### The Challenges as written (measured)
 
-In the built site (`VITE_CODE_AREA=1`), Chromium, the owner's laptop, Python switched on with the power button (boot 10.2 s), each Challenge's starting code as written, run 3 times in a row without a restart. `web/scripts/measure-challenges.mjs` made the runs; it fixes its settings before the first run and keeps every run in `web/scripts/code-challenge-times.json`. The time is the "Ran for N s." line the page shows. This is how long a visitor waits on this laptop, not a speed comparison.
+In the built site, Chromium, the owner's laptop, Python switched on with the power button (boot 10.2 s), each Challenge's starting code as written, run 3 times in a row without a restart. `web/scripts/measure-challenges.mjs` made the runs; it fixes its settings before the first run and keeps every run in `web/scripts/code-challenge-times.json`. The time is the "Ran for N s." line the page shows. This is how long a visitor waits on this laptop, not a speed comparison.
 
 | Challenge | Atoms | Edges | Run 1 | Run 2 | Run 3 | Owner's browser runs |
 |---|---|---|---|---|---|---|
 | Ring of seven | 7 | 7 | 1.1 s | 1.0 s | 1.0 s | 1.2 s |
 | The tangled eight | 8 | 9 | 4.7 s | 4.7 s | 4.7 s | 5.5 s |
-| No safe first pick | 10 | 14 | 26.6 s | 27.1 s | 27.3 s | 31.1 s, 32.4 s |
+| No safe first pick | 10 | 14 | 26.6 s | 27.1 s | 27.3 s | 31.1 s, 32.4 s (the engine tests were running on the same laptop) |
+| No safe first pick, as written (29 Nov evening, nothing else running, Chromium 159.0.8154.6, Python ready in 13.9 s) | 10 | 14 | | | | 25.8 s |
+| No safe first pick, every point x1.25 (only the positions changed; same conditions) | 10 | 14 | | | | 5.1 s |
 
-The last column holds the owner's earlier runs of the same code in the browser, kept as they were. The ring of 10 in the first table took 4.8 s at the same atom count, so where the atoms are matters: "No safe first pick" has the same 10 atoms but took 26.6 to 32.4 s, where the ring of 10 took 4.8 to 13.6 s. Natively (the owner, 100 shots): ring of 10 2.4 s, "No safe first pick" 12.3 s, and the same points spread out x1.25 2.5 s. The Challenge's points stay as they are: they follow the placement rules and pytest checks them. The Limits panel and the card of "No safe first pick" use these numbers.
+The last column holds the owner's earlier runs of the same code in the browser, kept as they were. The ring of 10 in the first table took 4.8 s at the same atom count, so where the atoms are matters: "No safe first pick" has the same 10 atoms but took 25.8 to 32.4 s, where the ring of 10 took 4.8 to 13.6 s. Natively (the owner, 100 shots): ring of 10 2.4 s, "No safe first pick" 12.3 s, and the same points spread out x1.25 2.5 s. The two runs of 31.1 and 32.4 s were made while the engine tests ran on the same laptop. With nothing else running, the Challenge as written took 25.8 s and the same code with every point x1.25 took 5.1 s in the browser, so "because of where its atoms are" has a browser run behind it. Every run on this laptop is between 25.8 and 32.4 s. The Challenge's points stay as they are: they follow the placement rules and pytest checks them. The Limits panel and the card of "No safe first pick" use these numbers.
 
 The Limits:
 
-- **10 atoms per Simulation.** 12 atoms took 33 to 41 s at the slow series and at Braket's default 1,000 steps. How long 10 atoms take depends on where they are, not only on how many (see "The Challenges as written" below): 4.8 to 13.6 s for a ring of 10, 26.6 to 32.4 s for "No safe first pick". The Limits panel says "5 to 33 s, depending on where the atoms are".
+- **10 atoms per Simulation.** 12 atoms took 33 to 41 s at the slow series and at Braket's default 1,000 steps. How long 10 atoms take depends on where they are, not only on how many (see "The Challenges as written" below): 4.8 to 13.6 s for a ring of 10, 25.8 to 32.4 s for "No safe first pick". The Limits panel says "5 to 33 s, depending on where the atoms are".
 - **1,000 shots per Simulation.** Shots cost almost nothing next to the time evolution.
 - **1,000 steps per Simulation**, Braket's default, so copied Braket code runs unchanged.
 - **A 4 µs pulse**, the examples' length. A longer pulse costs time (8 µs: up to 2.6x in the browser; 20 µs: about 6x natively), and Braket's local simulator allows up to 20 µs.
@@ -254,6 +256,6 @@ For any sequence of Boot_Stage messages, `bootLines` shows a line only for a sta
 
 - **pytest** (`engine/tests/test_code_*.py`): every Example runs and its Guide_Claims hold (real simulator, marked slow like the other real-simulator tests, run at every checkpoint with `-m slow -k code`); the Limit_Wrapper refuses, refuses `run_batch` and counts (Property 3, with a fake simulator, fast); the error explainer on each error type (fast); a fresh namespace per Run (fast). Part 2: the Check (Properties 1 and 2), the Challenge layouts and Reference_Solutions.
 - **vitest**: the limit and error messages, the Code_Store (storage that throws, is missing, holds wrong data), Property 5, Property 6, the Claims in `guides.ts` against the pytest file, and the word tests over every Guide step, the Words_List and the messages.
-- **smoke** (part 2, in a build with `VITE_CODE_AREA=1`): `#/code`, press the power button, wait for ready, run "Six atoms in a ring", check the two printed lines, the Atom_Picture with 6 atoms, no page error, no request to another host. In a build without the Code_Area the smoke test says it skipped this part.
+- **smoke** (part 2, in the default build; with `VITE_CODE_AREA=0` it says it skipped this part): `#/code`, press the power button, wait for ready, run "Six atoms in a ring", check the two printed lines, the Atom_Picture with 6 atoms, no page error, no request to another host. 
 - **layout check** (part 2): the Power_Screen, the Boot_Terminal, idle, after a Run, the Words_List open, a Check_Line, at 1366 x 768 and 375 px.
 - **record-results --check** by the owner after the boot is shared between the workers (task 1.1).

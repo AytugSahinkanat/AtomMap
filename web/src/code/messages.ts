@@ -34,7 +34,7 @@ export function limitsLine(l: CodeLimits): string {
 /**
  * The Limits in plain words, with the time measured on our test laptop (design "Limits": a
  * 10-atom simulation took 4.8 to 32.4 s in the browser, depending on where the atoms are: a ring of 10
- * 4.8 to 13.6 s, the Challenge "No safe first pick" 26.6 to 32.4 s).
+ * 4.8 to 13.6 s, the Challenge "No safe first pick" 25.8 to 32.4 s).
  */
 export function limitsNote(l: CodeLimits): string {
   return (

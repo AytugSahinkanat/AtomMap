@@ -1,7 +1,7 @@
 {
   "note": "How long the three Challenges took as written, in the built Code_Area. Not a speed comparison. See .kiro/specs/code/design.md.",
   "date": "2026-11-29",
-  "chromium": "see playwright",
+  "chromium": "159.0.8154.6",
   "machine": {
     "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
     "logical_cpus": 16,
