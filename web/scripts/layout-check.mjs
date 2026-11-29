@@ -233,6 +233,13 @@ async function checkFlow(page, vp, state, { scrolls = false } = {}) {
         if (c.closest('ul[aria-label="Points"], .visually-hidden, [hidden], [inert]')) continue;
         const r = c.getBoundingClientRect();
         if (r.width === 0 || r.height === 0 || getComputedStyle(c).visibility === "hidden") continue;
+        if (r.left < -0.5 || r.right > innerWidth + 0.5) {
+          // A control inside a pill that scrolls sideways (the Map_Group tabs) may lie past the pill's edge, as long as the pill itself is inside the width.
+          let sc = c.parentElement;
+          while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowX)) sc = sc.parentElement;
+          const sr = sc?.getBoundingClientRect();
+          if (sc && sc !== document.body && sc !== document.documentElement && sr.left >= -0.5 && sr.right <= innerWidth + 0.5) continue;
+        }
         if (r.left < -0.5 || r.right > innerWidth + 0.5) outside.push(`${c.tagName.toLowerCase()} "${(c.textContent || c.getAttribute("aria-label") || "").trim().slice(0, 30)}"`);
       }
     }
@@ -818,6 +825,26 @@ try {
     lines.push(`${vp.name}  hero replay frames, CPU ${throttle}x`.padEnd(46) + ` ${frames.length} frames  p95 ${p.toFixed(1)} ms  mean ${mean(frames).toFixed(1)} ms  max ${Math.max(0, ...frames).toFixed(1)} ms  reported, not gated (shot ${shotNo(before)} -> ${shotNo(after)})`);
     if (!running) problems.push(`${vp.name}: the hero replay did not advance while its frame times were recorded (shot ${shotNo(before)} -> ${shotNo(after)})`);
     await ctx.close();
+  }
+
+  // 6. The Code_Area line numbers (design: dimmer than the muted text, still 4.5:1), measured from rendered pixels.
+  if (process.env.VITE_CODE_AREA !== "0") {
+    for (const vp of VIEWPORTS) {
+      const cctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const cp = await cctx.newPage();
+      await cp.goto(`${origin}/#/code`, { timeout: 30_000 });
+      const power = cp.locator(".code-power-btn");
+      if (!(await power.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false))) {
+        problems.push(`${vp.name}, contrast of Code_Area line numbers: #/code shows no power button`);
+      } else {
+        await power.click();
+        await cp.locator("section.code-area:not([hidden])").waitFor({ state: "visible", timeout: 120_000 });
+        await cp.waitForTimeout(600);
+        await contrast(cp, vp, "Code_Area line numbers", ".code-gutter > div > div:not(.is-hl)");
+      }
+      await cctx.close();
+    }
+    console.log(`layout-check: the Code_Area line numbers done at ${secs()}`);
   }
 } catch (e) {
   problems.push(`the look checks: ${String(e.message).split("\n")[0]}`);

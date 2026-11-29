@@ -402,8 +402,9 @@ h1 { font-weight: 500; }
 
 /* Map_Groups and Map_Tags (experience spec, Requirement 33) */
 .choose-eyebrow { margin: 0 0 0.35rem; }
-.map-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; width: fit-content; max-width: 100%; margin: 0 0 0.9rem; padding: 0.25rem; }
-.map-tab { background: none; border: 1px solid transparent; border-radius: 8px; padding: 0.4rem 0.8rem; color: var(--muted); font: 500 12px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; }
+.map-tabs { display: flex; flex-wrap: nowrap; gap: 0.25rem; width: fit-content; max-width: 100%; min-width: 0; margin: 0 0 0.9rem; padding: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.map-tabs::-webkit-scrollbar { display: none; }
+.map-tab { flex: none; white-space: nowrap; background: none; border: 1px solid transparent; border-radius: 8px; padding: 0.4rem 0.8rem; color: var(--muted); font: 500 12px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; }
 .map-tab:hover { color: var(--text); }
 .map-tab[aria-selected="true"] { color: var(--text); border-color: var(--accent); background: rgba(127,119,221,.16); }
 .map-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
@@ -726,7 +727,7 @@ html.code-open .app > .visually-hidden { top: 0; left: 0; }
 /* The Editor: the number column, the mirror with the highlight band, the textarea over it. */
 .code-editor { position: relative; --code-font: 400 0.82rem/1.55 var(--mono); flex: 1 1 auto; min-height: 12rem; display: flex; background: #07080f; border: 1px solid var(--surface-border); border-radius: var(--card-radius); overflow: hidden; }
 .code-editor:focus-within { border-color: var(--accent); }
-.code-gutter { flex: none; width: 3rem; overflow: hidden; padding: 0.5rem 0; font: var(--code-font); color: #5a5888; text-align: right; font-variant-numeric: tabular-nums; user-select: none; border-right: 1px solid var(--surface-border); }
+.code-gutter { flex: none; width: 3rem; overflow: hidden; padding: 0.5rem 0; font: var(--code-font); color: #7a77b0; text-align: right; font-variant-numeric: tabular-nums; user-select: none; border-right: 1px solid var(--surface-border); }
 .code-gutter > div > div { padding: 0 0.55rem 0 0; border-left: 3px solid transparent; }
 .code-gutter > div > div.is-hl { color: var(--text); border-left-color: var(--accent); }
 .code-edit-wrap { position: relative; flex: 1 1 auto; min-width: 0; }

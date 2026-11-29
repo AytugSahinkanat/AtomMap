@@ -57,6 +57,15 @@ export function isOutside(target: unknown, root: { contains(n: never): boolean }
   return !root.contains(target as never);
 }
 
+/** What can take focus itself. A press on one of these leaves it the focus. */
+export const FOCUSABLE_SELECTOR = 'button, a[href], input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex^="-"])';
+
+/** True when the pressed target is, or is inside, something that can take focus itself. */
+export function takesFocusItself(target: unknown): boolean {
+  const el = target as { closest?: (s: string) => unknown } | null;
+  return typeof el?.closest === "function" && el.closest(FOCUSABLE_SELECTOR) !== null;
+}
+
 /** Where a map was opened from. The Map_Opening (task 26) plays after a card or the switcher, never from an address. */
 export type OpenSource = "card" | "switcher" | "address";
 
@@ -163,7 +172,18 @@ export function createMapSwitcher(deps: MapSwitcherDeps): MapSwitcher {
     if (refocus) button.focus({ preventScroll: true });
   }
   function onPointer(e: Event): void {
-    if (isOutside(e.target, root)) close(true);
+    if (!isOutside(e.target, root)) return;
+    if (takesFocusItself(e.target)) {
+      close(false);
+      return;
+    }
+    // The press lands on something that cannot take focus. The browser then clears the focus in
+    // the mousedown that follows this event, so the button takes it back after that.
+    close(true);
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (a === null || a === document.body || a === document.documentElement) button.focus({ preventScroll: true });
+    }, 0);
   }
   function onKey(e: KeyboardEvent): void {
     if (!closesOnKey(e.key)) return;

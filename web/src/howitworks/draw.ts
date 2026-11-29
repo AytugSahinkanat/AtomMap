@@ -4,7 +4,7 @@
 
 import { drawStaticScene, fitView, toScreenX, toScreenY, type StaticScene } from "../render/static-layer";
 import { GLOW_COLOUR, GREY_COLOUR, TEXT_COLOUR } from "../render/sprites";
-import { layoutFor, type Drawable, type PictureInputs } from "./pictures";
+import { DIM_R, LABEL_FONT_PX, layoutFor, LIT_R, step2Geometry, zoomBounds, type Drawable, type PictureInputs } from "./pictures";
 
 export const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const TRACK = "rgba(143, 140, 184, 0.22)";
@@ -25,11 +25,8 @@ export function drawPicture(ctx: CanvasRenderingContext2D, inp: PictureInputs, f
     streets: inp.streets ? fx.streets : undefined,
   };
   if (inp.zoomIds.length > 0) {
-    const zs = inp.zoomIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => p !== undefined);
-    const xs = zs.map((p) => p.x);
-    const ys = zs.map((p) => p.y);
-    const pad = fx.r;
-    scene.bounds = { minX: Math.min(...xs) - pad, minY: Math.min(...ys) - pad, maxX: Math.max(...xs) + pad, maxY: Math.max(...ys) + pad };
+    const zb = zoomBounds(fx, inp.zoomIds);
+    if (zb) scene.bounds = zb;
   }
 
   ctx.save();
@@ -44,7 +41,7 @@ export function drawPicture(ctx: CanvasRenderingContext2D, inp: PictureInputs, f
   // The others, dim.
   ctx.fillStyle = "rgba(143, 140, 184, 0.7)";
   ctx.beginPath();
-  const dim = inp.step === 1 ? 2.2 : 1.8;
+  const dim = inp.step === 1 ? 2.2 : DIM_R;
   for (const id of inp.drawn) {
     if (lit.has(id)) continue;
     const p = byId.get(id);
@@ -57,31 +54,31 @@ export function drawPicture(ctx: CanvasRenderingContext2D, inp: PictureInputs, f
   ctx.fill();
 
   if (inp.step === 2) {
-    // The glow is the real frequency. A frequency of 0 has no glow.
-    for (const id of inp.lit) {
-      const p = byId.get(id);
-      if (!p) continue;
-      const f = inp.glow[id] ?? 0;
-      const x = toScreenX(view, p.x);
-      const y = toScreenY(view, p.y);
+    // The glow is the real frequency. A frequency of 0 has no glow. The labels are placed so none
+    // overlaps another label, an atom or the edge (step2Geometry).
+    ctx.font = `400 ${LABEL_FONT_PX}px ${MONO}`;
+    const geo = step2Geometry(inp, fx, w, h, (s) => ctx.measureText(s).width);
+    for (const a of geo.atoms) {
+      const f = inp.glow[a.id] ?? 0;
       if (f > 0) {
         const r = 30;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
         g.addColorStop(0, rgba(GLOW_COLOUR, 0.55 * f));
         g.addColorStop(0.5, rgba(GLOW_COLOUR, 0.22 * f));
         g.addColorStop(1, rgba(GLOW_COLOUR, 0));
         ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+        ctx.fillRect(a.x - r, a.y - r, 2 * r, 2 * r);
       }
       ctx.fillStyle = GLOW_COLOUR;
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(a.x, a.y, LIT_R, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = TEXT_COLOUR;
-      ctx.font = `400 11px ${MONO}`;
-      ctx.textBaseline = "middle";
-      ctx.fillText(f.toFixed(2), x + 9, y - 10);
     }
+    ctx.fillStyle = TEXT_COLOUR;
+    ctx.font = `400 ${LABEL_FONT_PX}px ${MONO}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    for (const l of geo.labels) ctx.fillText(l.text, l.x, l.y + l.h / 2);
   } else {
     // Picks: solid teal, no glow (nothing here is a frequency).
     ctx.fillStyle = GLOW_COLOUR;

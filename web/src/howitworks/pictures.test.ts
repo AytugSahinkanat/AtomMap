@@ -6,7 +6,7 @@ import resultsText from "../../public/results.json?raw";
 import fixtureText from "../../../fixtures/place_kadikoy.json?raw";
 import { CARD_LABELS, CARD_ORDER } from "../scoreboard-model";
 import { checkHowData, type HowData } from "./data";
-import { BARS_H, BOARD_W, layoutFor, pictureInputs, toDrawable, TOP_INSET } from "./pictures";
+import { BARS_H, BOARD_W, layoutFor, LIT_R, pictureInputs, step2Geometry, toDrawable, TOP_INSET, LABEL_FONT_PX } from "./pictures";
 import { MONO } from "./draw";
 
 const results = JSON.parse(resultsText);
@@ -118,4 +118,34 @@ describe("words", () => {
       expect(BANNED.filter((w) => words.includes(w)), t).toEqual([]);
     }
   });
+});
+
+describe("step 02 labels", () => {
+  // No canvas in node: the text width is a fixed advance. JetBrains Mono is 0.6 em wide per character,
+  // so 6.6 px at 11 px. The draw measures the real text with the same font.
+  const measure = (s: string): number => s.length * 0.6 * LABEL_FONT_PX;
+  // The stage of the How_It_Works plate: about 760 x 420 in the 1366 layout, about 335 x 272 at 375
+  // (the stage's min-height is 17 rem). The picture's own top inset is taken off by layoutFor.
+  const stages: [string, number, number][] = [["1366", 760, 420], ["375", 335, 272]];
+  const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  for (const [name, w, h] of stages) {
+    it(`the four labels overlap no label, no atom and not the edge at ${name}`, () => {
+      const d = good();
+      const geo = step2Geometry(pictureInputs(2, d.how, fx()), fx(), w, h, measure);
+      expect(geo.atoms).toHaveLength(4);
+      expect(geo.labels).toHaveLength(4);
+      geo.labels.forEach((l, i) => {
+        expect(l.x).toBeGreaterThanOrEqual(0);
+        expect(l.y).toBeGreaterThanOrEqual(0);
+        expect(l.x + l.w).toBeLessThanOrEqual(geo.map.w);
+        expect(l.y + l.h).toBeLessThanOrEqual(geo.map.h);
+        for (const a of geo.atoms) expect(hits(l, { x: a.x - LIT_R, y: a.y - LIT_R, w: 2 * LIT_R, h: 2 * LIT_R })).toBe(false);
+        for (const m of geo.labels.slice(i + 1)) expect(hits(l, m)).toBe(false);
+      });
+      // The atoms are clearly apart (centres at least 18 px).
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(Math.hypot(geo.atoms[i].x - geo.atoms[j].x, geo.atoms[i].y - geo.atoms[j].y)).toBeGreaterThan(18);
+    });
+  }
 });

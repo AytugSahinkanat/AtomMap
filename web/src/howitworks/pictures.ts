@@ -3,6 +3,7 @@
 // the share bars. Every value is copied from the fixture or the checked How_File; none is typed in.
 
 import { CARD_LABELS, CARD_ORDER, type EngineName } from "../scoreboard-model";
+import { fitView, toScreenX, toScreenY, type StaticScene, type View } from "../render/static-layer";
 import type { FixtureFacts, HowFile } from "./data";
 
 export interface DrawPoint {
@@ -113,6 +114,97 @@ export interface Rect {
   y: number;
   w: number;
   h: number;
+}
+
+/** Step 02: metres of street kept around the group's box, so the atoms are far apart and the streets give context. */
+export const ZOOM_PAD_M = 24;
+export const LABEL_FONT_PX = 11;
+/** The drawn radius of a lit atom and of a dim café, in CSS pixels (draw.ts uses these too). */
+export const LIT_R = 5;
+export const DIM_R = 1.8;
+const LABEL_GAP = 2;
+
+/** The view of step 02: the box of the zoomed atoms plus ZOOM_PAD_M on each side. Same data, only the view. */
+export function zoomBounds(fx: Drawable, ids: readonly string[]): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const byId = new Map(fx.points.map((p) => [p.id, p]));
+  const zs = ids.map((id) => byId.get(id)).filter((p): p is DrawPoint => p !== undefined);
+  if (zs.length === 0) return null;
+  const xs = zs.map((p) => p.x);
+  const ys = zs.map((p) => p.y);
+  return { minX: Math.min(...xs) - ZOOM_PAD_M, minY: Math.min(...ys) - ZOOM_PAD_M, maxX: Math.max(...xs) + ZOOM_PAD_M, maxY: Math.max(...ys) + ZOOM_PAD_M };
+}
+
+export interface LabelBox extends Rect {
+  id: string;
+  text: string;
+}
+
+export interface Step2Geometry {
+  map: Rect;
+  view: View;
+  /** Lit atoms, in map-rect pixels. */
+  atoms: { id: string; x: number; y: number }[];
+  /** The frequency labels, in map-rect pixels. */
+  labels: LabelBox[];
+}
+
+const hit = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const around = (x: number, y: number, r: number): Rect => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r });
+
+/**
+ * Where the step 02 atoms and their frequency labels fall, in the pixels of the map rectangle. Each
+ * label (in the group's order) tries a fixed list of offsets and takes the first with no overlap with an
+ * earlier label, a lit atom, a dim café or the rectangle's edge; when none is free of dim cafés it takes the
+ * first free of everything else. `measure(text)` is the text width in px of the font the draw uses.
+ */
+export function step2Geometry(inp: PictureInputs, fx: Drawable, w: number, h: number, measure: (text: string) => number): Step2Geometry {
+  const { map } = layoutFor(2, w, h);
+  const bounds = zoomBounds(fx, inp.zoomIds);
+  const scene: StaticScene = { points: fx.points, edges: [], streets: fx.streets, ...(bounds ? { bounds } : {}) };
+  const view = fitView(scene, map.w, map.h);
+  const byId = new Map(fx.points.map((p) => [p.id, p]));
+  const atoms: Step2Geometry["atoms"] = [];
+  for (const id of inp.lit) {
+    const p = byId.get(id);
+    if (p) atoms.push({ id, x: toScreenX(view, p.x), y: toScreenY(view, p.y) });
+  }
+  const litSet = new Set(inp.lit);
+  const dims: Rect[] = [];
+  for (const id of inp.drawn) {
+    const p = byId.get(id);
+    if (!p || litSet.has(id)) continue;
+    const x = toScreenX(view, p.x);
+    const y = toScreenY(view, p.y);
+    if (x > -DIM_R && y > -DIM_R && x < map.w + DIM_R && y < map.h + DIM_R) dims.push(around(x, y, DIM_R));
+  }
+  const hard: Rect[] = atoms.map((a) => around(a.x, a.y, LIT_R + LABEL_GAP));
+  const inside = (b: Rect): boolean => b.x >= LABEL_GAP && b.y >= LABEL_GAP && b.x + b.w <= map.w - LABEL_GAP && b.y + b.h <= map.h - LABEL_GAP;
+  // [dx, dy]: -1 left or up, 1 right or down, 0 centred. Up-right is first (the original place).
+  const dirs: [number, number][] = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
+  const labels: LabelBox[] = [];
+  for (const a of atoms) {
+    const text = (inp.glow[a.id] ?? 0).toFixed(2);
+    const tw = measure(text);
+    const th = LABEL_FONT_PX + 2;
+    let best: Rect | null = null;
+    let fallback: Rect | null = null;
+    for (const d of [8, 14, 22, 30]) {
+      for (const [dx, dy] of dirs) {
+        const b: Rect = { x: dx > 0 ? a.x + d : dx < 0 ? a.x - d - tw : a.x - tw / 2, y: dy > 0 ? a.y + d : dy < 0 ? a.y - d - th : a.y - th / 2, w: tw, h: th };
+        const padded: Rect = { x: b.x - LABEL_GAP, y: b.y - LABEL_GAP, w: b.w + 2 * LABEL_GAP, h: b.h + 2 * LABEL_GAP };
+        if (!inside(b) || hard.some((r) => hit(padded, r)) || labels.some((l) => hit(padded, l))) continue;
+        fallback ??= b;
+        if (!dims.some((r) => hit(padded, r))) {
+          best = b;
+          break;
+        }
+      }
+      if (best) break;
+    }
+    const b = best ?? fallback ?? { x: Math.max(LABEL_GAP, Math.min(a.x + 8, map.w - tw - LABEL_GAP)), y: Math.max(LABEL_GAP, a.y - 8 - th), w: tw, h: th };
+    labels.push({ id: a.id, text, ...b });
+  }
+  return { map, view, atoms, labels };
 }
 
 /** Room kept at the top for the "A REAL RUN" label on steps 02 to 04. */
