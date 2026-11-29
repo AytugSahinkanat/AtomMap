@@ -5,6 +5,7 @@
 
 import { formatPercent } from "../scoreboard-model";
 import { icon, type IconName } from "./icons";
+import { CODE_AREA } from "../settings";
 import { EXPERIMENTS } from "./experiments";
 import { HISTORY_CAPTION, HISTORY_EMPTY, TOTALS_KEY, totalsText, type HistoryRow } from "./history";
 import {
@@ -288,6 +289,14 @@ export function createLabView(deps: LabViewDeps): LabView {
   devLink.className = "lab-link";
   devLink.textContent = "Use the engine with your own data (README)";
   dev.body.append(devIntro, devCmd, devOr, devPy, devNote, devLink);
+  // The code area (code spec, Requirement 1.2), only in builds where it is on.
+  if (CODE_AREA) {
+    const codeLink = document.createElement("a");
+    codeLink.href = "#/code";
+    codeLink.className = "lab-link lab-code-link";
+    codeLink.textContent = "Write your own code";
+    dev.body.append(codeLink);
+  }
   left.append(exp.el, dev.el);
 
   // ---- readouts ----

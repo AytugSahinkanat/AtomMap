@@ -45,6 +45,10 @@ function bin(pkgDir, rel) {
   return p;
 }
 
+// The code area (code spec, Requirement 1.5) is a build-time switch read by vite from the
+// environment: on only with VITE_CODE_AREA=1 (smoke, layout check, the owner's check). The CI
+// deploy build does not set it, so the live site has it off.
+console.log(`code area: ${process.env.VITE_CODE_AREA === "1" ? "on (VITE_CODE_AREA=1)" : "off"}`);
 const py = findPython();
 const node = process.execPath;
 run(py[0], [...py.slice(1), "scripts/build_engine_bundle.py"], repo);
@@ -66,6 +70,12 @@ mkdirSync(dist, { recursive: true });
 // Worker: stable name, classic script.
 copy(join(repo, "worker", "dist", "worker.js"), "worker.js");
 copy(join(repo, "worker", "dist", "worker.js.map"), "worker.js.map");
+// The boot both workers share (code spec, Task 1.1), loaded by them with importScripts.
+copy(join(repo, "worker", "dist", "boot.js"), "boot.js");
+copy(join(repo, "worker", "dist", "boot.js.map"), "boot.js.map");
+// The Code_Worker (code spec): the visitor's own Python, apart from the map Worker.
+copy(join(repo, "worker", "dist", "code-worker.js"), "code-worker.js");
+copy(join(repo, "worker", "dist", "code-worker.js.map"), "code-worker.js.map");
 copy(join(web, "engine"), "engine");
 // Wheels: manifest and the pinned wheels only.
 copy(join(repo, "wheels"), "wheels", (src) => statSync(src).isDirectory() || /\.(whl|json)$/.test(src));

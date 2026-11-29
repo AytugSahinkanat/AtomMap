@@ -1,0 +1,24 @@
+{
+  "_note": "The Guide_Claims of the code area (code spec, Requirement 6.3). Each 'text' is said word for word by a step of web/src/code/guides.ts (checked by vitest); the numbers are checked on a native run by engine/tests/test_code_examples.py.",
+  "ring": {
+    "text": "six numbers between 0.3 and 0.7, and 0 shots where two neighbours both lit up",
+    "freq_min": 0.3,
+    "freq_max": 0.7,
+    "both_max": 0
+  },
+  "two-atoms": {
+    "text": "close to 0 % up to 6 µm, then close to 100 % from 7 µm",
+    "upto6_max": 0.05,
+    "from7_min": 0.95
+  },
+  "two-atoms-try": {
+    "text": "the switch moves out to between 7 and 8 µm",
+    "end": "2 * omega",
+    "at7_max": 0.1,
+    "at8_min": 0.5
+  },
+  "your-graph": {
+    "text": "every plan picked 3 points, the most possible on a ring of six",
+    "picks": 3
+  }
+}

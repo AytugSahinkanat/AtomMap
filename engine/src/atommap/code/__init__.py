@@ -1,0 +1,67 @@
+"""The code area's Python side (code spec; design "Code area").
+
+``run_user_code(code, item_id, emit)`` runs a visitor's code once, in a fresh namespace with
+``show_atoms``, ``submit`` and ``challenge``, with the Limit_Wrapper installed, and returns
+``{ok, counts, error?}``. Printed lines go to stdout, which the Code_Worker captures. The same code
+runs natively in pytest.
+"""
+
+from __future__ import annotations
+
+from importlib import resources
+from typing import Any, Callable, Optional
+
+from . import limits
+from .errors import USER_FILE, explain
+from .helpers import make_show_atoms, make_submit
+from .limits import LIMITS, LimitError, RunCounts
+
+__all__ = ["ITEMS", "LIMITS", "LimitError", "RunCounts", "item_code", "prepare", "run_user_code"]
+
+#: The Items, in the order of the list (code spec, Requirement 8). Challenges come in part 2.
+ITEMS: list[dict[str, str]] = [
+    {"id": "ring", "kind": "example", "title": "Six atoms in a ring"},
+    {"id": "two-atoms", "kind": "example", "title": "Move two atoms apart"},
+    {"id": "your-graph", "kind": "example", "title": "Your own graph"},
+]
+
+
+def item_code(item_id: str) -> str:
+    """The starting code of an Item, from ``items/<id>.py``."""
+    name = item_id.replace("-", "_") + ".py"
+    return resources.files(__package__).joinpath("items", name).read_text(encoding="utf-8")
+
+
+def prepare(item_id: Optional[str], emit: Callable[[dict], None], counts: RunCounts) -> dict[str, Any]:
+    """A fresh namespace for one Run."""
+    challenge = None  # the Challenges come in part 2
+    return {
+        "__name__": "__main__",
+        "show_atoms": make_show_atoms(emit),
+        "submit": make_submit(emit, challenge),
+        "challenge": challenge,
+    }
+
+
+def run_user_code(
+    code: str,
+    item_id: Optional[str],
+    emit: Callable[[dict], None],
+    keep: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Run the visitor's code once. Never raises: an error comes back as ``error``.
+
+    ``keep`` (tests only) receives the Run's namespace when it ends, so a test can read the
+    example's own variables.
+    """
+    counts = RunCounts()
+    limits.install(counts)
+    namespace = prepare(item_id, emit, counts)
+    try:
+        exec(compile(code, USER_FILE, "exec"), namespace)
+    except BaseException as exc:  # noqa: BLE001 - every error of the visitor's code is reported
+        return {"ok": False, "counts": counts.as_dict(), "error": explain(exc, code)}
+    finally:
+        if keep is not None:
+            keep.update(namespace)
+    return {"ok": True, "counts": counts.as_dict()}

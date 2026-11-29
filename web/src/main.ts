@@ -16,6 +16,7 @@ import { formatRoute, parseRoute, type MapSlug, type Route } from "./scenes/rout
 import { createStage } from "./scenes/stage";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
+import { createCodeArea, type CodeArea } from "./code/code-area";
 
 const root = document.getElementById("app") ?? document.body;
 const stage = createStage();
@@ -45,6 +46,18 @@ function startWorker(): void {
 }
 
 /**
+ * The code area runs its own Python (code spec, Requirement 2.3): two Pyodides never run at once,
+ * so entering it terminates the map Worker. The map scenes start it again (startWorker in route).
+ */
+function stopWorker(): void {
+  if (!client) return;
+  client.terminate();
+  client = null;
+  buffer.length = 0;
+  for (const k of Object.keys(doneCompetitors)) delete doneCompetitors[k];
+  update({ ready: false, loadPercent: 0, loadStage: null, loadError: null });
+}
+/**
  * The back button during a run (Requirement 1.5): the worker cannot stop a run halfway, so it is
  * replaced. The old one is terminated at once, a new one loads (the run button shows its percent
  * again), and nothing of the stopped run reaches the page.
@@ -60,10 +73,25 @@ function restartWorker(): void {
 }
 
 // ---- the scenes ----
-type Top = "none" | "choose" | "flow";
+type Top = "none" | "choose" | "flow" | "code";
 let top: Top = "none";
 /** True while the router itself changes the flow, so the flow's own scene hooks stay quiet. */
 let routing = false;
+/** The code area, made the first time #/code is opened. */
+let code: CodeArea | null = null;
+/** The scene element on screen now (it fades out on a scene change). */
+function topEls(): HTMLElement[] {
+  if (top === "choose") return [choose.el];
+  if (top === "flow" && flow) return [flow.el];
+  if (top === "code" && code) return [code.el];
+  return [];
+}
+/** Leave the code area: its Python is terminated (Requirement 2.3). */
+function leaveCode(): void {
+  if (top !== "code" || !code) return;
+  code.leave();
+  document.documentElement.classList.remove("code-open");
+}
 /** A card was just clicked: its preview grows into the map box. */
 let fromCard: { slug: MapSlug; canvas: HTMLCanvasElement; rect: DOMRect } | null = null;
 
@@ -183,8 +211,9 @@ function mountApp(): void {
 function showChoose(): Promise<void> {
   const f = flow;
   return stage.swap({
-    exit: top === "flow" && f ? [f.el] : [],
+    exit: topEls(),
     apply: () => {
+      leaveCode();
       if (f && f.scene === "run") {
         routing = true;
         f.stopRun();
@@ -211,8 +240,9 @@ function openMap(slug: MapSlug): Promise<void> {
   const card = fromCard && fromCard.slug === slug && top === "choose" ? fromCard : null;
   fromCard = null;
   return stage.swap({
-    exit: top === "choose" ? [choose.el] : top === "flow" ? [f.el] : [],
+    exit: topEls(),
     apply: () => {
+      leaveCode();
       routing = true;
       f.select(slug);
       routing = false;
@@ -238,7 +268,13 @@ async function route(): Promise<void> {
   const hash = location.hash;
   lastHash = hash;
   const r = parseRoute(hash);
+  if (r.scene === "code") {
+    await showCode(r.item);
+    return;
+  }
   if (r.scene === "measured") {
+    leaveCode();
+    if (top === "code") top = "none";
     // The lab's dark page goes with it.
     if (flow?.scene === "lab") {
       routing = true;
@@ -256,6 +292,8 @@ async function route(): Promise<void> {
     }
     return;
   }
+  // Python of the code area goes off before the map Worker starts: never two at once.
+  leaveCode();
   startWorker();
   ensureFlow();
   mountApp();
@@ -303,6 +341,41 @@ async function route(): Promise<void> {
   if (r.scene !== f.scene) replaceRoute({ scene: f.scene, map: r.map });
 }
 
+/** The code area (code spec): the map Worker stops, the Power_Screen comes first. */
+async function showCode(itemId: string | null): Promise<void> {
+  const f = flow;
+  if (f?.scene === "run") {
+    routing = true;
+    f.stopRun();
+    routing = false;
+  }
+  if (f?.scene === "lab") {
+    routing = true;
+    f.exitLab("map");
+    routing = false;
+    labPushed = false;
+  }
+  stopWorker();
+  document.documentElement.classList.remove("lab-open");
+  mountApp();
+  const area = (code ??= createCodeArea());
+  const item = area.open(itemId);
+  // An unknown id opens #/code and replaces the address (Requirement 1.1).
+  if (itemId !== null && itemId !== item.id) replaceRoute({ scene: "code", item: null });
+  if (top === "code") return;
+  await stage.swap({
+    exit: topEls(),
+    apply: () => {
+      stage.slot.replaceChildren(area.el);
+      top = "code";
+      stage.setStep(null);
+      document.documentElement.classList.add("code-open");
+    },
+    enter: () => [area.el],
+    heading: () => area.heading(),
+    announce: "Code area",
+  });
+}
 function onAddress(): void {
   if (location.hash === lastHash) return;
   void route();

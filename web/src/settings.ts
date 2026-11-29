@@ -102,3 +102,10 @@ export const POINT_LIMIT = 100;
 
 /** Folder the fixtures are served from, relative to the page (same origin). */
 export const FIXTURES_DIR = 'fixtures/';
+
+/**
+ * The code area (code spec, Requirement 1.5): on only in builds made with VITE_CODE_AREA=1 (the smoke
+ * test, the layout check and the owner's check). The CI deploy build does not set it, so the live site
+ * has it off. It is read at build time; nothing at runtime can change it.
+ */
+export const CODE_AREA: boolean = import.meta.env.VITE_CODE_AREA === "1";
