@@ -249,6 +249,67 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     - _Requirements: 25.1, 25.2, 25.3, 25.5, 25.7, 25.8_
   - [x] 18.3 Tests: view unit and property tests, the gesture machine (a tap hits the right Point when zoomed, a drag picks nothing), the layout check on Kadıköy zoomed in at both sizes
     - _Requirements: 25.3, 25.4, 25.7_
+### The look (Requirements 26 to 38), December 1, 2026
+Built on December 1, after the Code_Area's final checkpoint is green; frozen that evening. If time runs short, cut in this order: the Map_Switcher (Task 25.2), How_It_Works step 04 (part of Task 24.2), the Page_Ground hatch (part of Task 19.2).
+- [ ] 19. Steering, fonts and tokens
+  - [ ] 19.1 Apply the steering and the code spec wording
+    - The design's "Steering text" word for word into `.kiro/steering/design.md`; the four lines of "Code spec wording changes"
+    - _Requirements: 37.1, 37.2_
+  - [ ] 19.2 Add the fonts and the Look_Tokens
+    - The eight woff2 files from `@fontsource/space-grotesk@5.3.0` and `@fontsource/jetbrains-mono@5.3.0` into `web/public/fonts/` with both LICENSE files and `fonts.json` (integrity, sha256); `@font-face` with latin and latin-ext ranges and `font-display: swap`; `--font-display`, `--font-mono` and the Look_Tokens, `.plate`, `.surface`, `.glass`, the buttons, `.eyebrow`, the Grain; the Page_Ground on `html.ground`
+    - _Requirements: 26.1, 26.5, 26.9, 27.1, 27.2, 27.3, 27.4, 36.1, 36.2, 36.3, 36.5_
+- [ ] 20. The recorded data
+  - [ ] 20.1 Record the Hero_Shots
+    - `scripts/record_hero_shots.py` (seed 1, `run_user_code` on `items/ring.py`, the replay order, the versions); `web/public/hero-shots.json`; `engine/tests/test_hero_shots.py` (slow) compares a fresh run exactly
+    - _Requirements: 29.10, 38.2_
+  - [ ] 20.2 Record the How_File
+    - `web/scripts/record-how-it-works.mjs` on top of `record-lib.mjs`: Kadıköy, walking, seed 1, Measured_Defaults; the first Hybrid group with its frequencies, the four plans' picks, totals and shares; refuse to write unless they equal the `results.json` row; never write `results.json`
+    - _Requirements: 32.4, 32.6_
+- [ ] 21. Top_Bar, brand and Nav
+  - `scenes/top-bar.ts`, the Brand_Mark inline and as `web/favicon.svg`, the Wordmark and the Tag_Line, the Nav in a Glass pill (Code only while CODE_AREA is on), `labTarget`, the Lab's "Run" before the first Lab_Run, the bar on the Results_Page, 40 px on the map Scenes
+  - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6_
+- [ ] 22. The hero
+  - [ ] 22.1 The hero text and buttons
+    - The two columns, the eyebrow, title, teal line and muted line (the park trees variant behind its release), the three buttons, "Start with a map" (scroll and focus, instant with reduced motion), the small line
+    - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.11_
+  - [ ] 22.2 The Hero_Ring replay
+    - `hero/replay.ts` (pure) and `scenes/hero.ts`: the atoms, the lines from the cut, the bars, 2.5 shots a second in the replay order, the counting caption, start in view, pause and "Replay", hidden page, reduced motion, the "SIMULATION" label, redraw after the fonts load
+    - _Requirements: 29.5, 29.6, 29.7, 29.8, 29.9, 36.6_
+  - [ ] 22.3 Follow an atom
+    - Mouse, touch, arrow keys and Escape, blur; the followed shots only; the rings and accent lines; the bars "when atom N lit up"; the caption and the live region once per selection; reduced motion
+    - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.6, 30.7, 30.8_
+- [ ] 23. The Path_Strip
+  - `home/store.ts` (Home_Store), `recordRun` on every finished run, the experiment rule in the Lab, the challenges from the Code_Store read only, the three cards and "continue"
+  - _Requirements: 31.1, 31.2, 31.3, 31.4, 31.5, 31.6_
+- [ ] 24. How_It_Works
+  - [ ] 24.1 The tabs and the captions
+    - `scenes/how-it-works.ts`: the tablist, the descriptions, the dimmer steps at 4.5:1 or more, no auto-advance
+    - _Requirements: 32.1, 32.2, 32.5_
+  - [ ] 24.2 The four pictures
+    - Step 01 from the fixture, 02 the group's atoms, 03 the picks with the Glass Scoreboard, 04 the Lab look with the four Quantum_Shares; "A REAL RUN · #1"
+    - _Requirements: 32.3, 32.4_
+- [ ] 25. Maps
+  - [ ] 25.1 Map_Groups and Map_Tags
+    - `group`, `shortName`, `isNew` in `scenes/maps.ts`; `measuredMaps(results)`; the tab bar kept in the Home_Store; the cards as Surfaces with Plate previews and their tags; "Choose a map" and the question line kept
+    - _Requirements: 33.1, 33.2, 33.3, 33.4_
+  - [ ] 25.2 The Map_Switcher
+    - `scenes/map-switcher.ts`: the disclosure on the map's name, the three groups, Escape and outside click, plain text on the Run_Scene and in the Lab
+    - _Requirements: 34.1, 34.2, 34.3, 34.4_
+- [ ] 26. The Map_Opening
+  - `render/opening.ts` (the plan), the two offscreen layers and two `drawImage` calls a frame, the Points and rings on the dynamic layer, the Map_Caption, the `opened` set, the skip that picks nothing, the zoom at FIT, reduced motion; the end equals the normal draw
+  - _Requirements: 35.1, 35.2, 35.3, 35.4, 35.5, 35.6, 35.7, 35.8_
+- [ ] 27. The new surfaces in every Scene
+  - Plates under every data canvas (transparent canvases, the Container_Transform copy), Glass and Surfaces as in the design's table, in the Map, Run, Results Scenes, the Lab, the Results_Page and the Code_Area's CSS in `style.css`; the measurement of the blur and the Grain on phones and its rule
+  - _Requirements: 26.2, 26.3, 26.4, 26.6, 26.7, 26.8, 26.10_
+- [ ] 28. Tests of the look
+  - [ ] 28.1 vitest and the word tests
+    - Properties 11 to 13, the file shapes, How_It_Works against `results.json`, the code links with CODE_AREA off, the font hashes, the word tests over every new text
+    - _Requirements: 38.1, 38.6_
+  - [ ] 28.2 Smoke and layout
+    - Smoke: the Wordmark, the counting caption, following by keyboard, same-origin fonts, 0 requests to another origin, the Kadıköy Map_Opening and its skip without a pick. Layout check: the Choose_Scene at both sizes with and without the code links, each How_It_Works step, a map mid-opening, one state of each Scene, the Lab, the Results_Page and the Code_Area, the contrast measurements, the frame times
+    - _Requirements: 38.3, 38.4, 38.5_
+- [ ] 29. Checkpoint, the look
+  - All web and engine tests (fast, and `-m slow -k "code or hero"`), both typechecks, the build, smoke and the layout check pass; the owner checks the first page and one map in the browser; then the freeze
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The UI property tests are collected in Task 15, after the Lab. The Engine properties (Tasks 2.4, 2.5, 3.3, 3.4) are not optional, because the Engine changes must not move the measured results. The example tests in Tasks 10.3 and 10.5 are not optional either.
@@ -276,7 +337,13 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     { "id": 12, "tasks": ["14.3", "14.4"] },
     { "id": 13, "tasks": ["14.5", "14.6"] },
     { "id": 14, "tasks": ["15.1", "15.2", "15.3", "15.4", "15.5", "15.6", "16"] },
-    { "id": 15, "tasks": ["17"] }
+    { "id": 15, "tasks": ["17"] },
+    { "id": 16, "tasks": ["19.1", "19.2", "20.1", "20.2"] },
+    { "id": 17, "tasks": ["21", "25.1", "26"] },
+    { "id": 18, "tasks": ["22.1", "22.2", "23", "24.1", "25.2"] },
+    { "id": 19, "tasks": ["22.3", "24.2", "27"] },
+    { "id": 20, "tasks": ["28.1", "28.2"] },
+    { "id": 21, "tasks": ["29"] }
   ]
 }
 ```

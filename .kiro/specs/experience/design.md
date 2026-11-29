@@ -392,6 +392,15 @@ interface StartPayload { /* existing */ settings?: { shots?: number; top_share?:
 
 **Validates: Requirements 1.2, 1.4**
 
+### Property 11: Following an atom replays exactly its shots
+*For any* Hero_Shots file (6 atoms, any 0/1 shots, any permutation as `order`) and any atom k, `followSequence(file, k)` is the subsequence of `order` of the shots with atom k lit, so every frame of it has atom k lit, and `followStats(file, k).withNeighbour` equals a direct count of the shots with atom k and at least one of its two neighbours lit. The full replay's last frame equals `freq`.
+**Validates: Requirements 29.6, 30.2, 30.4, 30.5, 38.1**
+### Property 12: The Map_Caption tells the map's own numbers
+*For any* map data (Points, edges, r, kind, noun, mode), the numbers in `mapCaption` are the number of Points, the number of edges and r, in that order, formatted with thousands separators.
+**Validates: Requirements 35.2, 38.1**
+### Property 13: The Home_Store never breaks the first page
+*For any* value in `atommap.home.v1` (any JSON, any text, a storage that throws or is missing), `loadHome` returns a valid store, the Path_Strip counts are between 0 and their totals, and `labTarget` is a Released_Map.
+**Validates: Requirements 28.3, 31.2, 31.5, 38.1**
 ## Notes from tasks 8 and 9
 
 - The atoms are drawn by `render/dynamic-layer.ts` (`setAtoms`, `setHandPick`). There is no separate `atoms-layer.ts`: one canvas, one draw per frame.
@@ -448,6 +457,227 @@ interface StartPayload { /* existing */ settings?: { shots?: number; top_share?:
 - History: one row per Lab_Run of the visit: run, r, shots, top group, the four totals as "a/h/n/c" with a key line under the table, and the hybrid's quantum share.
 - Copy request copies `JSON.stringify` of the request, the exact text the worker hands to the engine. Download run log saves `{request, events, result}` as `atommap-<map>-run<n>[-lab]-log.json`. Both are for the run on screen.
 - For developers: the install line and `python -m atommap request.json` (engine spec, Requirement 13), the same call from Python, the note that native and browser results can differ a little, and a link to the README section "Use the engine with your own data" (written with task 16).
+## Look (Requirements 26 to 38)
+Built on December 1, 2026, after the Code_Area is green, and frozen that evening. The source is the owner's approved draft (version 11), with every decision written out in Requirements 26 to 38. The ideas behind the content (plates, surfaces, glass, a quiet page structure) come from sites the owner likes. Their look and brand are not copied.
+Principles:
+- **Depth behind the content, never in the data.** The Plate, the Surface, the Glass, the Grain and the Page_Ground are backgrounds. They never add a glowing atom, a halo or a number. A glowing atom only ever shows real data.
+- **Every number on the first page is recorded or measured.** The hero replays recorded shots, How_It_Works draws a measured run, the Path_Strip counts what the visitor did. Each has a file or a store and a test that checks it.
+- **Tokens, not one-off values.** One place in `style.css` defines each background; every Scene uses it.
+- **No new host, no new runtime dependency.** The fonts are files on the site. The Grain is an inline SVG.
+### Look_Tokens
+```css
+:root {
+  --plate:
+    radial-gradient(120% 90% at 8% 0%, rgba(127,119,221,.24), transparent 55%),
+    radial-gradient(80% 70% at 100% 100%, rgba(93,202,165,.11), transparent 60%),
+    linear-gradient(rgba(143,140,184,.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(143,140,184,.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(180deg, #131737, #080a15);
+  --plate-radius: 14px;
+  --vignette: radial-gradient(ellipse at center, transparent 58%, rgba(4,5,12,.45) 100%);
+  --surface: linear-gradient(180deg, #151935, #0f1229);
+  --surface-border: rgba(232,230,245,.09);
+  --surface-top: inset 0 1px 0 rgba(255,255,255,.06);
+  --card-radius: 12px;
+  --glass: rgba(8,10,21,.62);
+  --glass-border: rgba(232,230,245,.11);
+  --glass-radius: 10px;
+  --rail: rgba(143,140,184,.13);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+```
+Classes on top of them: `.plate` (the Plate, `position: relative`, a `::after` with `--vignette`, `pointer-events: none`), `.surface` (gradient, border, the top line as an inset box-shadow, which is not a drop shadow), `.glass` (`background: var(--glass)`, the border, `backdrop-filter: blur(9px)` inside `@supports (backdrop-filter: blur(1px))`), `.btn-primary`, `.btn-secondary` (a Surface), `.eyebrow` (monospace capitals, 12 px, 0.08em, teal, a 5 px dot before it). The Lab and the Code_Area keep `#07080f` with their grid as the page ground; their panels become Surfaces and their maps Plates.
+The Grain is one fixed layer, `body::after`, `inset: 0`, `pointer-events: none`, `opacity: .05`, with a data-URI SVG background (`<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>` on a 180 x 180 tile). It makes no request and does not move.
+Where each token goes (Requirements 26.2 to 26.4):
+| Part | Token |
+|---|---|
+| `.map-wrap` (Map, Run, Results Scenes and the Lab), Card_Preview box, Container_Transform copy, Hero_Ring, How_It_Works picture, the Code_Area's Atom_Picture | Plate |
+| Map_Caption, the Answer_Box where it overlaps the map, the Tutor strip, the hero caption, How_It_Works captions and its glass Scoreboard, the Code_Area's Output_Panel and its boot log | Glass |
+| Scoreboard cards and their inner panels, Lab panels, Code_Area columns and Item list, Path_Strip cards, Map_Cards | Surface |
+The canvases stop painting a background: the static layer and the Card_Preview clear to transparent, and the Plate shows through. Exports are data files (CSV, GeoJSON, JSON), so nothing exported changes. The only image made from a canvas is the Container_Transform copy (`transitions.ts`), and its box gets the `.plate` class.
+### Page_Ground
+`html.ground` is set by `main.ts` on the Choose_Scene and the Results_Page. The content column (`.ground-col`, max 72 rem) has `border-left` and `border-right` in `--rail` and the page colour behind it. Each section starts with `.ground-line`: a 1 px top border across the column and two 9 px "+" ticks at the rails, each drawn as two 1 px linear gradients in a 9 x 9 box centred on the rail. Outside the column the body shows `repeating-linear-gradient(-45deg, rgba(143,140,184,.03) 0 1px, transparent 1px 9px)`. At 60 rem or narrower `html.ground` draws no rails, ticks or hatch.
+### Top_Bar, Brand_Mark and Nav
+`scenes/top-bar.ts` builds the bar. `stage.ts` keeps the Scene_Steps, the slot, the live region and the shield, and puts the Scene_Steps into the bar. The Results_Page gets the same bar above its container.
+The Brand_Mark (`web/favicon.svg` and inline in the bar, 28 px), viewBox `0 0 32 32`:
+- a dashed circle at (12, 16), r 9.5, stroke `#7f77dd` at 55% opacity, width 1.4, dash 2.2 2.2: the blockade of the atom in its centre;
+- a lit atom at (12, 16), r 3.2, fill `#5dcaa5`;
+- a dark atom at (17.5, 12), r 2.6, fill `#0b0d17`, stroke `#8f8cb8` 1.2: inside the ring, so it can't light up;
+- a second lit atom at (25, 20), r 3.2, fill `#5dcaa5`: 13.6 units from the first, outside the ring.
+The atoms of the mark are flat fills with no glow: the mark is a symbol, not data.
+The Wordmark is "AtomMap" in Space Grotesk 500, 21 px, letter spacing -0.02em, on the Choose_Scene and the Results_Page; on the map Scenes 17 px with no Tag_Line, so the bar stays at most 40 px high and those Scenes still fit 1366 x 768. The Tag_Line is JetBrains Mono 500, 11 px, 0.14em, muted.
+The Nav is `<nav aria-label="Main">` in a Glass pill with links in JetBrains Mono capitals:
+| Link | Target |
+|---|---|
+| Maps | `#/`, then the maps section (as "Start with a map") |
+| Lab | `#/map/<labTarget()>/lab` |
+| Code | `#/code`, only while CODE_AREA is on |
+| What we measured | `#/results` |
+`labTarget(home, isListed)` (pure) is `home.lastMap` when it is a Released_Map, else `"hall"`. The Lab route already opens with no run shown (Requirement 15.1). The only change is the run button: it reads "Run" while the Lab_History is empty and "Run again" after the first Lab_Run. Answer to the open question: the lab works without a finished run. The worker loads as on any map, the controls show the Measured_Defaults, and nothing is shown as a result until a Lab_Run has finished.
+At 375 px the Nav is a full-width row under the Wordmark. Its pill scrolls sideways when it is too narrow (`overflow-x: auto`); the page does not.
+### The hero
+Files: `scenes/hero.ts` (DOM and canvas), `hero/replay.ts` (pure), `web/public/hero-shots.json` (data), `scripts/record_hero_shots.py` (makes the data).
+```ts
+interface HeroShots {
+  v: 1;
+  seed: 1;
+  source: "engine/src/atommap/code/items/ring.py";
+  versions: { braket_sdk: string; simulator: string; numpy: string; python: string };
+  program: { atoms: 6; side_m: number; omega: number; t_s: number; steps: number; shots: 100; c6: number; cut_m: number };
+  positions_um: [number, number][];   // atom k at index k
+  shots: (0 | 1)[][];                  // 100 x 6, 1 = lit, in Braket's own order
+  order: number[];                     // the replay order, a permutation of 0..99
+  order_note: string;                  // the sentence below, word for word
+  freq: number[];                      // how often each atom lit up, = column means of shots
+}
+neighbours(k, n): [number, number]           // (k - 1) mod n and (k + 1) mod n, around the ring
+lines(file): [number, number][]              // pairs closer than program.cut_m, from the positions
+frame(file, seq: number[], i): { lit: boolean[]; counts: number[]; shown: number; neighboursBoth: number }
+followSequence(file, k): number[]            // file.order filtered to shots with shots[s][k] === 1
+followStats(file, k): { lit: number; withNeighbour: number }
+heroCaption(state), followCaption(state), followAnnouncement(file, k)
+```
+Atoms are shown as 1 to 6 (index + 1). The lines come from the positions and the cut (6 µm sides and a 6.4 µm cut give the six ring lines; the next atoms, 10.4 µm away, get none), so they are read from the data and never drawn by hand.
+**Braket's shot order.** Braket's local simulator returns the shots grouped by outcome (`measurements += [shot for _ in range(count)]`), so replaying them in that order would show all shots of one pattern in a row. The file keeps Braket's order as recorded and adds `order`, a permutation from `numpy.random.default_rng(1)`, made after the run. The replay uses `order`. The order of shots carries no physical meaning; only the set of shots does. `order_note` holds, word for word: "Braket's local simulator returns the shots grouped by outcome. The replay order is a fixed shuffle of them (numpy default_rng(1)). The order of the shots carries no meaning; only the set of shots does." Every count on screen is a count over shots already replayed.
+**Recording.** `record_hero_shots.py` reads `items/ring.py`, calls `numpy.random.seed(1)` and then `atommap.code.run_user_code(code, "ring", emit=lambda m: None, keep=ns)`. The only random call in that run is Braket's `np.random.multinomial` (`rydberg_simulator_helpers.sample_state`), so the seed fixes the shots. It reads `ns["result"].measurements` (lit = 1 - post_sequence, as the example does), `ns["atoms"]`, `omega`, `t`, `C6`, `blockade`, writes the file with sorted keys and a final newline, and prints the frequencies and the neighbour count. Seed 1 is decided here, before the first recording, and the file is committed whatever it shows.
+**The replay.** One step every 400 ms (2.5 shots a second). The atoms lit in the shot brighten for 250 ms with the map's atom sprite, then fall back to their glow so far (counts / shown), so an atom brightens at most 2.5 times a second (steering: at most 3). The bars are DOM elements under the canvas (`<ol>` with "Atom 1: 0.56" as text). An IntersectionObserver starts the replay the first time the Plate is half in view; `visibilitychange` pauses it. The pause button is a Glass button in the Plate's top right corner. After shot 100 the last frame stays and the button reads "Replay". Reduced motion: the last frame at once, no brightening, caption "All 100 shots.". The atom numbers are canvas text in JetBrains Mono, drawn again after `document.fonts.ready`.
+**Captions** (numbers from `frame` and `followStats`, words fixed):
+- Replay: "Six atoms, 100 real shots recorded from Braket's local simulator. Shot {i} of 100. Neighbours lit up together in {b} shots: the blockade. Point at an atom to follow it." With b > 0: "Neighbours lit up together in {b} shots so far." With b = 1: "in 1 shot". On touch: "Tap an atom to follow it."
+- Following: "Atom {k} lit up in {n} of the 100 recorded shots. Replaying those: {j} of {n}. Its neighbours {a} and {c} lit up with it in {w}: the blockade." With w > 0: "... lit up with it in {w}." With n = 0: "Atom {k} lit up in 0 of the 100 recorded shots, so there is nothing to replay."
+- Live region, once per selection: "Following atom {k}: it lit up in {n} of 100 shots, and its neighbours {a} and {c} lit up with it in {w}."
+The canvas has `tabindex="0"` and the label "Six simulated atoms. Use the arrow keys to follow one atom, Escape to stop."
+### Follow_Atom
+Mouse: `pointermove` selects the nearest atom within 18 px (screen), `pointerleave` stops. Touch: a tap (under 5 px of movement) on an atom toggles it. Keys on the focused canvas: Left and Up previous, Right and Down next, around the ring; the first arrow selects atom 1; Escape stops; `blur` stops. A new selection starts its replay at the first of its shots. The followed atom gets a white 1.5 px ring, its two neighbours a dashed teal ring (shape as well as colour, Requirement 21.4), and its two lines turn accent purple. The bars title becomes "when atom {k} lit up", and each bar is the share of the followed shots in which that atom was lit. Stopping goes back to the full replay, which carries on from where it was.
+### Path_Strip and Home_Store
+```ts
+interface HomeStore { v: 1; ran: string[]; experiments: string[]; lastMap: string | null; tab: "places" | "rules" | "own" | null }
+loadHome(storage: StoreLike | null): HomeStore     // empty on any error or wrong shape
+saveHome(storage: StoreLike | null, h: HomeStore): void   // try/catch, never throws
+recordRun(h, slug): HomeStore                        // adds slug to ran, sets lastMap
+recordExperiment(h, id): HomeStore
+pathCounts(h, listed: MapSlug[], solved: string[], codeArea: boolean): { maps: [n, m]; experiments: [n, 5]; challenges: [n, 3] | null; next: 1 | 2 | 3 | null }
+```
+Key `atommap.home.v1`, next to `atommap.progress.v1`, with the same rules as Local_Progress (Requirement 12.3): `window.localStorage` read in a try/catch, a shape check, unknown slugs and ids dropped on load. `main.ts` calls `recordRun` when any run finishes (the same hook as `onFinished`), normal or Lab_Run. The Lab keeps the id of the experiment card whose "Set it up" was pressed last. Any change to a control clears it, and a Lab_Run that finishes while it is set calls `recordExperiment`. The challenges come from the Code_Area's own store (`loadStore(browserStore()).solved`, filtered to the three challenge ids), read only, never written here.
+Card texts: "STEP 1" "Explore the maps" "{n} of {m} maps run"; "STEP 2" "Experiment in the lab" "{n} of 5 experiments"; "STEP 3" "Write your own code" "{n} of 3 challenges solved". The first incomplete card gets the link "continue". Only Released_Maps count. Today m is 6: the wifi hall, Kadıköy, the two US_Maps (while their Map_Checks pass), Your map and Today's map. It becomes 8 when park trees and billboards are released (rule maps spec).
+### How_It_Works
+Files: `scenes/how-it-works.ts` (tabs and Plate), `howitworks/data.ts` (pure: load and check the How_File), `web/public/how-it-works.json`, `web/scripts/record-how-it-works.mjs`.
+```ts
+interface HowFile {
+  v: 1;
+  made: { date: string; commit: string; chromium: string; pyodide: string };
+  map: "kadikoy"; mode: "walking"; run_number: 1; settings: "measured defaults";
+  group: { competitor: "Hybrid"; round: number; step: number; ids: string[]; freq: Record<string, number> };
+  plans: Record<"Atoms_Alone" | "Hybrid" | "Annealing_Rules" | "Coin_Flip_Rules", { total: number; share: number; picks: string[] }>;
+}
+```
+`record-how-it-works.mjs` reuses `record-lib.mjs` (the server, the Playwright driver, the app's `buildRequest`), runs Kadıköy, walking, seed 1, Measured_Defaults, the four plans with progress events, and takes the first `simulate` event of the Hybrid with the `frequencies` event that follows it, and each plan's picked ids from its rounds (as "Show them on the map" reads them). It compares the four totals and shares with the Kadıköy seed-1 row of `results.json` (today 63, 75, 75, 74 and 100%, 4%, 0%, 0%) and writes nothing if one differs. It never writes `results.json`. About 4 KB.
+The steps (tab label, one-line description, picture, caption):
+| Step | Description | Picture | Caption |
+|---|---|---|---|
+| 01 Read the map | "Each dot is a place. A line joins two places that are too close to both be picked." | the 323 cafés, the walking edges, the streets dim | "Kadıköy · 323 cafés · 2,096 pairs within a 150 m walk." |
+| 02 Run the atoms | "A small group of points becomes atoms. The simulation shows how often each one lights up." | zoomed to the group's box: its cafés as atoms with the glow of their real frequencies, the others dim | "One group of {n} cafés from run #1, as atoms. The glow is how often each lit up in the simulation's shots." |
+| 03 Compare four plans | "Four plans pick on the same map, side by side, each with the share of picks that came from the atoms." | the picks of atoms + rules; a Glass Scoreboard with the four plans in the Scoreboard's order, names and style | "Run #1 on the map: the {t} picks of atoms + rules. The four totals are in the box." |
+| 04 Experiment in the lab | "Change the shots, the run number or the distance, and see what changes." | the same in the Lab look, the four Quantum_Shares as the same teal bars | "How many picks came from the atoms in run #1: atoms alone {a}%, atoms + rules {h}%, annealing + rules {n}%, coin flip + rules {c}%." |
+"A REAL RUN · #1" sits on Glass in the Plate's top left corner of steps 02 to 04. Each picture is drawn once into its own canvas and kept. The tabs are a `role="tablist"` with roving tabindex and automatic activation. The selected step's title is `#e8e6f5` with an accent bar. The other titles are `#66629e` (about 3.5:1) and at least 24 px at every screen size, so they are large text (3:1). The step numbers and the descriptions stay muted `#8f8cb8` (about 6.1:1).
+### Map_Groups, Map_Tags and the Map_Switcher
+`scenes/maps.ts` entries get `group: "places" | "rules" | "own"`, `shortName` ("Kadıköy", "San Francisco", "New York", "Wifi hall", "Your map", "Today's map") and `isNew: boolean` (true for park trees and billboards when they are released, rule maps spec; false for the six other maps). MEASURED is not hand-set: `measuredMaps(results)` reads the map names of `results.json` (the wifi hall and Kadıköy; the sparse control has no card). The tab bar is a `role="tablist"` in a Glass pill; each panel is a grid of Map_Cards (3 per row at 1366 px, 1 at 375 px). The Map_Tags are JetBrains Mono capitals, 11 px, in a 1 px outline of their colour (teal, amber, muted, muted), so they are text and outline as well as colour. The section keeps the heading "Choose a map" and the question line of Requirement 2.1, under the eyebrow "• MAPS".
+The Map_Switcher (`scenes/map-switcher.ts`) is a disclosure, not an ARIA menu: the heading's map name is a `<button aria-expanded aria-controls>` with the hidden label "Change the map", and it opens a Glass popup with the three Map_Groups as headed lists of links (`#/map/<slug>`, the current one with `aria-current`). Escape and a click outside close it and focus the button. Choosing a map goes through the router like a card, without the Container_Transform. On the Run_Scene and in the Lab the name is plain text.
+### Map_Opening
+Files: `render/opening.ts` (pure plan), the player in `screens/map.ts`, `scenes/map-caption.ts` (pure).
+Plan, in screen space at the fit view, with c the centre of the map box and dmax the largest distance of a Point or street midpoint from c:
+- background: drawn inside a circle around c whose radius grows from 0 to dmax over 0 to 0.7 s (ease-out);
+- Point p: starts at 0.6 + 0.5 · d(p, c) / dmax s; the dot fades in over 0.2 s; a teal ring grows from 4 to 14 px and fades from 0.6 to 0 over 0.6 s, so the last ring ends at 1.7 s;
+- edges: all at once, alpha from 0 to 1 over 1.25 to 1.65 s.
+**Incremental drawing.** At the start the static layer draws the background and the edges once each into two offscreen canvases, with the same code as its normal draw, split in two. Each frame then clears the static canvas and draws two images: the background clipped to the growing circle, and the edges with their alpha. That is two `drawImage` calls a frame whatever the number of edges (2,096 on Kadıköy, plus 1,285 street lines). The dynamic layer draws only the Points and rings that have started. At the end, and on a skip, both layers do their normal draw, so the end is the map without the Map_Opening (Requirement 35.6).
+**When.** `opened: Set<MapSlug>` in memory. It plays when the map came from a Map_Card (after the Container_Transform) or from the Map_Switcher, its slug is not in `opened`, and reduced motion is off. A route from an address (reload, link, back, forward) adds the slug without playing. The zoom is held at FIT, and a gesture skips instead.
+**Skip.** While it plays, a capture-phase `pointerdown` on the map box and a capture-phase `keydown` on the document (not Tab or Shift) end it, with `preventDefault` and `stopPropagation`, and the press's `pointerup` and `click` are swallowed as well, so the gesture machine never sees it and no Point is picked.
+**Map_Caption** (`mapCaption(entry, chips, data)`, numbers from the Points and edges drawn, with thousands separators):
+| Map | Caption |
+|---|---|
+| place map, walking | "{shortName} · {N} {noun} · {E} pairs within a {r} m walk" |
+| place map, straight line | "{shortName} · {N} {noun} · {E} pairs closer than {r} m" |
+| wifi hall | "Wifi hall · {N} access points · {E} pairs too close to share a channel" |
+| Your map | "Your map · {N} points · {E} pairs closer than {r} m" |
+| Today's map | "Today's map · {N} points · {E} pairs closer than {r} m" |
+Kadıköy walking gives "Kadıköy · 323 cafés · 2,096 pairs within a 150 m walk", which matches the fixture (323 points, r 150, 2,096 walking edges). The caption fades out at the end of the Map_Opening. While it shows, the Your_Map hint waits.
+**Smooth.** The layout check records the frame times of the Kadıköy Map_Opening with `requestAnimationFrame` (Requirement 38.4). The rule, fixed now: p95 at most 25 ms at 1366 x 768 without throttling. The run with 4x CPU throttling at 375 px is recorded and reported, not gated.
+### Fonts
+Source: the pinned npm packages `@fontsource/space-grotesk@5.3.0` and `@fontsource/jetbrains-mono@5.3.0` (OFL-1.1, Google Fonts builds). The files are copied from those tarballs (npm integrity `sha512-ksnGizDP…` and `sha512-fqDfB5I9…`), not added as dependencies, into `web/public/fonts/`, with `LICENSE-space-grotesk.txt`, `LICENSE-jetbrains-mono.txt` (the packages' LICENSE files) and `fonts.json` (package, version, npm integrity, and the sha256 of each file). A vitest checks the hashes. The `@font-face` rules are written in `style.css` with fontsource's `unicode-range` for latin and latin-ext and `font-display: swap`. Fontsource's own CSS is not imported, since it brings every subset.
+Sizes, measured from the 5.3.0 tarballs on November 30:
+| File | KB |
+|---|---|
+| space-grotesk latin 400 / 500 | 13.1 / 13.0 |
+| space-grotesk latin-ext 400 / 500 | 12.0 / 12.0 |
+| jetbrains-mono latin 400 / 500 | 20.7 / 21.3 |
+| jetbrains-mono latin-ext 400 / 500 | 7.2 / 7.4 |
+| all eight | 106.7 |
+A browser loads a subset only when the page uses a character in its range: a page in plain English loads at most the four latin files (68.1 KB). Kadıköy's ö and ı are in fontsource's latin range. ş, ğ and İ load the latin-ext files. Two notes for the build: JetBrains Mono is about 9% wider than Consolas, so the Lab and the Code_Area columns are checked by the layout check; the Code_Area's textarea and its mirror get the same font, so the highlight stays under its line when the font swaps in.
+### Glass and Grain on phones
+Measured on the build day in the layout check at 375 px with 4x CPU throttling (Chromium DevTools Protocol), during 10 s of the hero replay, with the blur on and off and the Grain on and off. The rule, fixed now: if the blur raises the p95 frame time by more than 4 ms or above 33 ms, the Glass has no blur at 40 rem or narrower (its colour only, Requirement 26.8). The same rule applies to the Grain: if it fails, phones get the Grain only inside the Plates, not as a fixed layer. The numbers go into the notes of this design.
+### "Start with a map" on a phone
+It scrolls the maps section to the top of the window (`scroll-margin-top: 0.75rem`, instant with reduced motion) and focuses the selected Map_Group tab with `preventScroll`. The Top_Bar does not stick, so the eyebrow, the heading, the tab bar and the top of the first card are on screen.
+### Steering text
+Applied word for word to `.kiro/steering/design.md` on December 1 (Requirement 37), not before, because that file holds the Code_Area's uncommitted changes. The sections below replace "Type and shape" and add "Colours and surfaces" after "Colours", bullets to "Motion", "Brand" at the end, and change one bullet of "Code area".
+**Replaces "## Type and shape":**
+```
+## Type and shape
+- Two fonts, self-hosted from the site: Space Grotesk (400 and 500) for the wordmark and headings, JetBrains Mono (400 and 500) for the lab, the code area, buttons, the nav, eyebrows, map tags, the tag line and readouts.
+- Body text stays in the system ui stack. Behind Space Grotesk: the system ui stack. Behind JetBrains Mono: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`. `font-display: swap`.
+- The font files are woff2 in `web/public/fonts/`, latin and latin-ext, with their OFL licences. No request to another host, ever.
+- Buttons and the nav: JetBrains Mono capitals, 12 px, letter spacing 0.08em. Eyebrows the same, in teal, with a small dot.
+- Two weights only: 400 and 500.
+- Numbers use tabular figures.
+- Rounded corners: 10 px for glass and buttons, 12 px for cards, 14 px for plates.
+```
+**Added after "## Colours":**
+```
+## Colours and surfaces
+- Plates behind every canvas that shows data: two soft glows (accent at the top left, teal at the bottom right), the 24 px grid at about 7%, over a dark vertical gradient, with a soft vignette. The canvas itself is transparent.
+- Surfaces for every card and panel: a dark vertical gradient, a 1 px light border at 9% and a 1 px light line inside the top edge.
+- Glass for text on a plate: a see-through dark layer with a 9 px blur where the browser has it, and a 1 px light border.
+- A faint grain over each scene, from an inline SVG. On the first page and "What we measured", 1 px rails, + ticks at each section line and a faint hatch outside the rails, not on phones.
+- These gradients are allowed. Still no heavy drop shadows.
+- A glowing atom only ever shows real data. Nothing glows as decoration.
+- Text on glass, plates, surfaces and buttons keeps at least 4.5:1, large text (24 px or more) at least 3:1.
+- The primary button: the dark label `#0b0d17` on a gradient from `#8c85ea` to `#7770dc`.
+```
+**Added to "## Motion":**
+```
+- The map opening, the first time a map opens in a visit from a card or the map switcher: the background draws from the centre outward (about 0.7 s), the points fade in from 0.6 s with a small teal ring that grows and fades (about 0.6 s), the lines fade in from 1.25 s (about 0.4 s), about 1.7 s in all. A glass caption with the map's real counts. A click or a key skips it and picks nothing. Never on run, results or lab, never from a link.
+- The hero replays 100 recorded shots at 2.5 shots a second, once, with a pause button. Each atom brightens only in a shot where it really lit up, and its glow builds up to how often it really lit up.
+- Following an atom replays only the recorded shots in which it lit up. Its neighbours get a dashed ring.
+- With `prefers-reduced-motion`: no map opening, no replay; the last frame at once.
+```
+**Changes in "## Code area":** the bullet "Code, line numbers, terminal lines and readouts use the system monospace stack. No web font, no editor library." becomes "Code, line numbers, terminal lines and readouts use JetBrains Mono. No editor library."
+**Added at the end:**
+```
+## Brand
+- The mark: one atom's blockade. A dashed ring in accent purple at about 55% around a lit teal atom, a dark outlined atom inside the ring (it can't light up) and a second lit teal atom outside it. Flat fills, no glow: it is a symbol, not data. Also the favicon.
+- The wordmark: "AtomMap" in Space Grotesk 500, about 21 px (17 px on the map scenes).
+- The tag line: "SIMULATED ATOMS · REAL MAPS", JetBrains Mono capitals, muted.
+```
+### Code spec wording changes
+Applied on December 1 together with the steering (Requirement 37.2), not before:
+| File | Now | Becomes |
+|---|---|---|
+| `.kiro/specs/code/requirements.md`, Introduction | "… other languages than Python, a web font (it may come with the first page change, a later spec)." | "… other languages than Python." |
+| `.kiro/specs/code/requirements.md`, 1.4 | "… SHALL use the system monospace stack for code and readouts, and no web font." | "… SHALL use JetBrains Mono (experience spec, Requirement 36) for code and readouts, with the system monospace stack behind it." |
+| `.kiro/specs/code/design.md`, Principles | "The same wheels, no editor library, no web font." | "The same wheels, no editor library. The fonts are the site's own files (experience spec, Requirement 36)." |
+| `.kiro/specs/code/tasks.md`, Notes | "no editor library, no web font, the same pinned wheels" | "no editor library, the same pinned wheels; the fonts are the site's own files" |
+The Code_Area's CSS lives in `web/src/style.css` (its `--mono` on `.code-scene` becomes `var(--font-mono)`), so no file under `web/src/code/` changes for the look.
+### Open questions and decisions
+Answered in this design: how the Lab link works without a run (Top_Bar section); where "Start with a map" lands on a phone (its section); the font sizes (106.7 KB for all eight files, at most 68.1 KB for a page in plain English); the cost of the blur and the Grain on phones (a measurement and a rule fixed now).
+Decided by the owner after the review:
+1. The Path_Strip counts only Released_Maps: "N of 6" now, 8 once park trees and billboards are released.
+2. The dimmer How_It_Works step titles are `#66629e` (about 3.5:1), at 24 px or more on every screen size, so they are large text (3:1). The step numbers and the descriptions stay muted `#8f8cb8` (about 6.1:1). `#3a3f6b` (about 1.9:1) is too low.
+3. The primary button is the dark label `#0b0d17` on `#8c85ea` to `#7770dc`: about 6.1:1 at the top and 4.7:1 at the bottom. A white label would give about 3.2:1 at the top.
+4. The hero numbers the atoms 1 to 6, because it is for everyone. The Code_Area stays 0-based, because people index in Python, and its guide says once that Python counts from 0 (a note for code part 2; this spec does not change the code spec).
+5. The replay order is the fixed shuffle with seed 1, with `order_note` in the file.
+6. The Hero_Shots pytest is a slow test that runs on the owner's laptop, like the other slow ones.
+7. The Map_Opening plays after the Map_Switcher too, with the same rule: the first time a map opens in a visit.
+8. NEW: park trees and billboards get it when they are released (rule maps spec). No other map has it.
+9. The cut order is agreed: first the Map_Switcher, then How_It_Works step 04, then the Page_Ground hatch. The fonts, the tokens, the hero and the Map_Opening stay.
 ## Error Handling
 
 | Case | Behaviour |
@@ -465,6 +695,11 @@ interface StartPayload { /* existing */ settings?: { shots?: number; top_share?:
 | The simulator fails to load | Run button disabled with the plain-words error on the Map_Scene; cards, Hand_Pick and the Results_Page keep working (23.5) |
 | A Daily_Check run takes over 60 s | Written with `over_limit: true`, nothing changed, the owner and the developer look at the numbers (11.9) |
 
+| `hero-shots.json` missing or of the wrong shape | The hero Plate shows "The recorded shots could not be loaded." and no atoms. Nothing is drawn from made-up data (29.10) |
+| `how-it-works.json` missing or its totals differ from `results.json` | Steps 02 to 04 say "This step's recorded run could not be loaded." Step 01 still draws from the fixture (32.3) |
+| A font file fails to load | The system stack behind it is used; nothing else changes (36.2) |
+| The Home_Store throws, is missing or holds wrong data | The Path_Strip shows zeros, the Lab link goes to the wifi hall, the first Map_Group is selected (31.5) |
+| A key or click during the Map_Opening | The Map_Opening ends; the input does nothing else (35.5) |
 ## Testing Strategy
 
 Property-based tests (at least 100 runs each unless stated; comment `Feature: experience, Property N: <title>`):
@@ -482,3 +717,4 @@ Unit and example tests:
 - Layout: `web/scripts/layout-check.mjs` is extended to every Scene and the Lab at 1366 × 768 (no vertical page scroll) and 375 px (no sideways scroll, every control reachable).
 - Smoke: the Playwright smoke test checks that the Choose_Scene shows before the Worker is ready, then goes to the wifi hall card, waits for the run button to be enabled, presses Run, skips, and on the Results_Scene checks four cards, and that no request leaves the origin.
 - The 30 measured runs: `npm run record-results -- --check` (run by hand, it takes long) makes them again and compares with `results.json`. The owner runs it right after the Engine tasks (Tasks 2 and 3), so a moved number shows up early, and again at the end.
+- The look (Requirements 26 to 38): vitest for Properties 11 to 13 (fast-check), the shape of the Hero_Shots and the How_File, the How_It_Works numbers against the How_File, the Kadıköy fixture and the seed-1 row of `results.json`, the How_File picks as independent sets of the walking edges with sizes equal to the totals, the Nav and the hero buttons with CODE_AREA off and on, the font hashes in `fonts.json`, and the word tests over every new text. pytest (slow, real simulator): `test_hero_shots.py` reruns the recording and compares the file exactly. Smoke and the layout check as in Requirement 38.3 to 38.5. The contrast check takes a screenshot of the element with its text made transparent, then compares the text colour with the lightest (or, for dark text, the darkest) pixel behind it. The Map_Opening's end is checked by comparing a screenshot after a skip with one of the same map opened with reduced motion. No request or Engine change, so `record-results --check` is not needed for the look; the How_File's own script checks its run against `results.json`.

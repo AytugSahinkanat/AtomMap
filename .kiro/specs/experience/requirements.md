@@ -6,6 +6,7 @@ The experience spec turns the one-screen app into a short guided visit. A visito
 
 The deadline is December 4, 2026. The lab (Requirements 15 to 18) is built after the main flow and before the optional UI property tests. It stays in. If time runs short, the cuts happen inside the lab, in this order: first "Download run log" (Requirement 16.6), then the guided experiment cards (Requirement 16.5).
 
+Requirements 26 to 38 (the look: one look in every Scene, a new first page, the map groups, the map opening and two self-hosted fonts) are built on December 1, 2026, after the code area is green, and frozen that evening.
 The Engine, Worker, Competitors, Stats, Decision_Log and progress events are defined in the engine spec. The map screen, Scoreboard, Plan_Selector, export, Your_Map and Results_Page are defined in the ui spec. The Tutor (the explanation strip) is defined in the tutor spec. This spec changes how these parts are arranged and adds to them. It does not repeat them. All rules of `.kiro/steering/honesty.md` apply, and the look follows `.kiro/steering/design.md` as updated by Requirement 20.
 
 Out of scope: accounts, a server, sharing results with other people, real hardware, other languages, sound.
@@ -56,6 +57,30 @@ Out of scope: accounts, a server, sharing results with other people, real hardwa
 - **Engine**, **Worker**, **Point**, **Round**, **Tile**, **Competitor**, **Quantum_Share**, **Result_Label**, **Stats**, **Seed**, **Classical_Rules**, **Top_Group**: As defined in the engine, ui and tutor specs.
 - **Scoreboard**, **Plan_Selector**, **Tutor**, **Your_Map**, **Point_Limit**, **Results_Page**, **Results_File**, **Hero_Map**, **Place_Preset**, **Street_Fixture**: As defined in the ui and tutor specs.
 
+- **Look_Tokens**: The CSS custom properties in `web/src/style.css` for the Plate, the Surface, the Glass, the Grain, the Page_Ground and the buttons (Requirement 26). Every Scene uses them instead of one-off values.
+- **Plate**: The background behind every canvas that shows data: two soft colour glows, the 24 px grid and a dark vertical gradient, with a soft vignette at the edges.
+- **Surface**: The background of every card and panel: a dark vertical gradient, a thin light border and a 1 px light line inside its top edge.
+- **Glass**: A see-through dark layer, with a blur of what is behind it where the browser supports it, for text that sits on a Plate.
+- **Grain**: A faint noise texture over each Scene, drawn from an inline SVG. It makes no request.
+- **Page_Ground**: The 1 px rails left and right of the content column, the 1 px line and the two + ticks at the start of each section, and the faint hatch outside the rails, on the Choose_Scene and the Results_Page.
+- **Top_Bar**: The bar at the top of every Scene and the Results_Page (not the Lab or the Code_Area, which have their own bars): the Brand_Mark, the Wordmark, the Tag_Line (Choose_Scene and Results_Page only), the Scene_Steps (map Scenes only) and the Nav.
+- **Brand_Mark**: The logo: one atom's blockade, drawn as a dashed ring in accent purple around a lit teal atom, a dark outlined atom inside the ring and a second lit teal atom outside it. Also the site's `favicon.svg`.
+- **Wordmark**: "AtomMap" in Space Grotesk 500.
+- **Tag_Line**: "SIMULATED ATOMS · REAL MAPS" in the monospace font.
+- **Nav**: The links Maps, Lab, Code (only while CODE_AREA is on) and What we measured, in a Glass pill.
+- **Released_Map**: A map that the Choose_Scene lists. A US_Map is released only while its Map_Check passes (Requirement 13.5). Park trees and billboards are not released yet.
+- **Hero_Ring**: The six atoms on a Plate on the Choose_Scene that replay the Hero_Shots.
+- **Hero_Shots**: The committed file `web/public/hero-shots.json`: 100 shots of the Code_Area's "Six atoms in a ring" program, recorded natively from Braket's local AHS simulator with a fixed seed, with the program's numbers and the package versions.
+- **Follow_Atom**: The state of the Hero_Ring in which one atom is selected and the replay walks only through the recorded shots in which that atom lit up.
+- **Path_Strip**: The three "your path" cards under the hero, with counts of what the visitor did in this browser.
+- **Home_Store**: The localStorage entry `atommap.home.v1`: the Released_Maps with a finished run in this browser, the experiment cards done, the last map with a finished run, and the selected Map_Group.
+- **How_It_Works**: The Choose_Scene section with four steps as tabs and, for each step, a Plate with Kadıköy drawn from real data.
+- **How_File**: The committed file `web/public/how-it-works.json`: one group of the measured Kadıköy run with Run_Number 1 (its points and their real frequencies), the picks of the four plans, their totals and their Quantum_Shares, recorded in the built site.
+- **Map_Group**: One of the three tabs of the maps section: "Real places", "Rules from real life" and "Your own".
+- **Map_Tag**: The small label on a Map_Card: MEASURED, NEW, YOURS or DAILY. A Map_Tag is a label. A Card_Chip is a setting.
+- **Map_Switcher**: The menu behind the map's name in the Map_Scene and the Results_Scene, with the Released_Maps in their Map_Groups.
+- **Map_Opening**: The map drawing itself from its own data, from the centre outward, the first time a map opens in a visit.
+- **Map_Caption**: The Glass caption at the top left of the map box during the Map_Opening, with the map's name, its point count and its edge count.
 ## Requirements
 
 ### Requirement 1: Scenes and routes
@@ -387,3 +412,128 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 7. A press that moves less than 5 CSS px SHALL act as a click, on release: the Hand_Pick, "why this point", editing Your_Map and picking Points SHALL work as before, with a hit radius of 12 screen px at every zoom. A longer move SHALL pan and SHALL NOT pick or edit anything. A click on Your_Map in edit mode SHALL add the Point at the metres under the cursor in the zoomed view, inside the 90 x 60 m area as before.
 8. WHERE `prefers-reduced-motion: reduce` is set, THE buttons SHALL change the view at once, with no animated zoom.
 9. THE zoom SHALL NOT change the request, the run, the results, the exports, "Copy request" or the run log.
+### Requirement 26: One look in every Scene
+**User Story:** As a visitor, I want every screen to look finished, with depth behind the content instead of a flat colour, so that the app feels like one careful product.
+#### Acceptance Criteria
+1. `web/src/style.css` SHALL define the Look_Tokens once, and every Scene, the Lab, the Results_Page and the Code_Area SHALL use them instead of one-off backgrounds, borders and radii:
+   - Plate: `radial-gradient(120% 90% at 8% 0%, rgba(127,119,221,.24), transparent 55%)`, `radial-gradient(80% 70% at 100% 100%, rgba(93,202,165,.11), transparent 60%)`, the Lab's 24 px grid in both directions at about 7%, over `linear-gradient(180deg, #131737, #080a15)`; radius 14 px.
+   - Surface: `linear-gradient(180deg, #151935, #0f1229)`, a 1 px border `rgba(232,230,245,.09)` and a 1 px inset top highlight `rgba(255,255,255,.06)`; radius 12 px for cards.
+   - Glass: `rgba(8,10,21,.62)` with `backdrop-filter: blur(9px)` and a 1 px border `rgba(232,230,245,.11)`; radius 10 px.
+   - Grain: an inline SVG noise (feTurbulence, a tile of about 180 px) at about 5% opacity over each Scene.
+2. EVERY canvas that shows data SHALL sit on a Plate with a soft vignette at its edges, and the canvas itself SHALL be transparent: the map of the Map_Scene, the Run_Scene and the Results_Scene, the Lab's map, the Card_Previews, the Hero_Ring, the How_It_Works pictures and the Code_Area's Atom_Picture. The Container_Transform copy SHALL show the same Plate, so the card does not change colour while it grows.
+3. WHAT sits on a Plate SHALL be Glass: the Map_Caption, the Answer_Box where it overlaps the map, the Tutor strip, the hero caption, the How_It_Works captions and glass Scoreboard, the Code_Area's Output_Panel and its boot log.
+4. EVERY card and panel SHALL be a Surface: the Scoreboard cards and their inner panels, the Lab panels, the Code_Area's columns and its Item list, the Path_Strip cards and the Map_Cards.
+5. BUTTONS and the Nav SHALL use the monospace font of Requirement 36 in capitals, 12 px, letter spacing 0.08em. THE primary button SHALL have the dark label `#0b0d17` on `linear-gradient(180deg, #8c85ea, #7770dc)` (about 6.1:1 at the top and 4.7:1 at the bottom) with a 1 px inset highlight `rgba(255,255,255,.3)` and the glow `0 8px 22px -12px rgba(127,119,221,.85)`. A secondary button SHALL be a Surface. THE eyebrows (for example "• HOW IT WORKS") SHALL be the same monospace capitals in teal, with a small dot.
+6. THE colours of the steering SHALL stay. THE Lab and the Code_Area SHALL keep their darker ground. THERE SHALL be no heavy drop shadow. NOTHING SHALL glow teal as decoration: a glowing atom only ever shows real data.
+7. TEXT on Glass, on a Plate, on a Surface and on a button SHALL have a contrast of at least 4.5:1, and large text (24 px or more) at least 3:1, against the lightest (for light text) or darkest (for dark text) background pixel behind it. THE layout check SHALL measure this (Requirement 38.5).
+8. WHERE the browser has no `backdrop-filter`, or where the design drops the blur on phones, THE Glass SHALL be its colour only, and the contrast of 26.7 SHALL still hold.
+9. THE Grain and the Page_Ground SHALL be CSS and inline SVG only, make no request and take no pointer events. They SHALL not move.
+10. THE look SHALL NOT change any request, run, result, export, `results.json` or `map-checks.json`.
+### Requirement 27: The page ground
+**User Story:** As a visitor, I want the first page to have a quiet structure behind it, so that the long page reads as one designed sheet.
+#### Acceptance Criteria
+1. ON the Choose_Scene and the Results_Page, THE content SHALL sit in a column with 1 px rails left and right in `rgba(143,140,184,.13)`.
+2. EACH section of those pages SHALL start with a 1 px line across the column, with a small + tick (9 px) where it meets each rail.
+3. OUTSIDE the rails THE page SHALL show a faint hatch at -45° (1 px lines every 9 px, at about 3% opacity).
+4. AT 60 rem wide or narrower, THE rails, the ticks and the hatch SHALL not be shown.
+### Requirement 28: Top bar, brand and navigation
+**User Story:** As a visitor, I want a clear name, a mark and a way to every part of the app from the top, so that I always know where I am and can move around.
+#### Acceptance Criteria
+1. THE Top_Bar SHALL show the Brand_Mark, the Wordmark (Space Grotesk 500, about 21 px) and, on the Choose_Scene and the Results_Page, the Tag_Line "SIMULATED ATOMS · REAL MAPS". THE Brand_Mark SHALL also be the site's `favicon.svg`.
+2. THE Nav SHALL be a Glass pill with "Maps" (the Choose_Scene, scrolled to the maps section), "Lab", "Code" (only while CODE_AREA is on, Requirement 1.5 of the code spec) and "What we measured" (`#/results`). THE current part SHALL have `aria-current="page"`.
+3. "Lab" (in the Nav and in the hero) SHALL open `#/map/<map>/lab`, where `<map>` is the last map with a finished run in this browser (Home_Store) if it is still a Released_Map, and the wifi hall otherwise.
+4. WHEN the Lab opens without a run in this visit, IT SHALL open as its route does now (Requirement 15.1): no run shown, the readouts empty, the history saying "Each lab run adds a row here.", and the run button reading "Run" until the first Lab_Run. Nothing SHALL suggest that a run took place.
+5. ON the Map_Scene, the Run_Scene and the Results_Scene, THE Top_Bar SHALL keep the Scene_Steps, and those Scenes SHALL still fit 1366 x 768 (Requirement 21.1). THE Lab and the Code_Area SHALL keep their own bars.
+6. AT 375 px THE Nav SHALL be one row under the Wordmark. IF it does not fit, IT SHALL scroll sideways inside its pill, and the page SHALL not scroll sideways.
+### Requirement 29: The hero
+**User Story:** As a first-time visitor, I want to understand in a few seconds what this is and see the atoms do their part with real data, so that I want to try a map.
+#### Acceptance Criteria
+1. THE Choose_Scene SHALL start with the hero: two columns at 1366 px, one column at 60 rem or narrower.
+2. THE left column SHALL show the eyebrow "• AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER", the title "Pick as many points as you can on a real map." in Space Grotesk 400 (about 32 to 56 px, letter spacing -0.035em, line height 1.04), then in teal "Watch simulated atoms help with the hard part.", then in muted text "Two close atoms can't both light up. Two close places can't both be picked. AtomMap uses the first rule to help with the second, on Wi-Fi halls, cafés, bus stops and your own maps." Once park trees is a Released_Map, the list SHALL read "on Wi-Fi halls, cafés, bus stops, park trees and your own maps."
+3. UNDER it SHALL be the buttons "Start with a map" (primary), "Open the lab" (secondary, the target of 28.3) and "Write your own code" (secondary, `#/code`, only while CODE_AREA is on), and in small text "A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere."
+4. "Start with a map" SHALL scroll to the maps section and move the focus to its selected Map_Group tab. WHERE `prefers-reduced-motion: reduce` is set, THE scroll SHALL be instant.
+5. THE right column SHALL be the Hero_Ring on a Plate: six atoms at the program's positions, numbered 1 to 6, a thin line between every two atoms closer than the program's cut, no halo circles, and bars "how often each atom lit up". THE Plate SHALL carry the label "SIMULATION" (honesty rule 2).
+6. THE Hero_Ring SHALL replay the 100 Hero_Shots at 2.5 shots a second, in the replay order stored in the file. IN each shot exactly the atoms lit in that shot SHALL brighten, and each atom's glow and bar SHALL build up to how often it really lit up. AFTER the last shot the glow and the bars SHALL equal the frequencies of the file.
+7. A Glass caption SHALL count the replay, with every number from the Hero_Shots: "Six atoms, 100 real shots recorded from Braket's local simulator. Shot 37 of 100. Neighbours lit up together in 0 shots: the blockade. Point at an atom to follow it." "Neighbours lit up together" SHALL count the shots so far in which two neighbouring atoms were both lit. WHEN that count is not 0, THE sentence SHALL be "Neighbours lit up together in N shots so far." without "the blockade". ON a touch screen the last sentence SHALL be "Tap an atom to follow it."
+8. THE replay SHALL start the first time the Plate is in view, play once and hold the last frame. A button on the Plate SHALL pause and play it ("Pause the replay", "Play the replay"; WCAG 2.2.2), and after the end it SHALL read "Replay". THE replay SHALL pause while the page is hidden.
+9. WHERE `prefers-reduced-motion: reduce` is set, THE Hero_Ring SHALL show the last frame at once, with no brightening, and the caption SHALL say "All 100 shots." instead of "Shot N of 100."
+10. THE Hero_Shots SHALL be made by `scripts/record_hero_shots.py`, which runs the Code_Area's `engine/src/atommap/code/items/ring.py` natively through `atommap.code.run_user_code`, with `numpy.random.seed(1)` set right before. Seed 1 is fixed before the first recording, and the file SHALL be kept whatever it shows (honesty rule 8). THE file SHALL hold the 100 shots in Braket's own order, the replay order (a fixed shuffle with seed 1, with a sentence in the file saying that Braket groups the shots by outcome and that their order carries no meaning), the frequencies, the atom positions, the program's numbers (atoms, distance, laser strength, pulse length, steps, shots, C6, the cut) and the versions of the Braket SDK, the local simulator and numpy.
+11. AT 1366 x 768 THE first screen SHALL show the Top_Bar, the hero and the top of the Path_Strip, and the Choose_Scene SHALL scroll. THIS replaces Requirement 21.1 for the Choose_Scene only. AT 375 px it SHALL not scroll sideways.
+### Requirement 30: Following an atom
+**User Story:** As a curious visitor, I want to follow one atom and see what its neighbours did, so that I can see the blockade for myself in the real shots.
+#### Acceptance Criteria
+1. THE visitor SHALL select an atom of the Hero_Ring by pointing at it (mouse), by tapping it (touch; a second tap on it stops following) or with the arrow keys (the canvas is focusable; Left and Up go to the previous atom, Right and Down to the next one, around the ring; the first arrow selects atom 1). Escape, leaving the canvas with the mouse and moving the focus away SHALL stop following.
+2. WHILE an atom is followed, THE replay SHALL walk only through the recorded shots in which that atom lit up, in the replay order, so it lights up in every shot shown. ITS two neighbours SHALL get a dashed ring, the followed atom a white ring, and its two lines SHALL turn accent purple.
+3. THE bars SHALL switch to "when atom 3 lit up": for each atom, how often it lit up in those shots (so the followed atom's bar is full, and its neighbours' bars show what they really did).
+4. THE caption SHALL say "Atom 3 lit up in 57 of the 100 recorded shots. Replaying those: 7 of 57. Its neighbours 2 and 4 lit up with it in 0: the blockade." Every number SHALL come from the Hero_Shots. "Lit up with it" SHALL count the shots in which the followed atom and at least one of its two neighbours were both lit. WHEN that count is not 0, THE sentence SHALL end "lit up with it in N." without "the blockade". AN atom that lit up in no shot SHALL get "Atom 3 lit up in 0 of the 100 recorded shots, so there is nothing to replay."
+5. NOTHING SHALL light up in a shot in which it did not light up.
+6. A polite live region SHALL say once per selection "Following atom 3: it lit up in 57 of 100 shots, and its neighbours 2 and 4 lit up with it in 0." and SHALL NOT read every shot.
+7. WHERE `prefers-reduced-motion: reduce` is set, following SHALL show the last frame of that atom's shots at once, and the caption SHALL leave out "Replaying those: N of M."
+8. THE pause button of 29.8 SHALL also pause and play the followed replay.
+### Requirement 31: Your path
+**User Story:** As a returning visitor, I want to see what I have already done and what to try next, so that I come back to the next step without a list of rules.
+#### Acceptance Criteria
+1. UNDER the hero, THE Path_Strip SHALL show three Surface cards: "STEP 1" "Explore the maps" with "N of M maps run", "STEP 2" "Experiment in the lab" with "N of 5 experiments", and "STEP 3" "Write your own code" with "N of 3 challenges solved". THE third card SHALL not be shown while CODE_AREA is off.
+2. M SHALL be the number of Released_Maps. N SHALL be the Released_Maps with at least one finished run (a normal run or a Lab_Run) in this browser.
+3. AN experiment SHALL count as done when a Lab_Run finishes with the values its card's "Set it up" filled in, unchanged. THE challenges SHALL be counted from the Code_Area's own store (its `solved` list), read only.
+4. THE first card that is not complete SHALL have a quiet "continue" link: step 1 to the maps section, step 2 to the Lab (28.3), step 3 to `#/code`. WHEN every card is complete, NO link and nothing else SHALL be added.
+5. THE counts SHALL be kept only in this browser, in the Home_Store, next to Local_Progress: every access in a try/catch with a shape check; without storage, or with storage that throws or holds wrong data, the strip SHALL show zeros and the app SHALL work.
+6. THERE SHALL be no streaks, badges, points or winner words on the Path_Strip.
+### Requirement 32: How it works
+**User Story:** As a visitor without a physics background, I want four short steps, each shown on a real map, so that I know what the app does before I open a map.
+#### Acceptance Criteria
+1. THE Choose_Scene SHALL have the section "How it works" (eyebrow "• HOW IT WORKS"), two columns at 1366 px and one column at 60 rem or narrower: on the left four steps as tabs, "01 Read the map", "02 Run the atoms", "03 Compare four plans", "04 Experiment in the lab"; on the right a Plate with Kadıköy drawn for the selected step.
+2. THE steps SHALL be real tabs (`role="tablist"`, the arrow keys, Home and End). THE selected step SHALL be bright, with its one-line description under it. THE titles of the other steps SHALL be dimmer, in `#66629e` (about 3.5:1), at 24 px or more on every screen size, so they count as large text (3:1, Requirement 26.7). THE small parts (the step numbers "01" to "04" and the descriptions) SHALL stay in muted `#8f8cb8` (about 6.1:1). THERE SHALL be no auto-advance.
+3. THE pictures SHALL come only from real data: step 01 the 323 cafés and their walking lines from the fixture; step 02 one real group of the measured run with Run_Number 1, drawn as atoms with the glow of their real frequencies; step 03 that run's picks of atoms + rules on the map, with a Glass Scoreboard listing the four plans in the Scoreboard's order and style with their totals; step 04 the same in the Lab look, with the four Quantum_Shares, also when they are 0% (honesty rule 4).
+4. THE run SHALL be the measured Kadıköy run with seed 1 from `results.json` (fixed in advance, honesty rule 8), and THE Plate SHALL say "A REAL RUN · #1" on Glass. ITS totals and shares SHALL equal that row of `results.json`.
+5. EACH step SHALL have a Glass caption with numbers from the fixture, the How_File and `results.json` only.
+6. THE How_File SHALL be made by `web/scripts/record-how-it-works.mjs`, which runs that run in the built site as `record-results` does (the app's own `buildRequest`, Measured_Defaults, the four plans, with progress events). IT SHALL write the file only when the run's totals and shares equal the `results.json` row, and SHALL NOT write `results.json`. THE group SHALL be the first group the atoms + rules plan simulated (fixed in advance).
+### Requirement 33: Map groups and map cards
+**User Story:** As a visitor, I want the maps sorted into a few kinds, so that I can find the real places, the rule-based maps and my own.
+#### Acceptance Criteria
+1. THE maps section SHALL have the eyebrow "• MAPS", the heading "Choose a map" with the question line of Requirement 2.1, and a tab bar in a Glass pill with three Map_Groups: "Real places" (Kadıköy cafés, San Francisco bus stops, New York bike-share stations), "Rules from real life" (the wifi hall, and park trees and billboards once they are Released_Maps) and "Your own" (Your map, Today's map). THE labels SHALL be shown in capitals.
+2. THE Map_Groups SHALL be real tabs (`role="tablist"`, the arrow keys). THE selected Map_Group SHALL be kept in the Home_Store. A Map_Group with no Released_Map SHALL not be shown.
+3. EACH Map_Card SHALL be a Surface with its Card_Preview on a Plate, its title in Space Grotesk 500, its Map_Tags and its one line. THE Map_Tags SHALL be MEASURED (teal) on the maps of the Results_Page (the wifi hall and Kadıköy), NEW (amber) on a map marked new in `scenes/maps.ts`, YOURS on Your map and DAILY on Today's map.
+4. THE Card_Chips, the notes of the US_Maps and the rest of Requirement 2 SHALL stay. Requirement 2.2 SHALL hold over all Map_Groups together.
+### Requirement 34: The map switcher
+**User Story:** As a visitor on a map, I want to change to another map without going back to the first page, so that comparing maps is quick.
+#### Acceptance Criteria
+1. ON the Map_Scene and the Results_Scene, THE map's name in the side panel heading SHALL be a button that opens the Map_Switcher: the Released_Maps in their three Map_Groups, the current map marked.
+2. CHOOSING a map SHALL open its Map_Scene with its Card_Chips as last set in this visit. Escape or a click outside SHALL close the menu and give the focus back to the button.
+3. ON the Run_Scene and in the Lab, THE map's name SHALL be plain text with no menu.
+4. THE Map_Switcher SHALL be operable by keyboard and SHALL say what it is ("Change the map").
+### Requirement 35: The map opening
+**User Story:** As a visitor opening a map, I want to see it build itself from its own data, so that I know what I am looking at before I start.
+#### Acceptance Criteria
+1. AFTER the Container_Transform, or after a map is chosen in the Map_Switcher, THE map SHALL draw itself from its own data, from the centre outward: the background layer first (the streets, or the hall's walls) in about 0.7 s; then from 0.6 s the Points, each fading in with a small teal ring that grows and fades in about 0.6 s; then the edges, fading in from 1.25 s in about 0.4 s. THE whole Map_Opening SHALL take about 1.7 s.
+2. WHILE it draws, THE Map_Caption SHALL show on Glass at the top left, made from the map data shown, never typed in, for example "Kadıköy · 323 cafés · 2,096 pairs within a 150 m walk". ITS point and pair counts SHALL equal the Points and edges drawn.
+3. A map without streets or walls SHALL skip that layer.
+4. THE Map_Opening SHALL play the first time each map opens in a visit and SHALL NOT play later in the visit, on the Run_Scene, the Results_Scene or in the Lab, or when the map opens straight from an address (a link, a reload, back or forward).
+5. A click, a tap or a key (other than Tab and Shift) SHALL skip to the end at once. THAT click or tap SHALL NOT pick a Point, and that key SHALL do nothing else.
+6. THE end of the Map_Opening SHALL look exactly like the map without it.
+7. THE Map_Opening SHALL draw incrementally (no redraw of all 2,096 Kadıköy edges every frame) and SHALL be smooth on Kadıköy (Requirement 38.4). THE zoom SHALL stay at the fit view during it.
+8. WHERE `prefers-reduced-motion: reduce` is set, THERE SHALL be no Map_Opening.
+### Requirement 36: Two self-hosted fonts
+**User Story:** As a visitor, I want a distinct name and clear headings and readouts, so that the app has its own voice, without any request to another site.
+#### Acceptance Criteria
+1. THE app SHALL use Space Grotesk 400 and 500 for the Wordmark and the headings, and JetBrains Mono 400 and 500 for the Lab, the Code_Area, buttons, the Nav, eyebrows, Map_Tags, the Tag_Line and readouts. BODY text SHALL stay in the system ui stack.
+2. THE fonts SHALL be woff2 files served from the site itself, in the latin and latin-ext subsets (Kadıköy, ş, ğ, ı, İ), with `font-display: swap`, the system ui stack behind Space Grotesk and the system monospace stack behind JetBrains Mono.
+3. THEIR OFL licences SHALL be in the repository next to the files, with the source, the version and a hash of every file.
+4. THE app SHALL make no request to another host for fonts or anything else; the smoke test's "0 requests to another origin" SHALL still pass.
+5. THE two-weights rule SHALL stay: only 400 and 500.
+6. TEXT drawn on a canvas in one of these fonts SHALL be drawn again when the fonts have loaded.
+### Requirement 37: Steering update for the look
+**User Story:** As the project owner, I want the new look written into the steering, so that later work keeps to it.
+#### Acceptance Criteria
+1. ON the build day, `.kiro/steering/design.md` SHALL get the text of the design's "Steering text" word for word: Type and shape (the two fonts, where each goes, self-hosted, the fallbacks, monospace capitals for buttons and the Nav), Colours and surfaces (Plates, Surfaces, Glass, Grain and the Page_Ground allowed; still no heavy drop shadows; a glowing atom only ever shows real data), Motion (the Map_Opening, the hero replay and following an atom) and Brand (the Brand_Mark, the Wordmark and the Tag_Line).
+2. ON the same day THE places of the code spec that say "no web font" SHALL change as listed in the design.
+3. NEITHER SHALL be changed before the build day.
+### Requirement 38: Tests of the look
+**User Story:** As the owner, I want the new parts tested, so that the numbers on the first page are true and the look does not break a Scene.
+#### Acceptance Criteria
+1. vitest SHALL test: the Path_Strip counts from the Home_Store (missing, throwing, wrong shape); the Nav and the hero buttons without the code links while CODE_AREA is off; the Map_Caption numbers equal the map data for every Released_Map; the shape of the Hero_Shots; following an atom (the shots replayed are exactly the shots in which it lit up, the neighbour count equals a direct count); the How_It_Works numbers equal the How_File, the fixture and `results.json`.
+2. pytest SHALL test that the Hero_Shots equal a fresh run of the same program with the same seed.
+3. THE smoke test SHALL check on the Choose_Scene: the Wordmark, the hero caption counting, following an atom by keyboard changes the caption, the fonts load from the same origin, 0 requests to another origin, no page error; and that opening Kadıköy plays the Map_Opening and that a click skips it without picking a Point.
+4. THE layout check SHALL cover the Choose_Scene at 1366 x 768 and 375 px, with and without the code links; How_It_Works on each step; a map in the middle of its Map_Opening; one state of each Scene, the Lab, the Results_Page and the Code_Area with the new Surfaces; and SHALL record the frame times of the Kadıköy Map_Opening and of the hero replay.
+5. THE layout check SHALL measure the contrast of 26.7 on at least: the hero caption, the Map_Caption, a How_It_Works caption, a dim How_It_Works tab, a muted line on a Surface and the primary button.
+6. THE word tests SHALL cover every new text: the hero, the captions, the Path_Strip, How_It_Works, the Map_Groups, the Map_Tags, the Map_Switcher and the Nav.
