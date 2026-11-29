@@ -1,6 +1,7 @@
 // The Items of the code area (code spec, Requirement 8). The starting code of each Item is a plain
 // .py file of the engine package (engine/src/atommap/code/items/), shipped with the engine bundle;
-// the page reads it from the same origin. The Challenges come in part 2.
+// the page reads it from the same origin. A Challenge's card (goal, what counts as solved, hints)
+// is in challenge-card.ts, from the same challenges.json that pytest checks.
 
 export type ItemKind = "example" | "challenge";
 
@@ -18,6 +19,9 @@ export const ITEMS: readonly Item[] = [
   { id: "ring", kind: "example", title: "Six atoms in a ring", blurb: "Your first simulation: the blockade on a ring.", file: "ring.py" },
   { id: "two-atoms", kind: "example", title: "Move two atoms apart", blurb: "Where does the blockade stop?", file: "two_atoms.py" },
   { id: "your-graph", kind: "example", title: "Your own graph", blurb: "The AtomMap engine on points you choose.", file: "your_graph.py" },
+  { id: "ring-of-seven", kind: "challenge", title: "Ring of seven", blurb: "Pick 7 atoms in a ring, no two neighbours.", file: "ring_of_seven.py" },
+  { id: "tangled-eight", kind: "challenge", title: "The tangled eight", blurb: "Eight points with lines between some.", file: "tangled_eight.py" },
+  { id: "no-safe-first-pick", kind: "challenge", title: "No safe first pick", blurb: "Ten points where the safe rule can't start.", file: "no_safe_first_pick.py" },
 ];
 
 export const FIRST_ITEM = "ring";

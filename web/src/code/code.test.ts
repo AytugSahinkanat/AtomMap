@@ -5,7 +5,8 @@ import fc from "fast-check";
 import claimsJson from "../../../engine/src/atommap/code/claims.json";
 import { bootLines, BOOT_ORDER, type BootStage, type StageMessage } from "./boot-lines";
 import { indent, outdent, INDENT } from "./editor";
-import { CLAIMS, GUIDES, resolveAnchors } from "./guides";
+import { CLAIMS, GUIDES, resolveAnchors, ZERO_SENTENCE } from "./guides";
+import { CARDS, cardById, hintButtonText } from "./challenge-card";
 import { ITEMS } from "./items";
 import * as MSG from "./messages";
 import { CODE_STORE_KEY, emptyStore, loadStore, saveStore, type StoreLike } from "./store";
@@ -58,6 +59,70 @@ describe("the Guides point at real lines (Property 5)", () => {
     const last = GUIDES["two-atoms"][GUIDES["two-atoms"].length - 1];
     expect(last.text).toContain("end = 2 * omega");
     expect(last.text).toContain("7.5 µm");
+  });
+});
+
+describe("the Challenge Guides and cards", () => {
+  const challenges = ITEMS.filter((i) => i.kind === "challenge");
+  it("there are three Challenges, each with a card and a Guide of 3 to 8 steps", () => {
+    expect(challenges.map((c) => c.id)).toEqual(["ring-of-seven", "tangled-eight", "no-safe-first-pick"]);
+    for (const c of challenges) {
+      const card = cardById(c.id)!;
+      expect(card.title, c.id).toBe(c.title);
+      expect(GUIDES[c.id].length, c.id).toBeGreaterThanOrEqual(3);
+      expect(GUIDES[c.id].length, c.id).toBeLessThanOrEqual(8);
+    }
+  });
+  it("each card has a goal, what counts as solved and two different hints", () => {
+    expect(CARDS).toHaveLength(3);
+    for (const c of CARDS) {
+      expect(c.goal.length, c.id).toBeGreaterThan(10);
+      expect(c.solved_when, c.id).toContain("simulation ran");
+      expect(c.hints).toHaveLength(2);
+      expect(c.hints[0]).not.toBe(c.hints[1]);
+    }
+  });
+  it("the hints open one at a time", () => {
+    expect(hintButtonText(0)).toBe("Show hint 1");
+    expect(hintButtonText(1)).toBe("Show hint 2");
+    expect(hintButtonText(2)).toBeNull();
+  });
+  it("the first step that shows atom numbers says that Python counts from 0, and no other step does", () => {
+    for (const c of challenges) {
+      const steps = GUIDES[c.id];
+      const first = steps.findIndex((s) => s.showsNumbers);
+      expect(first, c.id).toBeGreaterThan(-1);
+      expect(steps[first].text, c.id).toContain(ZERO_SENTENCE);
+      steps.forEach((s, i) => {
+        if (i !== first) expect(s.text, `${c.id} step ${i + 1}`).not.toContain("counts from 0");
+      });
+      // No step before the first one shows an atom number (a digit after "atom" or "point").
+      for (const s of steps.slice(0, first)) expect(s.text, c.id).not.toMatch(/\b(atom|point) \d/i);
+    }
+  });
+  it("every Guide with atom numbers says that Python counts from 0 in its first such step only; two-atoms shows none", () => {
+    for (const [id, steps] of Object.entries(GUIDES)) {
+      const first = steps.findIndex((s) => s.showsNumbers);
+      if (id === "two-atoms") {
+        expect(first, id).toBe(-1);
+        steps.forEach((s) => expect(s.text, id).not.toContain(ZERO_SENTENCE));
+        continue;
+      }
+      expect(first, id).toBeGreaterThan(-1);
+      steps.forEach((s, i) => {
+        if (i === first) expect(s.text, id).toContain(ZERO_SENTENCE);
+        else expect(s.text, `${id} step ${i + 1}`).not.toContain("counts from 0");
+      });
+    }
+  });
+  it("every Challenge Guide ends with the step about picks and submit, after the step that asks to run", () => {
+    for (const c of challenges) {
+      const steps = GUIDES[c.id];
+      const run = steps.findIndex((s) => /Press Run\./.test(s.text));
+      expect(run, c.id).toBeGreaterThan(-1);
+      expect(steps[run + 1].claim, c.id).toBe(c.id);
+      expect(steps[steps.length - 1].lines).toContain("submit(picks)");
+    }
   });
 });
 
@@ -197,7 +262,7 @@ describe("the messages", () => {
   });
   it("show the real elapsed time, no percent", () => {
     expect(MSG.runningText(9)).toBe("Running, 9 s.");
-    expect(MSG.startingText(3)).toBe("Python is starting, 3 s (usually 8 to 16 s on our test laptop).");
+    expect(MSG.startingText(3)).toBe("Python is starting, 3 s (about 10 to 20 s on our test laptop).");
     expect(MSG.atomsText([[0, 0], [6, 0]], [0.5, 0.5], 6.398)).toBe("show_atoms: 2 atoms; how often each lit up: 0.50, 0.50; lines: closer than 6.4 µm.");
   });
 });
@@ -218,6 +283,7 @@ describe("every text of the code area follows the word rules", () => {
       ...Object.values(GUIDES).flatMap((steps) => steps.map((s) => s.text)),
       ...WORDS.flatMap((w) => [w.term, w.text]),
       ...ITEMS.flatMap((i) => [i.title, i.blurb]),
+      ...CARDS.flatMap((c) => [c.title, c.goal, c.solved_when, ...c.hints]),
       ...Object.values(MSG.POWER),
       MSG.TERMINAL_HEADER, MSG.TERMINAL_AMBER, MSG.SKIP_HINT, MSG.WAITING, MSG.READY, MSG.STOPPED, MSG.EMPTY_RUN,
       MSG.RESET_CONFIRM, MSG.EDITOR_HELP, MSG.BOOT_FAILED, MSG.TRY_AGAIN,

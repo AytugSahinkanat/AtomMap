@@ -79,4 +79,6 @@ def _sentence(exc: BaseException, n: Optional[int]) -> str:
 def explain(exc: BaseException, code: str = "") -> dict[str, Any]:
     """``{sentence, line, original}`` for the Output_Panel."""
     n = user_line(exc)
-    return {"sentence": _sentence(exc, n), "line": n, "original": original_line(exc)}
+    # A LimitError's sentence already says everything: no original line under it (Requirement 9.3).
+    original = "" if isinstance(exc, LimitError) else original_line(exc)
+    return {"sentence": _sentence(exc, n), "line": n, "original": original}

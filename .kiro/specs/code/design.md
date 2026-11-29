@@ -158,7 +158,7 @@ A `<textarea>` with `spellcheck=false`, `autocapitalize=off`, `wrap=off`, the mo
 
 `guides.ts` holds, per Item, a list of steps `{text, lines: string[], claim?}`. `lines` are short anchors (a unique piece of a code line, like `"n, side = 6, 6e-6"`) resolved to line numbers in the Item's starting code. A vitest test checks that every anchor matches exactly one line of the Item's `.py` file. When the visitor has changed the code and an anchor matches nothing, the step shows without a highlight. The strip has Back, Next and "step N of M", like the Tutor strip, and its own polite live region.
 
-Each Example's Guide has: what this is, the code parts with their words, Run, **what the output means** (the Guide_Claims), and **Try this**. The Guide_Claims are mirrored in `engine/tests/test_code_examples.py`, which runs each Example natively and checks them: "Six atoms in a ring": every frequency between 0.3 and 0.7, and 0 shots with two neighbours both lit; "Move two atoms apart": both lit in under 5 % of the shots at 6 µm and over 95 % at 7 µm; "Your own graph": every plan picks 3 points (the largest set of the 6-point ring). A test also checks that each Claim's numbers in `guides.ts` match the ones in the pytest file.
+Each Example's Guide has: what this is, the code parts with their words, Run, **what the output means** (the Guide_Claims), and **Try this**. The Guide_Claims are mirrored in `engine/tests/test_code_examples.py`, which runs each Example natively and checks them: "Six atoms in a ring": every frequency between 0.3 and 0.7, and 0 shots with two neighbours both lit (the step adds "in our test of 20,000 shots it never happened"; the claim test stays at 0); "Move two atoms apart": both lit in under 5 % of the shots at 6 µm and over 95 % at 7 µm; "Your own graph": every plan picks 3 points (the largest set of the 6-point ring). Atom numbers stay 0-based everywhere in the Code_Area; the first step of an Example's Guide that shows atom numbers says once: "Python counts from 0, so the first atom is atom 0." A test checks that this sentence is in the first such step of each Example and nowhere else. Atom numbers stay 0-based everywhere in the Code_Area; the first step of an Example's Guide that shows atom numbers says once: "Python counts from 0, so the first atom is atom 0." A test checks that this sentence is in the first such step of each Example and nowhere else. A test also checks that each Claim's numbers in `guides.ts` match the ones in the pytest file.
 
 `words.ts` holds the Words_List: atom, lighting up (the Rydberg state), the blockade (both numbers, Requirement 6.5), a shot, the laser strength (Rabi frequency), the detuning, the pulse, the AHS program, and "Python stays on" (modules stay between Runs; Stop or the pill starts Python fresh). A Guide step that uses a word for the first time in the visit shows its definition inline; "Words" opens the list as a `<details>` panel.
 
@@ -166,7 +166,7 @@ The first visit opens "Six atoms in a ring" at step 1: "This is the code area. H
 
 ### Errors
 
-`errors.explain(exc, code)` turns an exception into `{sentence, line, original}`: the line is the last traceback frame in `<your code>` (or the SyntaxError's line), the original is the traceback's last line. Sentences, for example: NameError "Python doesn't know the name `atom`. Check the spelling on line 12."; SyntaxError "Python can't read line 7. Look for a missing bracket, comma or colon."; IndentationError "The spaces at the start of line 9 don't match the lines around it."; TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError and ImportError each have one; any other error "Something went wrong on line N." A LimitError keeps its own sentence. An empty Run gets "Your code ran but printed nothing. Add print(...) to see values."
+`errors.explain(exc, code)` turns an exception into `{sentence, line, original}`: the line is the last traceback frame in `<your code>` (or the SyntaxError's line), the original is the traceback's last line. Sentences, for example: NameError "Python doesn't know the name `atom`. Check the spelling on line 12."; SyntaxError "Python can't read line 7. Look for a missing bracket, comma or colon."; IndentationError "The spaces at the start of line 9 don't match the lines around it."; TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError and ImportError each have one; any other error "Something went wrong on line N." A LimitError keeps its own sentence and shows no original line (it would repeat the sentence): the Output_Panel shows the sentence and the line only. An empty Run gets "Your code ran but printed nothing. Add print(...) to see values."
 
 ### The power screen and the boot terminal
 
@@ -191,7 +191,9 @@ The top bar's pill "PYTHON · ON" (named "Turn Python off") terminates the Code_
 
 ### While it runs
 
-The Run button becomes "Stop" and the status reads "Running, 9 s." with the real elapsed time (a 1 s timer from the moment the run message was sent). While Python starts: "Python is starting (usually 8 to 16 s on our test laptop)." No progress bar, no percent.
+The Run button becomes "Stop" and the status reads "Running, 9 s." with the real elapsed time (a 1 s timer from the moment the run message was sent). While Python starts: "Python is starting (about 10 to 20 s on our test laptop)." No progress bar, no percent.
+
+While Python restarts after Stop, Run stays enabled. A Run pressed before `ready` is kept with the code as it was at that moment, the status says "Python is still starting. Your run starts by itself when it is ready.", and the page sends it on `ready`. Stop cancels a waiting Run. A vitest test covers: press during start, it starts once on ready; Stop cancels it.
 
 ### The Code_Store
 
@@ -228,7 +230,7 @@ For any sequence of Boot_Stage messages, `bootLines` shows a line only for a sta
 
 | Case | Behaviour |
 |---|---|
-| A Python error in the code | The plain sentence with its line, the original under it (9.1) |
+| A Python error in the code | The plain sentence with its line, the original under it (9.1); for a LimitError the sentence and the line only (9.3) |
 | A program over a Limit, or `run_batch` | Refused before it runs, with what to change (3.2, 3.3) |
 | More than 2,000 printed lines | The first 2,000 and "Output cut after 2,000 lines." (3.4) |
 | A Run that takes long | The real elapsed time; Stop terminates the worker and starts a new one (2.5, 2.8) |

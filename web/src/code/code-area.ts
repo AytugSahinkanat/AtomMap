@@ -9,7 +9,11 @@
 import { prefersReducedMotion } from "../scenes/transitions";
 import { seconds, type StageMessage } from "./boot-lines";
 import { createCodeClient, type CodeClient, type CodeLimits, type FromCodeWorker } from "./client";
+import { createAtomPicture } from "./atom-picture";
+import { createChallengeCard } from "./challenge-card";
 import { createEditor } from "./editor";
+import { errorView } from "./error-view";
+import { createRunGate } from "./run-gate";
 import { createGuide } from "./guide";
 import { resolveAnchors } from "./guides";
 import { FIRST_ITEM, ITEMS, itemById, loadItemCode, type Item } from "./items";
@@ -32,8 +36,9 @@ import {
   TRY_AGAIN,
   WAITING,
 } from "./messages";
+import { clearMonitor, clearTv, monitorOn, tvOff } from "./monitor";
 import { createBootTerminal, createPowerScreen, sleep } from "./power";
-import { browserStore, loadStore, saveStore, type CodeStore } from "./store";
+import { browserStore, loadStore, markSolved, saveStore, type CodeStore } from "./store";
 import { WORDS } from "./words";
 
 /** After ready, the terminal stays this long, then fades (Requirement 10.6). */
@@ -95,20 +100,22 @@ export function createCodeArea(): CodeArea {
   // left: the Items, the words, the limits
   const left = make("div", "code-col code-left");
   const itemsPanel = make("nav", "code-panel code-items");
-  itemsPanel.setAttribute("aria-label", "Examples");
-  itemsPanel.append(make("h2", "code-panel-title", "Examples"));
-  const itemList = make("ul", "code-item-list");
+  itemsPanel.setAttribute("aria-label", "Examples and challenges");
   const itemLinks = new Map<string, HTMLAnchorElement>();
-  for (const it of ITEMS) {
-    const li = make("li");
-    const a = make("a", "code-item");
-    a.href = `#/code/${it.id}`;
-    a.append(make("span", "code-item-title", it.title), make("span", "code-item-blurb", it.blurb));
-    itemLinks.set(it.id, a);
-    li.append(a);
-    itemList.append(li);
+  for (const [kind, heading] of [["example", "Examples"], ["challenge", "Challenges"]] as const) {
+    itemsPanel.append(make("h2", "code-panel-title", heading));
+    const itemList = make("ul", "code-item-list");
+    for (const it of ITEMS.filter((i) => i.kind === kind)) {
+      const li = make("li");
+      const a = make("a", "code-item");
+      a.href = `#/code/${it.id}`;
+      a.append(make("span", "code-item-title", it.title), make("span", "code-item-blurb", it.blurb));
+      itemLinks.set(it.id, a);
+      li.append(a);
+      itemList.append(li);
+    }
+    itemsPanel.append(itemList);
   }
-  itemsPanel.append(itemList);
   const words = make("details", "code-panel code-words");
   const wordsSummary = make("summary", undefined, "Words");
   const wordsList = make("dl");
@@ -136,13 +143,14 @@ export function createCodeArea(): CodeArea {
       editor.setHighlight(resolveAnchors(editor.value, guideAnchors));
     },
   });
+  const card = createChallengeCard();
   const editor = createEditor({ onRun: () => runOrStop(), onChange: () => edited() });
   const tools = make("div", "code-tools");
   const runBtn = make("button", "code-btn code-run", "Run");
   runBtn.type = "button";
   const status = make("p", "code-status");
   tools.append(runBtn, status);
-  mid.append(editorHead, guide.el, editor.el, tools);
+  mid.append(editorHead, card.el, guide.el, editor.el, tools);
 
   // right: the Output_Panel
   const right = make("div", "code-col code-right");
@@ -182,7 +190,7 @@ export function createCodeArea(): CodeArea {
   let fresh = false;
   let limits: CodeLimits | null = null;
   let running: { t0: number } | null = null;
-  let waitNote = false;
+  const gate = createRunGate();
   let statusNote = "";
   let ticker: ReturnType<typeof setInterval> | null = null;
   let current: Item = itemToOpen(null, store);
@@ -190,9 +198,16 @@ export function createCodeArea(): CodeArea {
   let loadToken = 0;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let session = 0; // bumps on every Python off, so late timers of an old start do nothing
+  /** The line-on animation of the current start (resolved at once with reduced motion). */
+  let opening: Promise<boolean> = Promise.resolve(true);
+  /** The TV-off squeeze is running; a second press of the pill does nothing. */
+  let closing = false;
   /** What the current Run showed: nothing at all gets the empty-run message. */
   let shownSomething = false;
+  /** The "checks that a simulation ran" sentence shows with the first Check_Line of the visit. */
+  let checkNoteShown = false;
   let lastChunk: HTMLPreElement | null = null;
+  let atomBox: HTMLElement | null = null;
 
   function setView(v: View): void {
     view = v;
@@ -223,12 +238,13 @@ export function createCodeArea(): CodeArea {
     const now = performance.now();
     let text: string;
     if (running) text = runningText(Math.floor((now - running.t0) / 1000));
-    else if (py === "starting") text = (waitNote ? `${WAITING} ` : "") + startingText(Math.floor((now - bootT0) / 1000), fresh);
+    else if (py === "starting") text = (gate.isWaiting() ? `${WAITING} ` : "") + startingText(Math.floor((now - bootT0) / 1000), fresh);
     else if (py === "failed") text = BOOT_FAILED;
     else text = statusNote;
     status.textContent = text;
-    runBtn.textContent = running ? "Stop" : "Run";
-    runBtn.classList.toggle("is-stop", running !== null);
+    const stoppable = running !== null || gate.isWaiting();
+    runBtn.textContent = stoppable ? "Stop" : "Run";
+    runBtn.classList.toggle("is-stop", stoppable);
     pill.classList.toggle("is-ready", py === "ready");
   }
   function tick(on: boolean): void {
@@ -271,8 +287,9 @@ export function createCodeArea(): CodeArea {
     client = null;
     py = "off";
     running = null;
-    waitNote = false;
+    gate.cancel();
     term.stop();
+    clearMonitor(term.el);
     tick(false);
     document.removeEventListener("keydown", skipKey, true);
   }
@@ -291,6 +308,9 @@ export function createCodeArea(): CodeArea {
     setView("terminal");
     term.el.focus({ preventScroll: true });
     document.addEventListener("keydown", skipKey, true);
+    // The line on: the skip (click or key) works from the first moment, and the guard stops a late
+    // timer from touching a screen that has moved on.
+    opening = monitorOn(term.el, prefersReducedMotion(), () => mine === session && view === "terminal");
     if (py === "ready") void finishBoot(mine);
   }
 
@@ -306,6 +326,8 @@ export function createCodeArea(): CodeArea {
   });
 
   async function finishBoot(mine: number): Promise<void> {
+    await opening;
+    if (mine !== session || view !== "terminal") return;
     await sleep(READY_PAUSE_MS);
     if (mine !== session || view !== "terminal") return;
     const reduced = prefersReducedMotion();
@@ -320,6 +342,7 @@ export function createCodeArea(): CodeArea {
   function showArea(focus: boolean): void {
     document.removeEventListener("keydown", skipKey, true);
     term.stop();
+    clearMonitor(term.el);
     setView("area");
     if (!prefersReducedMotion()) {
       area.classList.remove("is-in");
@@ -349,11 +372,17 @@ export function createCodeArea(): CodeArea {
         store.visited = true;
         save();
         statusNote = fresh ? `${STOPPED} ${READY}` : READY;
-        waitNote = false;
         tick(false);
         if (view === "terminal") {
           term.ready(m.limits);
           void finishBoot(session);
+        }
+        {
+          const waiting = gate.takeOnReady(); // the Run kept during the start: once
+          if (waiting && client) {
+            startRun(waiting.code, waiting.item);
+            return;
+          }
         }
         say(READY);
         return;
@@ -362,6 +391,7 @@ export function createCodeArea(): CodeArea {
         client = null;
         py = "failed";
         running = null;
+        gate.cancel();
         tick(false);
         showError(BOOT_FAILED, null, m.message, true);
         if (view === "terminal") showArea(true);
@@ -374,10 +404,20 @@ export function createCodeArea(): CodeArea {
         note(cutText(m.lines), "code-out-note");
         return;
       case "atoms":
-        note(atomsText(m.positions_um, m.freq, m.blockade_um), "code-out-atoms");
+        drawAtoms(m.positions_um, m.freq, m.blockade_um);
         return;
       case "notice":
         note(m.text, "code-out-notice");
+        return;
+      case "check":
+        note(m.result.line, "code-out-notice");
+        if (!checkNoteShown) {
+          checkNoteShown = true;
+          note(m.result.note, "code-out-note");
+        }
+        if (m.result.solved && markSolved(store, m.id)) saveSoon();
+        if (m.result.solved && m.id === current.id) card.show(current.id, true);
+        say(m.result.line);
         return;
       case "done": {
         running = null;
@@ -409,19 +449,31 @@ export function createCodeArea(): CodeArea {
     out.append(make("p", cls, text));
   }
 
+  /** The last show_atoms call is the picture; earlier ones are replaced. The text summary stays for screen readers. */
+  function drawAtoms(positions: [number, number][], freq: number[] | null, blockadeUm: number | null): void {
+    shownSomething = true;
+    lastChunk = null;
+    atomBox?.remove();
+    atomBox = make("div", "code-out-atoms");
+    atomBox.append(createAtomPicture(positions, freq, blockadeUm), make("p", "visually-hidden", atomsText(positions, freq, blockadeUm)));
+    out.append(atomBox);
+  }
+
   function showError(sentence: string, line: number | null, original: string, retry: boolean): void {
+    const v = errorView(sentence, line, original, retry);
     errBox.hidden = false;
-    errSentence.textContent = sentence;
-    errWhere.textContent = errorLineText(line);
-    errWhere.hidden = line === null;
-    errOriginal.textContent = original;
-    errOriginal.hidden = original === "";
-    retryBtn.hidden = !retry;
+    errSentence.textContent = v.sentence;
+    errWhere.textContent = v.where;
+    errWhere.hidden = v.whereHidden;
+    errOriginal.textContent = v.original;
+    errOriginal.hidden = v.originalHidden;
+    retryBtn.hidden = v.retryHidden;
   }
 
   function clearOutput(): void {
     out.replaceChildren();
     lastChunk = null;
+    atomBox = null;
     shownSomething = false;
     errBox.hidden = true;
     doneLine.textContent = "";
@@ -435,34 +487,55 @@ export function createCodeArea(): CodeArea {
   // ---- Run and Stop ----
   function runOrStop(): void {
     if (view !== "area") return;
-    if (running) {
-      // Stop: the worker cannot stop halfway, so it is replaced (Requirement 2.5).
+    if (running || gate.isWaiting()) {
+      // Stop: the worker cannot stop halfway, so it is replaced (Requirement 2.5). A Run that was
+      // waiting for Python is dropped too (Requirement 2.9).
       running = null;
+      gate.cancel();
       note(STOPPED, "code-out-notice");
       startPython(true);
       say(STOPPED);
       return;
     }
     if (py === "starting") {
-      waitNote = true;
-      paintStatus();
+      gate.press(false, { code: editor.value, item: current.id });
+      tick(true);
       say(WAITING);
       return;
     }
     if (py !== "ready" || !client) return;
+    startRun(editor.value, current.id);
+  }
+
+  function startRun(code: string, item: string | null): void {
+    if (!client) return;
     clearOutput();
     running = { t0: performance.now() };
-    client.run(editor.value, current.id);
+    client.run(code, item);
     tick(true);
     say("Running.");
   }
   runBtn.addEventListener("click", () => runOrStop());
 
-  pill.addEventListener("click", () => {
-    pythonOff();
+  /** The power screen is back (after the TV-off, or at once). */
+  function showPower(animated: boolean): void {
+    closing = false;
+    clearTv(area);
     power.reset(true);
     setView("power");
+    if (animated) power.fadeIn(false);
     power.button.focus({ preventScroll: true });
+  }
+
+  pill.addEventListener("click", () => {
+    if (closing) return;
+    pythonOff(); // Python is off at once; the squeeze is only the picture
+    if (prefersReducedMotion()) return showPower(false);
+    closing = true;
+    const mine = session;
+    void tvOff(area, false, () => mine === session).then((done) => {
+      if (done) showPower(true);
+    });
   });
 
   // ---- the Item and its code ----
@@ -493,6 +566,8 @@ export function createCodeArea(): CodeArea {
       else a.removeAttribute("aria-current");
     }
     itemTitle.textContent = it.title;
+    if (it.kind === "challenge") card.show(it.id, store.solved.includes(it.id));
+    else card.hide();
     guideAnchors = [];
     const saved = store.code[it.id];
     let code = saved;
@@ -521,6 +596,8 @@ export function createCodeArea(): CodeArea {
     },
     leave() {
       pythonOff();
+      closing = false;
+      clearTv(area);
       if (saveTimer !== null) save();
       power.reset(false);
       setView("power");

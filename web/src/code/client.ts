@@ -18,6 +18,18 @@ export interface RunCountsMsg {
   shots: number;
 }
 
+export interface CheckResultMsg {
+  valid: boolean;
+  problem: string | null;
+  size: number;
+  exactMax: number;
+  sets: number;
+  counts: RunCountsMsg;
+  solved: boolean;
+  line: string;
+  note: string;
+}
+
 export interface CodeError {
   sentence: string;
   line: number | null;
@@ -33,6 +45,7 @@ export type FromCodeWorker =
   | { type: "cut"; lines: number }
   | { type: "atoms"; positions_um: [number, number][]; freq: number[] | null; blockade_um: number | null }
   | { type: "notice"; text: string }
+  | { type: "check"; id: string; result: CheckResultMsg }
   | { type: "done"; ok: boolean; counts: RunCountsMsg; error: CodeError | null; lines: number; cut: boolean; ms: number };
 
 export interface CodeClient {

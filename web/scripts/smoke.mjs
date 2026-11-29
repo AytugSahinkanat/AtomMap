@@ -190,9 +190,68 @@ async function flow(name, reducedMotion) {
   }
 }
 
+/**
+ * The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5), only in a build made with
+ * VITE_CODE_AREA=1. It is found by looking: with the switch off, #/code is an unknown route and no
+ * power button appears, and the part says it was skipped. If VITE_CODE_AREA=1 is set in this
+ * process and the button is missing, that is a failure, not a skip.
+ */
+async function codeFlow() {
+  const name = "code area";
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  page.on("request", (r) => urls.push(r.url()));
+  page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+  const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
+  const fail = (m) => problems.push(`${name}: ${m}`);
+  try {
+    await page.goto(`${origin}/#/code`, { timeout: 30_000 });
+    const button = page.locator(".code-power-btn");
+    const on = await button.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+    if (!on) {
+      if (process.env.VITE_CODE_AREA === "1") fail("VITE_CODE_AREA=1 is set but #/code shows no power button");
+      else console.log(`smoke (${name}): SKIPPED THIS PART, the build has no Code_Area (build with VITE_CODE_AREA=1)`);
+      return;
+    }
+    say("Power_Screen visible");
+    await button.click();
+    // The boot: the terminal shows, then the code area (the pill is "ready" when Python has started).
+    await page.locator(".code-pill.is-ready").waitFor({ state: "attached", timeout: LOAD });
+    await page.locator("section.code-area:not([hidden])").waitFor({ state: "visible", timeout: LOAD });
+    say("Python ready, code area visible");
+    const heading = (await page.locator(".code-item-heading").textContent()) ?? "";
+    if (heading !== "Six atoms in a ring") fail(`the first Item is "${heading}", expected "Six atoms in a ring"`);
+    await page.waitForFunction(() => document.querySelector(".code-text")?.value.includes("show_atoms"), undefined, { timeout: LOAD });
+    await page.locator(".code-run").click();
+    await page.waitForFunction(() => (document.querySelector(".code-done")?.textContent ?? "") !== "", undefined, { timeout: RUN });
+    const lines = (await page.locator(".code-out-lines").allTextContents()).join("\n");
+    say(`output: ${lines.replace(/\n/g, " | ")}`);
+    if (!/^how often each atom lit up: \[/m.test(lines)) fail("the line 'how often each atom lit up: [...]' is missing");
+    if (!/^shots where two neighbours both lit up: \d+$/m.test(lines)) fail("the line 'shots where two neighbours both lit up: N' is missing");
+    if (await page.locator(".code-error").isVisible()) fail(`the Run showed an error: ${await page.locator(".code-error").textContent()}`);
+    const labels = await page.locator("figure.atom-picture svg text").count();
+    if (labels !== 6) fail(`the Atom_Picture shows ${labels} atom numbers, expected 6`);
+    say(`done line: ${await page.locator(".code-done").textContent()}`);
+    // A Challenge: its starting code runs and the Check_Line shows (the same Python, no restart).
+    await page.evaluate(() => { location.hash = "#/code/ring-of-seven"; });
+    await page.waitForFunction(() => document.querySelector(".code-item-heading")?.textContent === "Ring of seven" && document.querySelector(".code-text")?.value.includes("submit(picks)"), undefined, { timeout: LOAD });
+    await page.locator(".code-run").click();
+    await page.waitForFunction(() => (document.querySelector(".code-done")?.textContent ?? "") !== "", undefined, { timeout: RUN });
+    const notices = await page.locator(".code-out-notice").allTextContents();
+    say(`challenge notices: ${notices.join(" | ")}`);
+    if (!notices.some((t) => /^Your set: |^Your set is not valid/.test(t))) fail("no Check_Line appeared after running the Challenge's starting code");
+    if (await page.locator(".code-error").isVisible()) fail(`the Challenge Run showed an error: ${await page.locator(".code-error").textContent()}`);
+  } catch (e) {
+    fail(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx.close();
+  }
+}
+
 try {
   await flow("motion", "no-preference");
   await flow("reduced motion", "reduce");
+  await codeFlow();
 } finally {
   await browser.close();
   server.close();

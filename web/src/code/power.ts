@@ -51,6 +51,8 @@ export interface PowerScreen {
   reset(offAgain: boolean): void;
   /** The press animation; at once with reduced motion. */
   press(reduced: boolean): Promise<void>;
+  /** The screen fades back in after the TV-off; nothing with reduced motion. */
+  fadeIn(reduced: boolean): void;
 }
 
 export function createPowerScreen(onPress: () => void): PowerScreen {
@@ -125,8 +127,14 @@ export function createPowerScreen(onPress: () => void): PowerScreen {
     button,
     reset(again) {
       busy = false;
-      el.classList.remove("is-pressing", "is-on");
+      el.classList.remove("is-pressing", "is-on", "is-back");
       offAgain.hidden = !again;
+    },
+    fadeIn(reduced) {
+      if (reduced) return;
+      el.classList.remove("is-back");
+      void el.offsetWidth;
+      el.classList.add("is-back");
     },
     async press(reduced) {
       el.classList.add("is-on");
@@ -172,7 +180,10 @@ export function createBootTerminal(): BootTerminal {
   live.className = "visually-hidden";
   live.setAttribute("role", "log");
   live.setAttribute("aria-live", "polite");
-  el.append(header, list, status, skip, scan, live);
+  const monitorLine = document.createElement("div");
+  monitorLine.className = "code-monitor-line";
+  monitorLine.setAttribute("aria-hidden", "true");
+  el.append(header, list, status, skip, scan, live, monitorLine);
 
   let messages: StageMessage[] = [];
   let typing = true;

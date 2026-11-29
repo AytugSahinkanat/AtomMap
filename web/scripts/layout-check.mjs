@@ -401,6 +401,75 @@ try {
     console.log(`layout-check: the lab done at ${secs()}`);
   }
 
+  // The Code_Area (code spec, task 9.1; Requirements 11.4, 11.5), only in a build made with
+  // VITE_CODE_AREA=1. Found by looking: no power button after #/code means the build has it off, and
+  // this part says it was skipped (a failure if VITE_CODE_AREA=1 is set in this process). A fresh
+  // context, so the first visit (the typed boot) is what is checked. The states: the Power_Screen,
+  // the Boot_Terminal (while Python loads, then with the limits), idle, after a Run, the Words_List
+  // open, and a Check_Line shown (a Challenge's starting code run). Each at 1366 x 768, then 375 x 667.
+  {
+    const cctx = await browser.newContext({ viewport: { width: WIDE.width, height: WIDE.height } });
+    const cp = await cctx.newPage();
+    cp.on("pageerror", (e) => problems.push(`code area: page error: ${e.message}`));
+    await cp.goto(`${origin}/#/code`, { timeout: 30_000 });
+    const btn = cp.locator(".code-power-btn");
+    const on = await btn.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+    if (!on) {
+      if (process.env.VITE_CODE_AREA === "1") problems.push('code area: VITE_CODE_AREA=1 is set but #/code shows no power button');
+      else console.log("layout-check: SKIPPED THE CODE AREA PART, the build has no Code_Area (build with VITE_CODE_AREA=1)");
+    } else {
+      const both = async (state) => {
+        await atSize(cp, WIDE);
+        await checkFlow(cp, WIDE, state);
+        await atSize(cp, NARROW);
+        await checkFlow(cp, NARROW, state);
+      };
+      await cp.waitForTimeout(600);
+      await both("Code: Power_Screen");
+      await atSize(cp, WIDE);
+      await btn.click();
+      await cp.locator("section.code-term").waitFor({ state: "visible", timeout: LOAD });
+      await cp.waitForTimeout(1200); // the monitor line has opened
+      const shown = (s) => cp.evaluate(() => { const t = document.querySelector("section.code-term"); return !!t && !t.hidden; });
+      if (!(await shown())) problems.push("code area: the Boot_Terminal was gone before it could be checked at 1366 x 768");
+      else await checkFlow(cp, WIDE, "Code: Boot_Terminal (loading)");
+      await atSize(cp, NARROW);
+      if (!(await shown())) problems.push("code area: the Boot_Terminal was gone before it could be checked at 375 x 667");
+      else await checkFlow(cp, NARROW, "Code: Boot_Terminal (loading)");
+      await atSize(cp, WIDE);
+      await cp.locator("section.code-term.is-ready").waitFor({ state: "attached", timeout: LOAD });
+      if (!(await shown())) problems.push("code area: the Boot_Terminal with the limits was gone before it could be checked");
+      else await checkFlow(cp, WIDE, "Code: Boot_Terminal (ready, limits)");
+      await cp.locator("section.code-area:not([hidden])").waitFor({ state: "visible", timeout: LOAD });
+      await cp.locator(".code-pill.is-ready").waitFor({ state: "attached", timeout: LOAD });
+      await cp.waitForFunction(() => document.querySelector(".code-text")?.value.includes("show_atoms"), undefined, { timeout: LOAD });
+      await cp.waitForTimeout(900);
+      await both("Code: idle (ring)");
+      await atSize(cp, WIDE);
+      await cp.locator(".code-run").click();
+      await cp.waitForFunction(() => (document.querySelector(".code-done")?.textContent ?? "") !== "", undefined, { timeout: RUN });
+      await cp.waitForTimeout(500);
+      if ((await cp.locator("figure.atom-picture").count()) !== 1) problems.push("code area: the Run of the ring shows no Atom_Picture");
+      await both("Code: after a Run (ring)");
+      await atSize(cp, WIDE);
+      await cp.locator(".code-words summary").click();
+      await cp.waitForTimeout(300);
+      await both("Code: Words_List open");
+      await atSize(cp, WIDE);
+      await cp.locator(".code-words summary").click();
+      await cp.evaluate(() => { location.hash = "#/code/ring-of-seven"; });
+      await cp.waitForFunction(() => document.querySelector(".code-item-heading")?.textContent === "Ring of seven" && document.querySelector(".code-text")?.value.includes("submit(picks)"), undefined, { timeout: LOAD });
+      await cp.locator(".code-run").click();
+      await cp.waitForFunction(() => (document.querySelector(".code-done")?.textContent ?? "") !== "", undefined, { timeout: RUN });
+      await cp.waitForTimeout(500);
+      const notices = await cp.locator(".code-out-notice").allTextContents();
+      if (!notices.some((t) => /^Your set/.test(t))) problems.push("code area: no Check_Line shown after running the Challenge");
+      await both("Code: Check_Line shown (challenge)");
+      console.log(`layout-check: the code area done at ${secs()}`);
+    }
+    await cctx.close();
+  }
+
   await page.goto(`${origin}/#/results`);
   await page.getByRole("heading", { name: "What we measured" }).waitFor({ state: "visible", timeout: LOAD });
   await page.waitForTimeout(500);

@@ -62,3 +62,10 @@ export function saveStore(storage: StoreLike | null, s: CodeStore): void {
     // Full, blocked or gone: the code area works as without the store.
   }
 }
+
+/** Remember a solved Challenge (Requirement 7.5). Returns true when it was new. */
+export function markSolved(s: CodeStore, id: string): boolean {
+  if (s.solved.includes(id)) return false;
+  s.solved.push(id);
+  return true;
+}

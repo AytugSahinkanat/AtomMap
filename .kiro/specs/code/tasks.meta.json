@@ -1,0 +1,181 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "6.1 Draw `show_atoms`": [
+      {
+        "executionId": "86157213-759d-4c06-9995-c83e7536f1dc",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952354013
+      },
+      {
+        "executionId": "86157213-759d-4c06-9995-c83e7536f1dc",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952506872
+      }
+    ],
+    "6. The Atom_Picture": [
+      {
+        "executionId": "86157213-759d-4c06-9995-c83e7536f1dc",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952506988
+      }
+    ],
+    "7.1 Make the Challenge data": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647177
+      },
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952650858
+      },
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795953196569
+      }
+    ],
+    "7.2 Write the Check and `submit`": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647353
+      },
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795953199339
+      },
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795954075608
+      }
+    ],
+    "7.3 Write the Reference_Solutions and the Challenge cards": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647504
+      },
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795954078214
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958484931
+      }
+    ],
+    "7.4 Test the Check": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647642
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958487787
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958704357
+      }
+    ],
+    "8.1 The line on and the TV off": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647826
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958707290
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958955924
+      }
+    ],
+    "9.0 Fixes from the part 1 review": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952647989
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958956122
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795959241940
+      }
+    ],
+    "9.1 Smoke and layout": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952648180
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795959242119
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795966237545
+      }
+    ],
+    "9.2 Final checkpoint": [
+      {
+        "executionId": "6dd6c0c4-fa1f-40ac-b031-31f6cd092be5",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795952648379
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795966237797
+      },
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795973316983
+      }
+    ],
+    "7. The Challenges and the Check": [
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958704460
+      }
+    ],
+    "8. The monitor animations": [
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795958956021
+      }
+    ],
+    "9. Tests and checkpoint": [
+      {
+        "executionId": "f98f4a3c-8a5c-43b5-9c9d-074be49e5a68",
+        "chatSessionId": "sess_dcdc1977-fb45-4f79-8ad8-830f25822172",
+        "timestamp": 1795973317198
+      }
+    ]
+  }
+}

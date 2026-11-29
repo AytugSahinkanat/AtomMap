@@ -1,0 +1,42 @@
+# No safe first pick: 10 points, some joined by a line (they are neighbours).
+# Goal: pick as many points as you can, with no two neighbours picked.
+from braket.ahs.atom_arrangement import AtomArrangement
+from braket.ahs.driving_field import DrivingField
+from braket.ahs.analog_hamiltonian_simulation import AnalogHamiltonianSimulation
+from braket.timings.time_series import TimeSeries
+from braket.devices import LocalSimulator
+
+atoms = AtomArrangement()
+for x, y in challenge.points:          # the points of this challenge, in metres
+    atoms.add((x, y))
+n = challenge.n
+
+omega, t = 15.8e6, 4e-6                # laser strength (rad/s), pulse length (s)
+
+def series(points):
+    s = TimeSeries()
+    for time, value in points:
+        s.put(time, value)
+    return s
+
+drive = DrivingField(
+    amplitude=series([(0, 0), (0.25e-6, omega), (3.75e-6, omega), (t, 0)]),
+    detuning=series([(0, -5 * omega), (0.25e-6, -5 * omega), (3.75e-6, 5 * omega), (t, 5 * omega)]),
+    phase=series([(0, 0), (t, 0)]),
+)
+program = AnalogHamiltonianSimulation(register=atoms, hamiltonian=drive)
+result = LocalSimulator("braket_ahs").run(program, shots=100, steps=400).result()
+
+lit = [[1 - s for s in m.post_sequence] for m in result.measurements]   # 1 = the atom lit up
+sets = [[k for k in range(n) if shot[k]] for shot in lit]               # the atoms lit in each shot
+print("first 5 shots, atoms lit:", sets[:5])
+print("the shot with the most atoms lit:", max(sets, key=len))
+
+freq = [sum(shot[k] for shot in lit) / len(lit) for k in range(n)]
+C6 = 5.42e-24                          # how hard two lit atoms push each other (rad/s · m^6)
+blockade = (C6 / (5 * omega)) ** (1 / 6)   # the push equals the detuning at the end of the pulse
+show_atoms(atoms, freq, blockade)
+
+# Your turn: write the numbers of the atoms you pick.
+picks = []
+submit(picks)

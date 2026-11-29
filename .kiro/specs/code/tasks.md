@@ -60,40 +60,47 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
     - vitest: every anchor matches exactly one line (Property 5); the Claims match the pytest file; `bootLines` (Property 6); the Code_Store with a storage that throws, is missing or holds wrong data; the limit and error messages; the word tests over the Guides, the Words_List and the messages
     - _Requirements: 6.7, 11.3, 11.6_
 
-- [ ] 5. Checkpoint, part 1
+- [x] 5. Checkpoint, part 1
   - All web tests, the fast and the code engine tests, both typechecks, the build, smoke and the layout check pass; the owner's `record-results --check` passed after Task 1.1
 
 ### Part 2
 
-- [ ] 6. The Atom_Picture
-  - [ ] 6.1 Draw `show_atoms`
+- [x] 6. The Atom_Picture
+  - [x] 6.1 Draw `show_atoms`
     - `web/src/code/atom-picture.ts`: atoms in µm, the glow from `freq`, the atom numbers, lines between atoms closer than `blockade` with their label
     - _Requirements: 5.2_
 
-- [ ] 7. The Challenges and the Check
-  - [ ] 7.1 Make the Challenge data
+- [x] 7. The Challenges and the Check
+  - [x] 7.1 Make the Challenge data
     - A seeded script writes `challenges.json` once (ring of seven, the tangled eight, no safe first pick) under the rules of the design (Challenge data); pytest checks the rules, the stored Exact_Max, and runs each Challenge's atoms natively (1,000 shots, neighbours both lit under 2 %)
     - _Requirements: 8.2, 8.3_
-  - [ ] 7.2 Write the Check and `submit`
+  - [x] 7.2 Write the Check and `submit`
     - `check.py` (valid, Exact_Max by every subset, the Run_Counts, the solved rule, the Check_Line), `submit` in the helpers; the solved Challenges in the Code_Store
     - _Requirements: 5.4, 7.1, 7.2, 7.3, 7.4, 7.5_
-  - [ ] 7.3 Write the Reference_Solutions and the Challenge cards
+  - [x] 7.3 Write the Reference_Solutions and the Challenge cards
     - `engine/tests/code_solutions/*.py`, solved in pytest; each card with the goal, what counts as solved and two hints shown one at a time; a Guide for each Challenge
     - _Requirements: 6.1, 6.6, 7.6_
-  - [ ] 7.4 Test the Check
+  - [x] 7.4 Test the Check
     - pytest with hypothesis: Properties 1 and 2; every Reference_Solution is solved
     - _Requirements: 11.1, 11.2_
 
-- [ ] 8. The monitor animations
-  - [ ] 8.1 The line on and the TV off
+- [x] 8. The monitor animations
+  - [x] 8.1 The line on and the TV off
     - The thin teal line that opens into the terminal after the press; the squeeze to a line and a dot when the pill turns Python off; both off with reduced motion
     - _Requirements: 10.3, 10.8_
 
-- [ ] 9. Tests and checkpoint
-  - [ ] 9.1 Smoke and layout
+- [x] 9. Tests and checkpoint
+  - [x] 9.0 Fixes from the part 1 review
+    - 1. Ring guide: the "what the output means" step and `claims.json` add "in our test of 20,000 shots it never happened" (natively: 10 runs of 100 shots and one run of 20,000 shots all gave 0); the claim test in `test_code_examples.py` stays at 0; the Claim in `guides.ts` equals `claims.json` (vitest)
+    - 2. Boot wait text: "usually 8 to 16 s on our test laptop" becomes "about 10 to 20 s on our test laptop" in `messages.ts`, its vitest, and everywhere else it appears (runs took 9 s, 7.3 s after stop, 16 to 18 s in the headless run)
+    - 3. LimitError: show the sentence and the line only, no original line; vitest for a LimitError and for another error (which keeps its original)
+    - 4. Run while Python restarts after Stop: Run stays enabled; a Run pressed early is kept with the code of that moment, the status says "Python is still starting. Your run starts by itself when it is ready.", and it starts by itself on `ready`, once; Stop cancels it; vitest for press during start, a single start on ready, and Stop cancelling
+    - 5. Atom numbers stay 0-based; the first Guide step of each Example that shows atom numbers says once that Python counts from 0; vitest checks the sentence is in that step only
+    - _Requirements: 2.8, 2.9, 6.3, 6.8, 9.1, 9.3_
+  - [x] 9.1 Smoke and layout
     - Build with `VITE_CODE_AREA=1`; the smoke test presses the power button and runs "Six atoms in a ring" (the two printed lines, the Atom_Picture, no request to another host); the layout check covers the Power_Screen, the Boot_Terminal, idle, after a Run, the Words_List and a Check_Line at both sizes
     - _Requirements: 11.4, 11.5_
-  - [ ] 9.2 Final checkpoint
+  - [x] 9.2 Final checkpoint
     - All web and engine tests, both typechecks, the build, smoke and the layout check pass; then the owner checks the Code_Area in the browser and decides on the release commit
 
 ## Notes

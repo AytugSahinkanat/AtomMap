@@ -12,17 +12,21 @@ from importlib import resources
 from typing import Any, Callable, Optional
 
 from . import limits
+from .check import load_challenges
 from .errors import USER_FILE, explain
 from .helpers import make_show_atoms, make_submit
 from .limits import LIMITS, LimitError, RunCounts
 
 __all__ = ["ITEMS", "LIMITS", "LimitError", "RunCounts", "item_code", "prepare", "run_user_code"]
 
-#: The Items, in the order of the list (code spec, Requirement 8). Challenges come in part 2.
+#: The Items, in the order of the list (code spec, Requirement 8).
 ITEMS: list[dict[str, str]] = [
     {"id": "ring", "kind": "example", "title": "Six atoms in a ring"},
     {"id": "two-atoms", "kind": "example", "title": "Move two atoms apart"},
     {"id": "your-graph", "kind": "example", "title": "Your own graph"},
+    {"id": "ring-of-seven", "kind": "challenge", "title": "Ring of seven"},
+    {"id": "tangled-eight", "kind": "challenge", "title": "The tangled eight"},
+    {"id": "no-safe-first-pick", "kind": "challenge", "title": "No safe first pick"},
 ]
 
 
@@ -34,11 +38,11 @@ def item_code(item_id: str) -> str:
 
 def prepare(item_id: Optional[str], emit: Callable[[dict], None], counts: RunCounts) -> dict[str, Any]:
     """A fresh namespace for one Run."""
-    challenge = None  # the Challenges come in part 2
+    challenge = load_challenges().get(item_id) if item_id else None  # None on an Example
     return {
         "__name__": "__main__",
         "show_atoms": make_show_atoms(emit),
-        "submit": make_submit(emit, challenge),
+        "submit": make_submit(emit, challenge, counts),
         "challenge": challenge,
     }
 

@@ -1,0 +1,279 @@
+{
+  "r": 6.5e-06,
+  "challenges": [
+    {
+      "id": "ring-of-seven",
+      "title": "Ring of seven",
+      "goal": "Pick as many of the 7 atoms as you can, with no two neighbours picked.",
+      "solved_when": "Your set is valid (no two neighbours), has the most points possible, and a simulation ran in the same run.",
+      "hints": [
+        "In a simulation, two neighbours almost never both light up, so the atoms lit in one shot are a good first guess.",
+        "Look at the shots the code prints. Take the atoms of one shot, then add atoms while you can."
+      ],
+      "n": 7,
+      "points": [
+        [
+          5.8e-06,
+          0.0
+        ],
+        [
+          3.6e-06,
+          4.5e-06
+        ],
+        [
+          -1.3e-06,
+          5.6e-06
+        ],
+        [
+          -5.2e-06,
+          2.5e-06
+        ],
+        [
+          -5.2e-06,
+          -2.5e-06
+        ],
+        [
+          -1.3e-06,
+          -5.6e-06
+        ],
+        [
+          3.6e-06,
+          -4.5e-06
+        ]
+      ],
+      "edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "r": 6.5e-06,
+      "exact_max": 3,
+      "seed": null
+    },
+    {
+      "id": "tangled-eight",
+      "title": "The tangled eight",
+      "goal": "Pick as many of the 8 points as you can, with no two joined by a line.",
+      "solved_when": "Your set is valid (no two neighbours), has the most points possible, and a simulation ran in the same run.",
+      "hints": [
+        "A set you can't add to is not always the biggest: some of them have fewer points than the most possible.",
+        "Let a simulation show which points can be picked together, then try swapping one pick for two."
+      ],
+      "n": 8,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.3e-06,
+          -3.8e-06
+        ],
+        [
+          5.4e-06,
+          -9e-07
+        ],
+        [
+          9.7e-06,
+          -3.1e-06
+        ],
+        [
+          1.07e-05,
+          -8.1e-06
+        ],
+        [
+          6.9e-06,
+          -1.1e-05
+        ],
+        [
+          2e-06,
+          -8.8e-06
+        ],
+        [
+          -4e-07,
+          5.4e-06
+        ]
+      ],
+      "edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "r": 6.5e-06,
+      "exact_max": 4,
+      "seed": 7802
+    },
+    {
+      "id": "no-safe-first-pick",
+      "title": "No safe first pick",
+      "goal": "Pick as many of the 10 points as you can, with no two joined by a line.",
+      "solved_when": "Your set is valid (no two neighbours), has the most points possible, and a simulation ran in the same run.",
+      "hints": [
+        "No point has all its neighbours joined to each other, so no first pick is safe by rule.",
+        "Start from a simulation, then fix the set by hand."
+      ],
+      "n": 10,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.2e-06,
+          5e-06
+        ],
+        [
+          -2e-07,
+          8.8e-06
+        ],
+        [
+          4.6e-06,
+          6e-07
+        ],
+        [
+          -4.9e-06,
+          -0.0
+        ],
+        [
+          -8.5e-06,
+          3.1e-06
+        ],
+        [
+          -8.8e-06,
+          8e-06
+        ],
+        [
+          4.8e-06,
+          9.7e-06
+        ],
+        [
+          7e-06,
+          4.7e-06
+        ],
+        [
+          -4.8e-06,
+          1.1e-05
+        ]
+      ],
+      "edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          8
+        ]
+      ],
+      "r": 6.5e-06,
+      "exact_max": 4,
+      "seed": 4999
+    }
+  ]
+}

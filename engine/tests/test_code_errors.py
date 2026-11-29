@@ -48,6 +48,15 @@ def test_the_line_is_in_the_visitors_code_also_when_the_error_is_deeper():
 def test_a_limit_error_keeps_its_sentence():
     err = explain(limits.LimitError("This program has 14 atoms. The browser can simulate up to 10. Remove 4 atoms."))
     assert err["sentence"] == "This program has 14 atoms. The browser can simulate up to 10. Remove 4 atoms."
+    assert err["original"] == ""
+
+
+def test_a_limit_error_in_a_run_has_its_line_and_no_original_but_other_errors_keep_theirs():
+    # A fake over-limit: raise the LimitError from the visitor's own code.
+    out = run("from atommap.code.limits import LimitError\nraise LimitError('Too big. Make it smaller.')\n")
+    assert out["error"] == {"sentence": "Too big. Make it smaller.", "line": 2, "original": ""}
+    other = run("1 / 0\n")
+    assert other["error"]["original"] == "ZeroDivisionError: division by zero"
 
 
 def test_each_run_has_a_fresh_namespace_with_the_helpers():

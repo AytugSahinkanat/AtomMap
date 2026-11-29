@@ -45,14 +45,14 @@ export function limitsNote(l: CodeLimits): string {
 /** While Python starts: the real elapsed time, no progress bar (Requirement 2.8). */
 export function startingText(elapsedS: number, fresh = false): string {
   const head = fresh ? "Python is starting fresh" : "Python is starting";
-  return `${head}, ${elapsedS} s (usually 8 to 16 s on our test laptop).`;
+  return `${head}, ${elapsedS} s (about 10 to 20 s on our test laptop).`;
 }
 
 export function runningText(elapsedS: number): string {
   return `Running, ${elapsedS} s.`;
 }
 
-export const WAITING = "Python is still starting. Run works as soon as it is ready.";
+export const WAITING = "Python is still starting. Your run starts by itself when it is ready.";
 export const READY = "Python is ready. Press Run.";
 export const STOPPED = "Stopped. Python starts fresh, so names and changed modules from earlier runs are gone.";
 export const EMPTY_RUN = "Your code ran but printed nothing. Add print(...) to see values.";

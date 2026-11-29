@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
+from .check import check
 from .limits import MAX_ATOMS
 
 Emit = Callable[[dict], None]
@@ -70,13 +71,14 @@ def make_show_atoms(emit: Emit) -> Callable[..., None]:
     return show_atoms
 
 
-def make_submit(emit: Emit, challenge: Any) -> Callable[[Any], bool]:
+def make_submit(emit: Emit, challenge: Any, counts: Any = None) -> Callable[[Any], bool]:
     def submit(picks: Any) -> bool:
-        """Check a set of point numbers on the open challenge."""
+        """Check a set of point numbers on the open challenge. Returns True when solved."""
         if challenge is None:
             emit({"type": "notice", "text": "Open a challenge to submit an answer."})
             return False
-        emit({"type": "notice", "text": "Checking an answer comes with the challenges."})
-        return False
+        result = check(challenge, picks, counts)
+        emit({"type": "check", "id": challenge.id, "result": result})
+        return bool(result["solved"])
 
     return submit

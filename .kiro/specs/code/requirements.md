@@ -67,7 +67,8 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 5. WHEN the visitor presses Stop, THE app SHALL terminate the Code_Worker and start a new one.
 6. THE code of a Run SHALL be only the text in the Editor, which the visitor typed or got from the Item list. THE app SHALL NEVER load or run code from a link, the address, the hash or another site.
 7. THE Code_Worker SHALL pass the printed lines, the Atom_Picture and the Check to the page as messages only; THE page SHALL show every text with `textContent`.
-8. WHILE a Run goes on, THE Code_Area SHALL show the real elapsed time ("Running, 9 s. Stop"), and WHILE Python starts, "Python is starting (usually 8 to 16 s on our test laptop)". There SHALL be no made-up progress bar.
+8. WHILE a Run goes on, THE Code_Area SHALL show the real elapsed time ("Running, 9 s. Stop"), and WHILE Python starts, "Python is starting (about 10 to 20 s on our test laptop)". There SHALL be no made-up progress bar.
+9. WHILE Python restarts after Stop, THE Run button SHALL stay enabled. WHEN the visitor presses Run before Python is ready, THE Code_Area SHALL keep the code as it is at that moment, say "Python is still starting. Your run starts by itself when it is ready.", and start the Run by itself on `ready`. Stop SHALL cancel the waiting Run and start Python fresh again. A waiting Run SHALL never start twice.
 
 ### Requirement 3: Limits
 
@@ -113,11 +114,12 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 
 1. EVERY Item SHALL have a Guide of 3 to 8 steps in a strip like the Tutor's, with "Back", "Next" and "step N of M". Each step SHALL name the code lines it talks about, and the Editor SHALL highlight them.
 2. THE first visit SHALL open "Six atoms in a ring" at step 1, which SHALL say what this place is, and ask to press Run first, then change one number and run again.
-3. EVERY Example's Guide SHALL have, right after the step that asks to run, a step that says what the output means, with Guide_Claims about the numbers ("six numbers near 0.5, and 0 shots where two neighbours both lit up"). EVERY Guide_Claim SHALL be checked on a native run in pytest.
+3. EVERY Example's Guide SHALL have, right after the step that asks to run, a step that says what the output means, with Guide_Claims about the numbers ("six numbers near 0.5, and 0 shots where two neighbours both lit up; in our test of 20,000 shots it never happened"). EVERY Guide_Claim SHALL be checked on a native run in pytest.
 4. EVERY Example's Guide SHALL end with a "Try this" step: change one thing, guess what happens, run. "Move two atoms apart" SHALL have the step: change the end detuning from `5 * omega` to `2 * omega`, run again, and the cut moves out to about 7.5 µm.
 5. EVERY physics word SHALL be explained in plain words the first time a Guide uses it: atom, lighting up (the Rydberg state), the blockade, a shot, the laser strength (Rabi frequency), the detuning, the pulse. THE same short definitions SHALL be in the Words_List, which can be opened at any time. "Blockade" SHALL explain both numbers: the Blockade_Radius 8.4 µm, which the maps' Engine gives the simulator directly, and the Real_Cut, about 6.4 µm for our pulse, which visitors' code gets.
 6. EVERY Challenge card SHALL show the goal in one sentence, what counts as solved, and two hints, shown one at a time on request.
 7. THE Guide and every text of the Code_Area SHALL follow the word rules of the app: plain English, "simulation" and never "quantum computer", no speed claims, no "AI", no winner words.
+8. ATOM numbers in the Code_Area (the Atom_Picture, the Guide, the printed lists) SHALL stay 0-based, as Python indexes. THE first Guide step of each Example that shows atom numbers SHALL say once that Python counts from 0.
 
 ### Requirement 7: The Check
 
@@ -151,7 +153,7 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 
 1. A Python error SHALL be shown as one plain sentence with its line number in the Editor's code, for example "Python doesn't know the name `atom`. Check the spelling on line 12.", with the original last line of the traceback in small text under it.
 2. THE plain sentence SHALL cover at least NameError, SyntaxError, IndentationError, TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError and ImportError, and a general sentence for any other error.
-3. A Limit error SHALL say what to change (Requirement 3.2).
+3. A Limit error SHALL say what to change (Requirement 3.2). For a LimitError THE Output_Panel SHALL show the sentence and the line number only, and SHALL NOT show the original line, because it repeats the sentence.
 4. WHEN a Run prints nothing, shows no Atom_Picture and submits nothing, THE Output_Panel SHALL say "Your code ran but printed nothing. Add print(...) to see values."
 5. AN error in the Code_Worker itself (it could not start) SHALL say so in plain words and offer "Try again".
 
