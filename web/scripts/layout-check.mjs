@@ -695,6 +695,40 @@ try {
   else if (process.env.VITE_CODE_AREA !== "0") problems.push("the Choose_Scene without the code links was not checked (the variant build failed)");
   console.log(`layout-check: the Choose_Scene with and without the code links done at ${secs()}`);
 
+  // 1b. At 375 px the selected Map_Group tab is whole inside the pill: after ArrowRight twice, and when
+  // the Home_Store holds "own" at page open. The page itself must not move.
+  {
+    const wholeTab = (page) => page.evaluate(() => {
+      const pill = document.querySelector(".map-tabs");
+      const tab = document.getElementById("maps-tab-own");
+      const a = pill.getBoundingClientRect(), b = tab.getBoundingClientRect();
+      return { inside: b.left >= a.left - 0.5 && b.right <= a.right + 0.5, selected: tab.getAttribute("aria-selected") === "true", sl: pill.scrollLeft, x: scrollX, y: document.scrollingElement.scrollTop };
+    });
+    const { ctx, page } = await chooseContext(NARROW, origin, { init: () => { try { localStorage.removeItem("atommap.home.v1"); } catch {} } });
+    await page.locator("#maps-tab-places").focus({ preventScroll: true });
+    const b0 = await wholeTab(page);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(900);
+    const b1 = await wholeTab(page);
+    const bad1 = [];
+    if (!b1.selected) bad1.push("Your own is not selected");
+    if (!b1.inside) bad1.push(`Your own is not whole inside the pill (scrollLeft ${b1.sl})`);
+    if (b1.x !== b0.x || b1.y !== b0.y) bad1.push(`the page moved (${b0.x},${b0.y}) -> (${b1.x},${b1.y})`);
+    lines.push(`375x667  Map_Group tabs, ArrowRight twice   scrollLeft ${b1.sl}  ${bad1.length === 0 ? "ok" : `FAIL: ${bad1.join("; ")}`}`);
+    for (const b of bad1) problems.push(`375x667, Map_Group tabs after ArrowRight twice: ${b}`);
+    await ctx.close();
+    const stored = await chooseContext(NARROW, origin, { init: () => { try { localStorage.setItem("atommap.home.v1", JSON.stringify({ v: 1, ran: [], experiments: [], lastMap: null, tab: "own" })); } catch {} } });
+    await stored.page.waitForTimeout(500);
+    const s1 = await wholeTab(stored.page);
+    const bad2 = [];
+    if (!s1.selected) bad2.push("Your own is not selected");
+    if (!s1.inside) bad2.push(`Your own is not whole inside the pill (scrollLeft ${s1.sl})`);
+    lines.push(`375x667  Map_Group tabs, stored tab own      scrollLeft ${s1.sl}  ${bad2.length === 0 ? "ok" : `FAIL: ${bad2.join("; ")}`}`);
+    for (const b of bad2) problems.push(`375x667, Map_Group tabs with the stored tab own: ${b}`);
+    await stored.ctx.close();
+  }
+
   // 2. How_It_Works on each step, with the contrast of a caption (each step) and of a dim tab.
   for (const vp of VIEWPORTS) {
     const { ctx, page } = await chooseContext(vp, origin);

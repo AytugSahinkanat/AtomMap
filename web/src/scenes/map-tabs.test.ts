@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import committedText from "../../public/results.json?raw";
 import { MAPS, mapTags, measuredMaps } from "./maps";
-import { effectiveTab, GROUPS, shownGroups, tabKeyTarget } from "./map-tabs";
+import { effectiveTab, GROUPS, scrollLeftFor, shownGroups, tabKeyTarget } from "./map-tabs";
 import { CHOOSE_QUESTION, CHOOSE_TITLE } from "./choose";
 import type { HomeTab } from "../home/store";
 
@@ -120,5 +120,41 @@ describe("the words of the tags and labels", () => {
       ...mapTags({ slug: "hall", isNew: true }, new Set(["hall"])).map((t) => t.text),
     ];
     for (const t of texts) expect(problems(t), t).toEqual([]);
+  });
+});
+
+describe("scrollLeftFor: the pill's scrollLeft that shows a whole tab", () => {
+  // A pill 300 wide, a margin of 6.
+  it("is unchanged when the tab is already fully visible", () => {
+    expect(scrollLeftFor(300, 0, 20, 100, 6)).toBe(0);
+    expect(scrollLeftFor(300, 50, 60, 200, 6)).toBe(50);
+  });
+  it("moves right when the tab is cut off on the right", () => {
+    // tab 280..380, margin 6: its right edge 386 must sit at scrollLeft + 300.
+    expect(scrollLeftFor(300, 0, 280, 100, 6)).toBe(86);
+  });
+  it("moves left when the tab is cut off on the left", () => {
+    expect(scrollLeftFor(300, 200, 150, 100, 6)).toBe(144);
+    expect(scrollLeftFor(300, 200, 2, 100, 6)).toBe(0);
+  });
+  it("lines a tab wider than the pill up with the left edge", () => {
+    expect(scrollLeftFor(300, 0, 400, 320, 6)).toBe(394);
+    expect(scrollLeftFor(300, 900, 400, 320, 6)).toBe(394);
+  });
+  it("always shows the whole tab when it fits, and never goes below 0", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 100, max: 600 }),
+        fc.integer({ min: 0, max: 1000 }),
+        fc.integer({ min: 0, max: 1000 }),
+        fc.integer({ min: 20, max: 90 }),
+        (pill, sl, tl, tw) => {
+          const r = scrollLeftFor(pill, sl, tl, tw, 6);
+          expect(r).toBeGreaterThanOrEqual(0);
+          expect(tl).toBeGreaterThanOrEqual(r);
+          expect(tl + tw).toBeLessThanOrEqual(r + pill);
+        },
+      ),
+    );
   });
 });

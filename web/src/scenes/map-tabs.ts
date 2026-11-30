@@ -20,6 +20,21 @@ export function effectiveTab(stored: HomeTab | null, shown: readonly HomeTab[]):
   return stored !== null && shown.includes(stored) ? stored : (shown[0] ?? null);
 }
 
+/**
+ * The scrollLeft that shows a whole tab inside a sideways-scrolling pill, with `margin` px to spare.
+ * `tabLeft` is the tab's left edge in the pill's content coordinates (scroll included). It returns
+ * `scrollLeft` unchanged when the tab is already fully visible. A tab too wide for the pill lines up
+ * with the pill's left edge. The result is never below 0 (the browser clamps the upper end).
+ */
+export function scrollLeftFor(pillWidth: number, scrollLeft: number, tabLeft: number, tabWidth: number, margin: number): number {
+  const left = tabLeft - margin;
+  const right = tabLeft + tabWidth + margin;
+  if (tabWidth + 2 * margin >= pillWidth) return Math.max(0, left);
+  if (left < scrollLeft) return Math.max(0, left);
+  if (right > scrollLeft + pillWidth) return right - pillWidth;
+  return scrollLeft;
+}
+
 /** The index a key moves to in a tab bar of `n` tabs (roving tabindex), or null when the key is not a tab key. */
 export function tabKeyTarget(key: string, index: number, n: number): number | null {
   if (n <= 0) return null;

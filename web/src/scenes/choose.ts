@@ -8,12 +8,16 @@ import { drawPreview } from "./card-preview";
 import { getChips, MAPS, MapGateError, mapTags, measuredMaps, onChips, setChips, type ChipState, type MapEntry } from "./maps";
 import { browserHome, loadHome, saveHome, type HomeTab } from "../home/store";
 import { loadResults } from "../data/results";
-import { effectiveTab, GROUPS, shownGroups, tabKeyTarget } from "./map-tabs";
+import { effectiveTab, GROUPS, scrollLeftFor, shownGroups, tabKeyTarget } from "./map-tabs";
+import { prefersReducedMotion } from "./transitions";
 import type { MapSlug } from "./router";
 import { readToday } from "../daily/today";
 import { createHero, startWithMap, type Hero } from "./hero";
 import { createPathStrip } from "./path-strip";
 import { createHowItWorks } from "./how-it-works";
+
+/** Space kept beside the selected tab inside the pill, in px. */
+const TAB_MARGIN = 6;
 
 export const CHOOSE_TITLE = "Choose a map";
 export const CHOOSE_QUESTION =
@@ -147,7 +151,20 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
 
   // The selected Map_Group is kept in the Home_Store; a stored tab that is not shown falls back to the first.
   let selected = effectiveTab(loadHome(browserHome()).tab, shown);
-  function select(id: HomeTab, focus: boolean, save: boolean): void {
+  // Scroll the selected tab fully into the pill. Only the pill moves, never the page.
+  function revealTab(smooth: boolean): void {
+    const tab = selected === null ? undefined : tabs.get(selected);
+    if (!tab || !tablist.isConnected || tablist.clientWidth === 0) return;
+    const pill = tablist.getBoundingClientRect();
+    const r = tab.getBoundingClientRect();
+    const tabLeft = r.left - pill.left + tablist.scrollLeft;
+    const to = scrollLeftFor(tablist.clientWidth, tablist.scrollLeft, tabLeft, r.width, TAB_MARGIN);
+    if (Math.abs(to - tablist.scrollLeft) < 0.5) return;
+    const calm = smooth && !prefersReducedMotion();
+    if (typeof tablist.scrollTo === "function") tablist.scrollTo({ left: to, behavior: calm ? "smooth" : "auto" });
+    else tablist.scrollLeft = to;
+  }
+  function select(id: HomeTab, focus: boolean, save: boolean, smooth = true): void {
     selected = id;
     for (const [k, tab] of tabs) {
       const on = k === id;
@@ -155,7 +172,8 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
       tab.tabIndex = on ? 0 : -1;
       panels.get(k)!.hidden = !on;
     }
-    if (focus) tabs.get(id)?.focus();
+    if (focus) tabs.get(id)?.focus({ preventScroll: true });
+    revealTab(smooth);
     if (save) saveHome(browserHome(), { ...loadHome(browserHome()), tab: id });
     for (const c of cards) if (c.entry.group === id) void draw(c);
   }
@@ -169,7 +187,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
       select(order[to], true, true);
     });
   }
-  if (selected !== null) select(selected, false, false);
+  if (selected !== null) select(selected, false, false, false);
 
   function renderTags(): void {
     for (const c of cards) c.tags.replaceChildren(...tagItems(c.entry));
@@ -326,6 +344,12 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     if (el.isConnected) for (const c of cards) void draw(c);
   });
   for (const g of grids) ro.observe(g);
+  // The pill's own width changes with the window: keep the selected tab whole inside it.
+  const pillRo = new ResizeObserver(() => revealTab(false));
+  pillRo.observe(tablist);
+  // A tab changes width when the web font arrives, which moves the tabs after it.
+  for (const t of tabs.values()) pillRo.observe(t);
+  void document.fonts?.ready.then(() => revealTab(false));
 
   return {
     el,
@@ -334,6 +358,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     enterParts: () => [hero.el, strip.el, how.el, eyebrow, heading, question, tablist, ...cards.map((c) => c.el)],
     refresh() {
       void readMeasured();
+      revealTab(false); // the scene is attached now, so the layout is known
       hero.refresh();
       strip.refresh();
       void how.load();
