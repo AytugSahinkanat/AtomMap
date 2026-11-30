@@ -133,6 +133,146 @@
           }
         }
       ]
+    },
+    "park_trees": {
+      "fixture": {
+        "osm_data_timestamp": "2026-11-30T09:40:48Z",
+        "points": 241,
+        "edges": 283,
+        "r": 10
+      },
+      "made_with": {
+        "date": "2026-11-30",
+        "commit": "0b9d76fdd93bdec9de7c628951458f82daf69b57 dirty",
+        "chromium": "159.0.8154.6",
+        "pyodide": "0.27.7"
+      },
+      "runs": [
+        {
+          "seed": 1,
+          "seconds": 18.5,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        },
+        {
+          "seed": 2,
+          "seconds": 18.3,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        },
+        {
+          "seed": 3,
+          "seconds": 18,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        }
+      ]
+    },
+    "billboards": {
+      "fixture": {
+        "osm_data_timestamp": "2026-11-30T10:14:17Z",
+        "points": 304,
+        "edges": 852,
+        "r": 152.4
+      },
+      "made_with": {
+        "date": "2026-11-30",
+        "commit": "0b9d76fdd93bdec9de7c628951458f82daf69b57 dirty",
+        "chromium": "159.0.8154.6",
+        "pyodide": "0.27.7"
+      },
+      "runs": [
+        {
+          "seed": 1,
+          "seconds": 21.8,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 60,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        },
+        {
+          "seed": 2,
+          "seconds": 21.4,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 61,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        },
+        {
+          "seed": 3,
+          "seconds": 21.5,
+          "over_limit": false,
+          "ok": true,
+          "totals": {
+            "Atoms_Alone": 59,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 1,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          }
+        }
+      ]
     }
   },
   "daily": [

@@ -14,7 +14,12 @@ export interface ExperimentValues {
 export interface ExperimentContext {
   /** The map's r cannot change (walking distances). */
   rReadOnly: boolean;
+  /** Billboards: r is fixed by the law, not by walking, so "choose straight line" does not apply. */
+  rByLaw?: boolean;
 }
+
+/** The reason on Billboards, where r is read-only but there is no straight line to choose. */
+export const R_BY_LAW_ERROR = "On this map r can't change: its lines follow the law along each carriageway. This card does not apply here.";
 
 export interface Experiment {
   id: string;
@@ -63,7 +68,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
     lookText: "More lines and more tangles: the rules can pick less on their own, so the atoms get more work.",
     set: (v, ctx) =>
       ctx.rReadOnly
-        ? { ok: false, error: "On walking distances r is fixed. Choose straight line on the map to try this." }
+        ? { ok: false, error: ctx.rByLaw ? R_BY_LAW_ERROR : "On walking distances r is fixed. Choose straight line on the map to try this." }
         : { ok: true, value: { ...v, r: Math.min(LAB_R_MAX, Math.round(v.r * 1.5 * 10) / 10) } },
   },
 ];

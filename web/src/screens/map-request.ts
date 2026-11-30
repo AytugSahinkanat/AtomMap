@@ -43,6 +43,17 @@ export type MapChoice =
       r: number;
     }
   | {
+      /**
+       * A Rule_Map (rule-maps spec): Place mode, one round, the edge list of the map as shown, sent as
+       * it is (the park's straight edges made by the app, or Billboards' edges from the fixture).
+       */
+      mode: 'rule_map';
+      points: readonly RequestPoint[];
+      edges: readonly Edge[];
+      /** The map's r in metres (10 for the park, 152.4 for Billboards). */
+      r: number;
+    }
+  | {
       /** Your map: the visitor's own points, one round, straight-line distance (ui requirement 8). */
       mode: 'your_map';
       points: readonly RequestPoint[];
@@ -92,6 +103,11 @@ function buildBaseRequest(choice: MapChoice, seed: number): StartPayload {
   if (choice.mode === 'channel_plan') {
     const edges = buildWallEdges(choice.points, choice.walls, choice.wallsOn, choice.r);
     return { points, mode: 'channel_plan', seed, graph: { r: choice.r, edges } };
+  }
+  if (choice.mode === 'rule_map') {
+    // The engine's mode is place. The edge list is sent, so the drawn and the sent edges are the same list.
+    const edges = choice.edges.map((e): Edge => [e[0], e[1]]);
+    return { points, mode: 'place', seed, graph: { r: choice.r, edges } };
   }
   if (choice.mode === 'your_map') {
     // The engine's mode is place. The edge list is sent, so the drawn and the sent edges are the same list.

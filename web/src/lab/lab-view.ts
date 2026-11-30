@@ -65,7 +65,7 @@ export interface LabView {
   /** Where the run bar (status, speed, skip) goes while the lab is open. */
   runSlot: HTMLElement;
   /** The map and its r: read-only on walking maps. */
-  setMap(name: string, r: { value: number; readOnly: boolean }): void;
+  setMap(name: string, r: { value: number; readOnly: boolean; /** Replaces the walking note on a read-only r (Billboards). */ note?: string }): void;
   /** Fill the controls (on opening the lab: the shown run's values). Clears the messages. */
   setControls(v: LabValues): void;
   /** The run button: its state while the simulator loads or a run goes on. */
@@ -208,6 +208,8 @@ export function createLabView(deps: LabViewDeps): LabView {
   inst.body.append(form);
   left.append(inst.el);
   let rNote = R_NOTE;
+  /** r is read-only because of a law (Billboards), not because of walking. */
+  let rByLaw = false;
 
   function readValues(): LabValues {
     const n = (t: string, d: number) => (Number.isFinite(Number(t.trim().replace("%", ""))) && t.trim() !== "" ? Number(t.trim().replace("%", "")) : d);
@@ -259,7 +261,7 @@ export function createLabView(deps: LabViewDeps): LabView {
     b.setAttribute("aria-label", `Set it up: ${x.title}`);
     b.addEventListener("click", () => {
       const now = readValues();
-      const next = x.set(now, { rReadOnly: r.input.readOnly });
+      const next = x.set(now, { rReadOnly: r.input.readOnly, rByLaw: rByLaw });
       if (!next.ok) {
         expStatus.textContent = next.error;
         return;
@@ -415,8 +417,9 @@ export function createLabView(deps: LabViewDeps): LabView {
       mapName = name;
       titleText.textContent = labBarText(mapName, null);
       r.input.readOnly = rInfo.readOnly;
+      rByLaw = rInfo.readOnly && rInfo.note !== undefined;
       r.root.classList.toggle("is-readonly", rInfo.readOnly);
-      rNote = rInfo.readOnly ? walkingRNote(rInfo.value) : R_NOTE;
+      rNote = rInfo.readOnly ? (rInfo.note ?? walkingRNote(rInfo.value)) : R_NOTE;
       r.note.textContent = rNote;
     },
     setControls(v) {

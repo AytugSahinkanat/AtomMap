@@ -16,6 +16,22 @@
 // automatically (the owner and the developer look at the numbers first).
 //
 // The file is written once, at the end, atomically. If the script stops half way, it writes nothing.
+//
+// --only <names> (rule-maps spec, task 4.1): the Rule_Map_Checks.
+//
+//   npm.cmd run check-maps -- --only park_trees,billboards
+//   npm.cmd run check-maps -- --only park_trees --dry-run     ONE run (seed 1 of the first name), nothing written
+//   npm.cmd run check-maps -- --only billboards --no-build    reuse a dist/ that was built with VITE_RULE_MAPS=1
+//
+// Allowed names: park_trees, billboards. It makes only those entries: seeds 1, 2 and 3 each, in the built
+// site, the same way as the US runs (the app's own buildRequest, the defaults, all four plans). Every run is
+// written, none repeated. A run over 60 s is written with "over_limit": true and the map stays unlisted.
+// It replaces or adds ONLY those entries of map-checks.json; the US entries, the Daily_Check and the header
+// stay byte for byte (the script re-reads its own output and writes nothing if any other byte would change).
+// The rule-map fixtures are copied into dist/ unless the build has VITE_RULE_MAPS=0. So with --only the
+// script builds dist/ itself with that variable set (one command, no way to forget it). With --no-build it
+// uses the existing dist/ and refuses when dist/fixtures lacks a named map's file. After a real --only run
+// dist/ is a rule-maps build: rebuild the default one (npm.cmd run build) if you need it.
 import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -23,6 +39,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { COMPETITORS, commitLabel } from "./record-lib.mjs";
+import { ONLY_NAMES, mergeChecks, parseOnly } from "./check-maps-lib.mjs";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(web, "..");
@@ -37,6 +54,11 @@ const US_MAPS = [
   { name: "nyc_bike_share", file: "place_nyc_bike_share.json" },
 ];
 const US_SEEDS = [1, 2, 3];
+// The Rule_Maps (--only): the check name, the fixture file and the kind validateRuleMap wants.
+const RULE_FILES = {
+  park_trees: { file: "park_trees.json", kind: "park" },
+  billboards: { file: "billboards.json", kind: "billboards" },
+};
 const DAILY_DATES = Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
 const RUN_LIMIT_MS = 10 * 60 * 1000; // a run that never ends is written as failed after 10 minutes
 const LOAD_LIMIT_MS = 5 * 60 * 1000;
@@ -62,6 +84,28 @@ function git(args) {
   return r.stdout;
 }
 
+// ---- 0. --only: the names, and a fail-fast test that the merge into the file would be clean ----
+let ONLY = null;
+try {
+  ONLY = parseOnly(process.argv.slice(2));
+  if (ONLY) mergeChecks(readFileSync(outFile, "utf8"), {});
+} catch (e) {
+  await stop(e.message);
+}
+const NO_BUILD = process.argv.includes("--no-build");
+if (ONLY) {
+  console.log(`--only ${ONLY.join(",")}: Rule_Map_Checks${DRY ? " (dry run: one run, nothing written)" : ""}`);
+  if (NO_BUILD) {
+    const missing = ONLY.filter((n) => !existsSync(join(dist, "fixtures", RULE_FILES[n].file)));
+    if (missing.length > 0) {
+      await stop(
+        `web/dist/fixtures has no ${missing.map((n) => RULE_FILES[n].file).join(", ")}. The existing dist/ is not a rule-maps build ` +
+          `(those fixtures are left out when VITE_RULE_MAPS=0). Run without --no-build: the script then builds it itself. Nothing was written.`,
+      );
+    }
+  }
+}
+
 // ---- 1. commit, build ----
 let commit;
 try {
@@ -70,9 +114,10 @@ try {
   await stop(`Cannot read the git commit: ${e.message}`);
 }
 console.log(`app commit: ${commit}`);
-if (!process.argv.includes("--no-build")) {
-  console.log("building dist (node scripts/build-site.mjs)");
-  const r = spawnSync(process.execPath, [join(web, "scripts", "build-site.mjs")], { cwd: web, stdio: "inherit" });
+if (!NO_BUILD) {
+  console.log(`building dist (node scripts/build-site.mjs${ONLY ? ", with VITE_RULE_MAPS=1" : ""})`);
+  const env = ONLY ? { ...process.env, VITE_RULE_MAPS: "1" } : process.env;
+  const r = spawnSync(process.execPath, [join(web, "scripts", "build-site.mjs")], { cwd: web, stdio: "inherit", env });
   if (r.error || r.status !== 0) await stop("The build did not finish. See the output above. Nothing was written.");
 }
 if (!existsSync(join(dist, "index.html"))) await stop("web/dist/index.html is missing. Run without --no-build.");
@@ -96,7 +141,9 @@ try {
     entry,
     `export { buildRequest } from ${src("screens/map-request.ts")};\n` +
       `export { buildDailyMap } from ${src("daily/daily-map.ts")};\n` +
-      `export { dailySeed } from ${src("run-number.ts")};\n`,
+      `export { dailySeed } from ${src("run-number.ts")};\n` +
+      `export { validateRuleMap } from ${src("data/fixtures.ts")};\n` +
+      `export { runsProblem, fixtureMatches } from ${src("data/map-checks.ts")};\n`,
   );
   await build({
     root: web,
@@ -111,7 +158,34 @@ try {
 
 // ---- 3. the requests ----
 const plan = [];
-for (const m of US_MAPS) {
+const ruleFixtures = {}; // --only: name -> the fixture as the app loads it (validateRuleMap)
+for (const name of ONLY ?? []) {
+  const { file, kind } = RULE_FILES[name];
+  const path = join(repo, "fixtures", file);
+  if (!existsSync(path)) await stop(`fixtures/${file} is missing. Nothing was written.`);
+  const bytes = readFileSync(path);
+  if (!bytes.equals(readFileSync(join(dist, "fixtures", file)))) {
+    await stop(`web/dist/fixtures/${file} differs from fixtures/${file}. Rebuild (run without --no-build). Nothing was written.`);
+  }
+  let f;
+  try {
+    f = app.validateRuleMap(JSON.parse(bytes.toString("utf8")), file, kind);
+  } catch (e) {
+    await stop(`fixtures/${file} is not a valid map file (${e.message}). Nothing was written.`);
+  }
+  ruleFixtures[name] = f;
+  for (const seed of US_SEEDS) {
+    // The map as shown: the park's straight edges under r (made by the app), Billboards' own edges.
+    plan.push({
+      kind: "rule",
+      map: name,
+      fixture: f,
+      seed,
+      request: app.buildRequest({ mode: "rule_map", points: f.points, edges: f.edges, r: f.r }, seed),
+    });
+  }
+}
+for (const m of ONLY ? [] : US_MAPS) {
   const path = join(repo, "fixtures", m.file);
   if (!existsSync(path)) await stop(`fixtures/${m.file} is missing. Nothing was written.`);
   const f = JSON.parse(readFileSync(path, "utf8"));
@@ -125,7 +199,7 @@ for (const m of US_MAPS) {
     });
   }
 }
-for (const date of DAILY_DATES) {
+for (const date of ONLY ? [] : DAILY_DATES) {
   const seed = app.dailySeed(new Date(`${date}T00:00:00Z`));
   const m = app.buildDailyMap(seed);
   plan.push({ kind: "daily", date, seed, map: m, request: app.buildRequest({ mode: "your_map", points: m.points, r: m.r }, seed) });
@@ -235,7 +309,10 @@ function summarise(outcome) {
 
 const maps = {};
 const daily = [];
-const toRun = DRY ? [plan.find((p) => p.kind === "us"), plan.find((p) => p.kind === "daily")] : plan;
+const ruleEntries = {};
+const toRun = ONLY
+  ? DRY ? [plan[0]] : plan
+  : DRY ? [plan.find((p) => p.kind === "us"), plan.find((p) => p.kind === "daily")] : plan;
 for (const [i, p] of toRun.entries()) {
   let outcome;
   let restart = false;
@@ -246,14 +323,39 @@ for (const [i, p] of toRun.entries()) {
     restart = true;
   }
   const s = summarise(outcome);
-  const label = p.kind === "us" ? `${p.map}, seed ${p.seed}` : `daily ${p.date} (seed ${p.seed})`;
-  const totals = s.totals ? COMPETITORS.map((n) => s.totals[n] ?? "-").join("/") : "-";
-  const share = s.quantum_share?.Hybrid !== undefined ? ` hybrid quantum share ${(s.quantum_share.Hybrid * 100).toFixed(1)}%` : "";
-  console.log(
-    `[${i + 1}/${toRun.length}] ${label}: ${s.ok ? "ok" : "FAILED"}, ${s.seconds} s, totals ${totals}${share}` +
-      `${s.over_limit ? `  OVER THE ${LIMIT_SECONDS} s LIMIT` : ""}${s.error ? ` (${s.error})` : ""}`,
-  );
-  if (p.kind === "us") {
+  const label = p.kind === "daily" ? `daily ${p.date} (seed ${p.seed})` : `${p.map}, seed ${p.seed}`;
+  if (p.kind === "rule") {
+    // One line per run: map, seed, seconds, status, the four totals and the four quantum shares (simulation).
+    const names = COMPETITORS.join("/");
+    const tot = s.totals ? COMPETITORS.map((n) => s.totals[n] ?? "-").join("/") : "-";
+    const sh = s.quantum_share ? COMPETITORS.map((n) => (s.quantum_share[n] === undefined ? "-" : `${(s.quantum_share[n] * 100).toFixed(1)}%`)).join("/") : "-";
+    console.log(
+      `[${i + 1}/${toRun.length}] map ${p.map}, seed ${p.seed}, ${s.seconds} s, ${s.ok ? "ok" : "FAILED"}${s.over_limit ? ` (OVER THE ${LIMIT_SECONDS} s LIMIT)` : ""}` +
+        `, totals ${names} = ${tot}, quantum share ${names} = ${sh} (simulation)${s.error ? ` (${s.error})` : ""}`,
+    );
+  } else {
+    const totals = s.totals ? COMPETITORS.map((n) => s.totals[n] ?? "-").join("/") : "-";
+    const share = s.quantum_share?.Hybrid !== undefined ? ` hybrid quantum share ${(s.quantum_share.Hybrid * 100).toFixed(1)}%` : "";
+    console.log(
+      `[${i + 1}/${toRun.length}] ${label}: ${s.ok ? "ok" : "FAILED"}, ${s.seconds} s, totals ${totals}${share}` +
+        `${s.over_limit ? `  OVER THE ${LIMIT_SECONDS} s LIMIT` : ""}${s.error ? ` (${s.error})` : ""}`,
+    );
+  }
+  if (p.kind === "rule") {
+    // What the gate's fixtureMatches reads: the data timestamp, the point count, `edges` (the edges of the
+    // map as shown) and r. `made_with` says when, with what, the runs were made (the header of the file is not touched).
+    ruleEntries[p.map] ??= {
+      fixture: {
+        osm_data_timestamp: p.fixture.source.osm_data_timestamp,
+        points: p.fixture.points.length,
+        edges: p.fixture.edges.length,
+        r: p.fixture.r,
+      },
+      made_with: { date: new Date().toISOString().slice(0, 10), commit, chromium: chromiumVersion, pyodide },
+      runs: [],
+    };
+    ruleEntries[p.map].runs.push({ seed: p.seed, ...s });
+  } else if (p.kind === "us") {
     maps[p.map] ??= {
       fixture: {
         osm_data_timestamp: p.fixture.source.osm_data_timestamp,
@@ -279,7 +381,38 @@ for (const [i, p] of toRun.entries()) {
 
 if (DRY) {
   await cleanup();
-  console.log(`\nDRY RUN: ${toRun.length} runs, nothing was written (${outFile} is untouched).`);
+  console.log(`\nDRY RUN: ${toRun.length} run${toRun.length === 1 ? "" : "s"}, nothing was written (${outFile} is untouched).`);
+  if (ONLY && !NO_BUILD) console.log("web/dist is now a build made with VITE_RULE_MAPS=1 (the same as the default build). Rebuild it if you need it: npm.cmd run build");
+  process.exit(0);
+}
+
+// ---- 6a. --only: merge only the named entries, byte for byte elsewhere ----
+if (ONLY) {
+  let text;
+  try {
+    text = mergeChecks(readFileSync(outFile, "utf8"), ruleEntries);
+  } catch (e) {
+    await stop(e.message, 1);
+  }
+  const tmpOnly = `${outFile}.tmp`;
+  try {
+    writeFileSync(tmpOnly, text);
+    renameSync(tmpOnly, outFile);
+  } catch (e) {
+    rmSync(tmpOnly, { force: true });
+    await stop(`Could not write ${outFile} (${e.message}).`);
+  }
+  await cleanup();
+  console.log(`\nWrote only ${ONLY.join(", ")} in ${outFile}. Every other entry is unchanged.`);
+  // The gate's own logic (runsProblem, then fixtureMatches), on what was just written.
+  for (const name of ONLY) {
+    const entry = ruleEntries[name];
+    const reason = app.runsProblem(entry) ?? (app.fixtureMatches(entry, ruleFixtures[name]) ? null : "the check does not match the fixture");
+    console.log(`${name}: ${reason === null ? "listed" : `not listed: ${reason}`} (listing also needs a build without VITE_RULE_MAPS=0)`);
+  }
+  const runs = Object.values(ruleEntries).flatMap((m) => m.runs);
+  console.log(`${runs.length} runs, ${runs.filter((r) => !r.ok).length} failed, ${runs.filter((r) => r.over_limit).length} over the ${LIMIT_SECONDS} s limit.`);
+  console.log("web/dist is now a build made with VITE_RULE_MAPS=1 (the same as the default build). Rebuild it if you need it: npm.cmd run build");
   process.exit(0);
 }
 

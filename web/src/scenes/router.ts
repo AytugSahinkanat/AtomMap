@@ -11,9 +11,9 @@
 // Anything else is the Choose_Scene, so every string gives a valid route.
 
 import { CODE_AREA } from "../settings";
-export type MapSlug = "hall" | "kadikoy" | "sf-bus" | "nyc-bike" | "your-map" | "today";
+export type MapSlug = "hall" | "kadikoy" | "sf-bus" | "nyc-bike" | "park-trees" | "billboards" | "your-map" | "today";
 
-export const MAP_SLUGS: readonly MapSlug[] = ["hall", "kadikoy", "sf-bus", "nyc-bike", "your-map", "today"];
+export const MAP_SLUGS: readonly MapSlug[] = ["hall", "kadikoy", "sf-bus", "nyc-bike", "park-trees", "billboards", "your-map", "today"];
 
 export type MapScene = "map" | "run" | "results" | "lab";
 

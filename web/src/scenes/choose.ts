@@ -316,6 +316,16 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
       const data = await card.entry.load(s);
       if (token !== card.token) return;
       card.desc.textContent = data.description;
+      // A short count under the description, only for a map that has one (Park_Trees: "241 spots").
+      if (data.countLabel !== undefined) {
+        let count = card.el.querySelector<HTMLElement>(".map-card-count");
+        if (count === null) {
+          count = document.createElement("p");
+          count.className = "map-card-count muted";
+          card.desc.after(count);
+        }
+        count.textContent = data.countLabel;
+      }
       card.open.setAttribute("aria-label", `Open ${card.entry.name}, ${data.count} points`);
       card.open.disabled = false;
       card.status.hidden = true;

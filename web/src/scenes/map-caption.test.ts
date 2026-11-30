@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
 import { formatCount, mapCaption } from "./map-caption";
 import { MAPS, type ChipState } from "./maps";
-import { PLACES } from "../settings";
+import { ALL_PLACES } from "../settings";
 import { todayMap } from "../daily/today";
 
 const FIXTURES = import.meta.glob("../../../fixtures/*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -77,13 +77,15 @@ describe("the caption of every Released_Map equals its data (Requirement 38.1)",
       it(`${entry.slug}, walls ${chips.walls}, walking ${chips.walking}`, async () => {
         const cs = { ...chips, r: entry.slug === "your-map" ? 20 : chips.r };
         const d = await entry.load(cs);
-        const place = PLACES.find((p) => p.slug === entry.slug);
+        const place = ALL_PLACES.find((p) => p.slug === entry.slug);
         const r =
-          place !== undefined
-            ? (fixtureJson(place.file) as { r: number }).r
-            : entry.slug === "today"
-              ? todayMap().r
-              : cs.r;
+          entry.slug === "billboards"
+            ? 500 // the caption says "500 feet"; the fixture holds the same law in metres (152.4)
+            : place !== undefined
+              ? (fixtureJson(place.file) as { r: number }).r
+              : entry.slug === "today"
+                ? todayMap().r
+                : cs.r;
         const text = mapCaption(entry, cs, { points: d.points.length, edges: d.edges.length, r, noun: place?.noun ?? "points" });
         expect(d.count).toBe(d.points.length);
         const want = [formatCount(d.points.length), formatCount(d.edges.length)];

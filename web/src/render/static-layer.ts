@@ -24,6 +24,38 @@ export interface StaticPoint {
   y: number;
 }
 
+type Poly = readonly (readonly [number, number])[];
+
+/** The Rule_Maps' background (rule-maps spec, Requirements 4.2 and 8.2). Polylines and rings in metres. */
+export interface Backdrop {
+  /** Closed rings, a thin line: the park's outline. */
+  outline?: readonly Poly[];
+  /** Closed rings in the street style: the park's buildings. (The paths and the carriageways are the scene's `streets`.) */
+  buildings?: readonly Poly[];
+  /** Closed rings in a darker fill: the park's water. */
+  water?: readonly Poly[];
+  /** Existing_Trees: small hollow muted circles, faint. Not Points. */
+  trees?: readonly (readonly [number, number])[];
+  /** Open polylines, thinner and dimmer: the ramps of Billboards. */
+  ramps?: readonly Poly[];
+  /** A short line from each Billboard_Site in the way it faces; `deg` is a compass bearing (0 = north, clockwise). */
+  ticks?: readonly { x: number; y: number; deg: number }[];
+}
+
+/** Colours of the Rule_Maps' background. Muted, never teal: nothing here glows. */
+export const BACKDROP_COLOURS = {
+  outline: 'rgba(143, 140, 184, 0.5)',
+  water: 'rgba(5, 6, 12, 0.6)',
+  trees: 'rgba(143, 140, 184, 0.35)',
+  ramps: 'rgba(143, 140, 184, 0.16)',
+  tick: 'rgba(143, 140, 184, 0.95)',
+} as const;
+
+/** A billboard tick starts just outside the Point and is this long, in CSS pixels. */
+export const TICK_LENGTH_PX = 9;
+const TICK_START_PX = 6.5;
+const TICK_WIDTH_PX = 2;
+
 /** Everything the static layer draws. World units are metres, y points up. */
 export interface StaticScene {
   /** Used to find the ends of each edge. */
@@ -34,6 +66,8 @@ export interface StaticScene {
   walls?: readonly Wall[];
   /** Place only. Polylines in metres. */
   streets?: readonly (readonly (readonly [number, number])[])[];
+  /** Rule_Maps only: the park or the freeways drawn under everything else. */
+  backdrop?: Backdrop;
   /**
    * Your map only. The view fits these bounds instead of the Points, so an empty map still has a view.
    * rame draws the drawing area (from 0, 0 to width, height) as a thin rectangle.
@@ -168,6 +202,8 @@ function drawFrameAndStreets(ctx: CanvasRenderingContext2D, scene: StaticScene, 
     stats.frame = 1;
   }
 
+  if (scene.backdrop) drawBackdrop(ctx, scene.backdrop, view);
+
   // Streets, under everything else.
   const streets = scene.streets ?? [];
   if (streets.length > 0) {
@@ -184,6 +220,74 @@ function drawFrameAndStreets(ctx: CanvasRenderingContext2D, scene: StaticScene, 
     ctx.lineWidth = 1;
     ctx.stroke();
     stats.streets = 1;
+  }
+}
+
+function tracePolys(ctx: CanvasRenderingContext2D, polys: readonly Poly[], view: View, closed: boolean): void {
+  ctx.beginPath();
+  for (const line of polys) {
+    if (line.length < 2) continue;
+    ctx.moveTo(toScreenX(view, line[0][0]), toScreenY(view, line[0][1]));
+    for (let i = 1; i < line.length; i++) ctx.lineTo(toScreenX(view, line[i][0]), toScreenY(view, line[i][1]));
+    if (closed) ctx.closePath();
+  }
+}
+
+/** The Rule_Maps' background: water, outline, buildings, ramps, Existing_Trees, billboard ticks. One path per style. */
+function drawBackdrop(ctx: CanvasRenderingContext2D, b: Backdrop, view: View): void {
+  ctx.setLineDash([]);
+  if (b.water && b.water.length > 0) {
+    tracePolys(ctx, b.water, view, true);
+    ctx.fillStyle = BACKDROP_COLOURS.water;
+    ctx.fill();
+  }
+  if (b.outline && b.outline.length > 0) {
+    tracePolys(ctx, b.outline, view, true);
+    ctx.strokeStyle = BACKDROP_COLOURS.outline;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  if (b.buildings && b.buildings.length > 0) {
+    tracePolys(ctx, b.buildings, view, true);
+    ctx.strokeStyle = STATIC_COLOURS.street;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  if (b.ramps && b.ramps.length > 0) {
+    tracePolys(ctx, b.ramps, view, false);
+    ctx.strokeStyle = BACKDROP_COLOURS.ramps;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+  if (b.trees && b.trees.length > 0) {
+    ctx.beginPath();
+    for (const [x, y] of b.trees) {
+      const sx = toScreenX(view, x);
+      const sy = toScreenY(view, y);
+      ctx.moveTo(sx + 2.5, sy);
+      ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+    }
+    ctx.strokeStyle = BACKDROP_COLOURS.trees;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  if (b.ticks && b.ticks.length > 0) {
+    ctx.beginPath();
+    for (const t of b.ticks) {
+      const rad = (t.deg * Math.PI) / 180;
+      // World y points up and the screen's down, so a bearing's north part is a negative screen y.
+      const dx = Math.sin(rad);
+      const dy = -Math.cos(rad);
+      const sx = toScreenX(view, t.x);
+      const sy = toScreenY(view, t.y);
+      ctx.moveTo(sx + dx * TICK_START_PX, sy + dy * TICK_START_PX);
+      ctx.lineTo(sx + dx * (TICK_START_PX + TICK_LENGTH_PX), sy + dy * (TICK_START_PX + TICK_LENGTH_PX));
+    }
+    ctx.strokeStyle = BACKDROP_COLOURS.tick;
+    ctx.lineWidth = TICK_WIDTH_PX;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+    ctx.lineCap = 'round';
   }
 }
 

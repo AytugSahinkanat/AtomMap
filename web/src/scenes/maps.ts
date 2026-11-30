@@ -4,11 +4,11 @@
 // The wifi hall, Kadikoy cafés, the two US maps, Your map and Today's map. A US map is listed only
 // with a passing, matching Map_Check (Requirement 13.6); without one it is not shown at all.
 
-import { loadHero, loadPlace, loadWalls } from "../data/fixtures";
+import { loadHero, loadPlace, loadWalls, type PlaceFixture } from "../data/fixtures";
 import { buildStraightEdges } from "../edges/straight";
 import { buildWallEdges } from "../edges/walls";
-import { PLACE_R_M, POINT_LIMIT, YOUR_MAP_AREA_M, YOUR_R_DEFAULT, placeOf } from "../settings";
-import { atomsNotNeeded, atomsNotNeededNote, fixtureMatches, mapCheck, runsProblem } from "../data/map-checks";
+import { PLACE_R_M, POINT_LIMIT, RULE_MAPS, YOUR_MAP_AREA_M, YOUR_R_DEFAULT, placeOf } from "../settings";
+import { atomsNotNeeded, atomsNotNeededNote, fixtureMatches, mapCheck, runsProblem, type ChecksFile } from "../data/map-checks";
 import type { PreviewData } from "./card-preview";
 import type { MapSlug } from "./router";
 import { todayMap, todayProgressLine, todayText } from "../daily/today";
@@ -27,6 +27,9 @@ const chips: Record<MapSlug, ChipState> = {
   kadikoy: { walking: true, walls: false, r: PLACE_R_M },
   "sf-bus": { walking: true, walls: false, r: 244 },
   "nyc-bike": { walking: true, walls: false, r: 305 },
+  // The Rule_Maps have no Card_Chips. Park_Trees is straight line; Billboards uses its fixture's own edges.
+  "park-trees": { walking: false, walls: false, r: 10 },
+  billboards: { walking: true, walls: false, r: 152.4 },
   "your-map": { walls: false, walking: false, r: YOUR_R_DEFAULT },
   today: { walls: false, walking: false, r: 10 },
 };
@@ -63,6 +66,8 @@ export interface CardData extends PreviewData {
   count: number;
   /** The one-line description, with the numbers of the data. */
   description: string;
+  /** A short count shown under the description when the map has one ("241 spots" on Park_Trees). */
+  countLabel?: string;
 }
 
 export type MapGroup = "places" | "rules" | "own";
@@ -130,6 +135,109 @@ const US_MAPS: readonly { entry: MapEntry; name: "sf_bus_stops" | "nyc_bike_shar
   { entry: usMap("nyc-bike", "nyc_bike_share", "New York bike-share stations (Greenwich Village)", "stations", "New York"), name: "nyc_bike_share" },
 ];
 
+// ---- the Rule_Maps (rule-maps spec) ----
+
+export type RuleMapName = "park_trees" | "billboards";
+
+/**
+ * True when a Rule_Map is listed: RULE_MAPS is on in this build and its committed Rule_Map_Check
+ * passes (Requirement 9.1). `on` and `file` are for tests. Whether the check was made on this
+ * version of the fixture is checked when the map loads, as for the US maps.
+ */
+export function ruleListed(name: RuleMapName, on: boolean = RULE_MAPS, file?: ChecksFile): boolean {
+  return on && runsProblem(mapCheck(name, file)) === null;
+}
+
+/** The order the freeways are named on the card (the design's order). Refs not in it follow, in file order. */
+const FREEWAY_ORDER = ["I 94", "I 35W", "MN 55", "MN 65"];
+
+/** "I-94, I-35W, MN 55 and MN 65": the refs of the fixture's carriageways, once each. */
+export function freewayNames(allRefs: readonly string[]): string {
+  const refs = [...new Set(allRefs)];
+  const rank = (r: string): number => (FREEWAY_ORDER.includes(r) ? FREEWAY_ORDER.indexOf(r) : FREEWAY_ORDER.length);
+  const named = refs
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
+    .map(({ r }) => r.replace(/^I (\d)/, "I-$1"));
+  return named.length <= 1 ? (named[0] ?? "") : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+}
+
+/** The text of the Park_Trees card (Requirement 4.3), with the park's name and r from the fixture. */
+export function parkCardText(park: string, r: number): string {
+  return (
+    `Candidate planting spots in ${park}, Minneapolis, away from paths, buildings, water, playgrounds and pitches. ` +
+    `Two trees closer than ${r} m can't both be planted. Existing trees count as planted: no spot is within ${r} m of one. ` +
+    "The spots are placed by a script, the park is real."
+  );
+}
+
+/** The text of the Billboards card (Requirement 8.3), with the freeways and r from the fixture. */
+export function billboardsCardText(freeways: string, r: number): string {
+  return (
+    `Possible billboard sites along ${freeways} in Minneapolis. ` +
+    `Two signs facing the same traffic closer than 500 feet (${r} m) along the freeway can't both stand. ` +
+    "The sites are placed by a script, the freeways are real."
+  );
+}
+
+/** The source line of the Billboards card (Requirement 8.3), word for word. */
+export const BILLBOARDS_SOURCE =
+  "Rule: Minnesota Statutes 173.16, subd. 4(b)(1). Every site is treated as commercial or industrial land; zoning and city sign rules are not modelled. Map data © OpenStreetMap contributors (ODbL).";
+
+/** A Rule_Map's fixture must be the one its Map_Check was made on (Requirement 9.1). */
+function ruleFixture(name: RuleMapName, label: string): (f: PlaceFixture) => void {
+  return (f) => {
+    if (!fixtureMatches(mapCheck(name), f)) throw new MapGateError(`The check of ${label} is for another version of its data.`);
+  };
+}
+
+const parkCheck = ruleFixture("park_trees", "Park trees");
+const billboardsCheck = ruleFixture("billboards", "Billboards");
+
+const PARK_TREES: MapEntry = {
+  slug: "park-trees",
+  group: "rules",
+  shortName: "Loring Park",
+  isNew: true,
+  name: "Park trees",
+  title: "Park trees, Loring Park",
+  chip: "none",
+  credit: "© OpenStreetMap contributors",
+  note: () => (atomsNotNeeded(mapCheck("park_trees")) ? atomsNotNeededNote("park") : null),
+  async load() {
+    const f = await loadPlace("park_trees");
+    parkCheck(f);
+    const edges = f.edges ?? [];
+    const n = f.points.length;
+    const park = f.rule?.parkName ?? "the park";
+    return { points: f.points, edges, count: n, description: parkCardText(park, f.r), countLabel: `${n} spots` };
+  },
+};
+
+const BILLBOARDS: MapEntry = {
+  slug: "billboards",
+  group: "rules",
+  shortName: "Minneapolis freeways",
+  isNew: true,
+  name: "Billboards",
+  title: "Billboards, Minneapolis freeways",
+  chip: "none",
+  credit: BILLBOARDS_SOURCE,
+  note: () => (atomsNotNeeded(mapCheck("billboards")) ? atomsNotNeededNote("billboards") : null),
+  async load() {
+    const f = await loadPlace("billboards");
+    billboardsCheck(f);
+    const edges = f.edges ?? [];
+    const n = f.points.length;
+    return { points: f.points, edges, count: n, description: billboardsCardText(freewayNames(f.rule?.refs ?? []), f.r) };
+  },
+};
+
+const RULE_ENTRIES: readonly { entry: MapEntry; name: RuleMapName }[] = [
+  { entry: PARK_TREES, name: "park_trees" },
+  { entry: BILLBOARDS, name: "billboards" },
+];
+
 export const MAPS: readonly MapEntry[] = [
   {
     slug: "hall",
@@ -172,6 +280,8 @@ export const MAPS: readonly MapEntry[] = [
     },
   },
   ...US_MAPS.filter((m) => usListed(m.name)).map((m) => m.entry),
+  // The Rule_Maps: only with RULE_MAPS on and a passing Rule_Map_Check (Requirement 9.1).
+  ...RULE_ENTRIES.filter((m) => ruleListed(m.name)).map((m) => m.entry),
   {
     slug: "your-map",
     group: "own",

@@ -406,11 +406,126 @@ async function codeFlow() {
   }
 }
 
+/**
+ * The two Rule_Maps (rule-maps spec, Requirement 11.5). Whether the build lists them is told by
+ * VITE_RULE_MAPS=0 in this process (on unless it is "0", the same rule the build uses), and the page must agree with it.
+ * With the switch on (the default): each map opens from its card in the "Rules from real life" tab, its Map_Caption
+ * shows the real counts while the Map_Opening plays, the Billboards card carries its note; Park trees
+ * runs, the Results_Scene follows, all four cards show the quantum share (0% too) and, when the hybrid's
+ * share is 0, the "atoms were not needed" note shows on the card and in the Answer_Box. With the switch
+ * off (VITE_RULE_MAPS=0) the part says it is skipped and checks that neither map is listed and that their routes open the
+ * Choose_Scene.
+ */
+async function ruleFlow() {
+  const name = "rule maps";
+  const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const on = process.env.VITE_RULE_MAPS !== "0";
+  const fixture = (f) => JSON.parse(readFileSync(join(web, "..", "fixtures", f), "utf8"));
+  const park = fixture("park_trees.json");
+  let parkPairs = 0;
+  for (let i = 0; i < park.points.length; i++)
+    for (let j = i + 1; j < park.points.length; j++) {
+      const dx = park.points[i].x - park.points[j].x, dy = park.points[i].y - park.points[j].y;
+      if (Math.hypot(dx, dy) < park.r) parkPairs++;
+    }
+  const bill = fixture("billboards.json");
+  const fmt = (n) => n.toLocaleString("en-US");
+  const MAPS = [
+    { slug: "park-trees", title: "Park trees", caption: `Loring Park · ${fmt(park.points.length)} planting spots · ${fmt(parkPairs)} pairs closer than 10 m`, run: true },
+    { slug: "billboards", title: "Billboards", caption: `Minneapolis freeways · ${fmt(bill.points.length)} billboard sites · ${fmt(bill.edges.length)} pairs closer than 500 feet along the road`, run: false },
+  ];
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  await ctx.addInitScript(instrument);
+  try {
+    if (!on) {
+      console.log(`smoke (${name}): SKIPPED THIS PART, this is the VITE_RULE_MAPS=0 build, so it does not list the two maps; checking that they are not listed`);
+      const page = await ctx.newPage();
+      page.on("request", (r) => urls.push(r.url()));
+      page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+      await page.goto(origin + "/", { timeout: 30_000 });
+      await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
+      for (const m of MAPS) {
+        const n = await page.locator(`.map-card[data-slug="${m.slug}"]`).count();
+        if (n !== 0) bad(`${m.title} has a card in the VITE_RULE_MAPS=0 build`);
+        await page.goto(`${origin}/#/map/${m.slug}`);
+        await page.waitForTimeout(1500);
+        const flow = await page.locator("main.mapflow").count();
+        const heading = await page.getByRole("heading", { name: "Choose a map" }).isVisible();
+        if (flow !== 0 || !heading) bad(`the route of ${m.title} did not open the Choose_Scene (main.mapflow ${flow}, heading ${heading})`);
+      }
+      say("neither map is listed and both routes open the Choose_Scene");
+      return;
+    }
+    for (const m of MAPS) {
+      const page = await ctx.newPage();
+      page.on("request", (r) => urls.push(r.url()));
+      page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+      await page.goto(origin + "/", { timeout: 30_000 });
+      await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
+      await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
+      const card = page.locator(`.map-card[data-slug="${m.slug}"]`);
+      if ((await card.count()) !== 1) { bad(`${m.title} has no card in a build with rule maps on (default)`); await page.close(); continue; }
+      await card.locator(".map-card-status").waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
+      if (m.slug === "billboards") {
+        const note = (await card.locator(".map-card-note").textContent()) ?? "";
+        say(`Billboards card note: "${note.slice(0, 90)}"`);
+        if (!/the atoms were not needed/.test(note) || !(await card.locator(".map-card-note").isVisible())) bad(`the Billboards card shows no "atoms were not needed" note ("${note}")`);
+      }
+      await card.locator(".map-card-open").click({ timeout: 30_000 });
+      await page.waitForSelector('main.mapflow .map-wrap[data-opening="playing"]', { timeout: LOAD });
+      const caption = ((await page.locator("main.mapflow .map-caption").first().textContent()) ?? "").trim();
+      say(`${m.title}: Map_Opening playing, caption "${caption}"`);
+      if (caption !== m.caption) bad(`${m.title}: the Map_Caption says "${caption}", expected "${m.caption}"`);
+      await page.waitForSelector('main.mapflow .map-wrap[data-opening="done"]', { timeout: 15_000 });
+      say(`${m.title}: Map_Opening done`);
+      if (m.run) {
+        const run = page.getByRole("button", { name: "Run", exact: true });
+        await run.waitFor({ state: "visible", timeout: LOAD });
+        await page.waitForFunction(() => window.__readyAt !== null, undefined, { timeout: LOAD });
+        await run.click({ timeout: LOAD });
+        const skipBtn = page.getByRole("button", { name: "Skip to the end" });
+        await skipBtn.waitFor({ state: "visible", timeout: RUN });
+        await skipBtn.click({ timeout: RUN });
+        await page.waitForFunction(
+          () => document.querySelector('main.mapflow[data-scene="results"]') && document.querySelectorAll('[role="radiogroup"] .score-card[data-state="ready"]').length === 4,
+          undefined,
+          { timeout: RUN },
+        );
+        const cards = page.locator('[role="radiogroup"] .score-card[data-state="ready"]');
+        const shares = (await cards.locator(".score-share").allTextContents()).map((t) => t.trim());
+        say(`${m.title}: four ready cards, shares ${shares.join(" / ")}`);
+        if ((await cards.count()) !== 4) bad(`${m.title}: expected 4 ready cards`);
+        if (shares.length !== 4 || !shares.every((t) => /^Quantum share: \d+(\.\d+)?%$/.test(t))) bad(`${m.title}: the four cards do not all show the quantum share ("${shares.join("; ")}")`);
+        const hybrid = cards.filter({ has: page.locator('.score-title[data-plan="Hybrid"]') });
+        const hybridShare = ((await hybrid.locator(".score-share").textContent()) ?? "").trim();
+        const cardNote = await hybrid.locator(".score-note").allTextContents();
+        const answerNote = page.locator(".answer-note");
+        const answerText = (await answerNote.isVisible()) ? ((await answerNote.textContent()) ?? "") : "";
+        say(`${m.title}: hybrid "${hybridShare}", card notes ${JSON.stringify(cardNote)}, answer note "${answerText.slice(0, 80)}"`);
+        if (hybridShare === "Quantum share: 0%") {
+          if (!cardNote.some((t) => t === "atoms weren't needed on this map")) bad(`${m.title}: the hybrid card has a 0% share and no "atoms weren't needed on this map" note`);
+          if (!/the atoms were not needed\./.test(answerText)) bad(`${m.title}: the Answer_Box has no "atoms were not needed" note ("${answerText}")`);
+        } else {
+          if (cardNote.some((t) => /needed/.test(t))) bad(`${m.title}: the hybrid card says atoms were not needed with a share of ${hybridShare}`);
+          say(`${m.title}: the hybrid share was not 0 in this run, so the not-needed notes were not expected`);
+        }
+      }
+      await page.close();
+    }
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx.close();
+  }
+}
+
 try {
   await flow("motion", "no-preference");
   await flow("reduced motion", "reduce");
   await openingFlow(false);
   await openingFlow(true);
+  await ruleFlow();
   await codeFlow();
 } finally {
   await browser.close();

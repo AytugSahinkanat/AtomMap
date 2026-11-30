@@ -638,5 +638,419 @@
       "skipped_tiles": 0,
       "status": "ok"
     }
+  ],
+  "added": [
+    {
+      "id": "rule-maps",
+      "protocol": {
+        "text": "Fixed before any run. Where: the built site, in Chromium driven by Playwright, with the same worker.js and Pyodide a visitor gets. One worker, runs one after the other. Maps, in this order: Park trees (straight line, r 10 m) and Billboards (the fixture's edges, Minnesota Statutes 173.16, subd. 4(b)(1)). Seeds 1 to 10 for each map, 20 runs in total, in that order. Each request is built by the app's own request builder with no settings (the measured defaults) and all four plans. Every run is written, none is repeated. These runs come after the first 30 and do not change them."
+      },
+      "date": "2026-11-30",
+      "commit": "0b9d76fdd93bdec9de7c628951458f82daf69b57 dirty",
+      "chromium": "159.0.8154.6",
+      "pyodide": "0.27.7",
+      "runs": [
+        {
+          "seed": 1,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 2,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 3,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 4,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 5,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 6,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 7,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 8,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 9,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 117,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 10,
+          "map": "park_trees",
+          "picks": {
+            "Atoms_Alone": 118,
+            "Hybrid": 125,
+            "Annealing_Rules": 125,
+            "Coin_Flip_Rules": 125
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 1,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 60,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 2,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 61,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 3,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 59,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 4,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 62,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 5,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 61,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 6,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 61,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 7,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 60,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 8,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 62,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 9,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 62,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        },
+        {
+          "seed": 10,
+          "map": "billboards",
+          "picks": {
+            "Atoms_Alone": 63,
+            "Hybrid": 79,
+            "Annealing_Rules": 79,
+            "Coin_Flip_Rules": 79
+          },
+          "quantum_share": {
+            "Atoms_Alone": 100,
+            "Hybrid": 0,
+            "Annealing_Rules": 0,
+            "Coin_Flip_Rules": 0
+          },
+          "atoms_not_needed": true,
+          "splits": 0,
+          "skipped_tiles": 0,
+          "status": "ok"
+        }
+      ]
+    }
   ]
 }

@@ -21,7 +21,11 @@ export interface CheckRun {
   error?: string;
 }
 export interface MapCheck {
-  fixture: { osm_data_timestamp: string; points: number; walking_edges: number; r: number };
+  /**
+   * What the check was made on. The US maps record `walking_edges`; a Rule_Map records `edges`, the
+   * number of edges of the map as shown (rule-maps spec, "Hidden until green").
+   */
+  fixture: { osm_data_timestamp: string; points: number; walking_edges?: number; edges?: number; r: number };
   runs: CheckRun[];
 }
 export interface ChecksFile {
@@ -31,7 +35,9 @@ export interface ChecksFile {
 export interface FixtureId {
   r: number;
   points: readonly unknown[];
-  walking_edges: readonly unknown[];
+  walking_edges?: readonly unknown[];
+  /** Rule_Maps: the edges of the map as shown. */
+  edges?: readonly unknown[];
   source: { osm_data_timestamp: string };
 }
 
@@ -52,10 +58,16 @@ export function runsProblem(check: MapCheck | undefined): string | null {
 /** True when the Map_Check was made on this fixture (Requirement 13.5: not "another version"). */
 export function fixtureMatches(check: MapCheck | undefined, f: FixtureId): boolean {
   if (!check?.fixture) return false;
+  // A check with `edges` is a Rule_Map's: compare with the edges of the map as shown. Any other
+  // check (the US maps) compares `walking_edges`, as before.
+  const edgesMatch =
+    check.fixture.edges !== undefined
+      ? f.edges !== undefined && check.fixture.edges === f.edges.length
+      : f.walking_edges !== undefined && check.fixture.walking_edges === f.walking_edges.length;
   return (
     check.fixture.osm_data_timestamp === f.source.osm_data_timestamp &&
     check.fixture.points === f.points.length &&
-    check.fixture.walking_edges === f.walking_edges.length &&
+    edgesMatch &&
     check.fixture.r === f.r
   );
 }
@@ -66,15 +78,33 @@ export function atomsNotNeeded(check: MapCheck | undefined): boolean {
   return CHECK_SEEDS.every((seed) => check!.runs.find((r) => r.seed === seed)?.quantum_share?.Hybrid === 0);
 }
 
-/** The note of Requirement 13.4, in plain words, as a contrast with the hall and Kadıköy. */
-export function atomsNotNeededNote(noun: "stops" | "stations"): string {
-  return (
-    "In our runs on this map the rules made every pick, so the atoms were not needed. " +
-    `The ${noun} line up along the streets, and the rules solve such chains on their own.`
-  );
+/**
+ * Why the atoms were not needed on a map, for `atomsNotNeededNote`: the two US maps (their points
+ * line up along streets), Billboards (the sites line up along each carriageway) and Park_Trees,
+ * for which the design knows no reason.
+ */
+export type NotNeededReason = "stops" | "stations" | "billboards" | "park";
+
+/** The note of Requirement 13.4 and 8.4, in plain words, as a contrast with the hall and Kadıköy. */
+export function atomsNotNeededNote(reason: NotNeededReason): string {
+  const first = "In our runs on this map the rules made every pick, so the atoms were not needed.";
+  if (reason === "park") return first;
+  if (reason === "billboards") return `${first} The sites line up along each carriageway, and the rules solve such chains on their own.`;
+  return `${first} The ${reason} line up along the streets, and the rules solve such chains on their own.`;
 }
 
 const committed = checksFile as ChecksFile;
+
+/**
+ * The note for the Answer_Box of a Rule_Map (rule-maps spec, 8.4): its text when the Rule_Map_Check
+ * gives the Hybrid a 0 share in all three seeds, else null. Null for every other map, so the US
+ * maps' Answer_Box does not change.
+ */
+export function ruleAnswerNote(name: string, file: ChecksFile = committed): string | null {
+  const reason: NotNeededReason | null = name === "billboards" ? "billboards" : name === "park_trees" ? "park" : null;
+  if (reason === null || !atomsNotNeeded(file.maps?.[name])) return null;
+  return atomsNotNeededNote(reason);
+}
 
 /** The committed Map_Check of a US map (by fixture name), or undefined. `file` is for tests. */
 export function mapCheck(name: string, file: ChecksFile = committed): MapCheck | undefined {

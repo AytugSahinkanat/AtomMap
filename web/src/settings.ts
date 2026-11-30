@@ -51,17 +51,30 @@ export const PLACES = [
   { label: 'New York bike-share stations (Greenwich Village)', name: 'nyc_bike_share', file: 'place_nyc_bike_share.json', slug: 'nyc-bike', noun: 'stations' },
 ] as const;
 
+/**
+ * The two Rule_Maps (rule-maps spec): Place maps whose rule comes from a real rule. Kept apart from
+ * PLACES, which is the six-map base. The file is the map fixture in fixtures/, copied into the site
+ * only in a build with RULE_MAPS on.
+ */
+export const RULE_PLACES = [
+  { label: 'Loring Park, Minneapolis', name: 'park_trees', file: 'park_trees.json', slug: 'park-trees', noun: 'planting spots' },
+  { label: 'Minneapolis freeways', name: 'billboards', file: 'billboards.json', slug: 'billboards', noun: 'billboard sites' },
+] as const;
+
+/** Every Place map the app can load: the base places, then the Rule_Maps. */
+export const ALL_PLACES = [...PLACES, ...RULE_PLACES] as const;
+
 /** The preset of a fixture name, or undefined. */
-export function placeOf(name: string): (typeof PLACES)[number] | undefined {
-  return PLACES.find((p) => p.name === name);
+export function placeOf(name: string): (typeof ALL_PLACES)[number] | undefined {
+  return ALL_PLACES.find((p) => p.name === name);
 }
 
 /** Display name of a place ("Kadıköy, Istanbul"); the slug itself if unknown. File names keep the ASCII slug. */
 export function placeTitle(slug: string): string {
-  return PLACES.find((p) => p.name === slug)?.label ?? slug;
+  return ALL_PLACES.find((p) => p.name === slug)?.label ?? slug;
 }
 
-export type PlaceName = (typeof PLACES)[number]['name'];
+export type PlaceName = (typeof ALL_PLACES)[number]['name'];
 
 /** Kadıköy's walking rule, in metres. Every place reads its own r from its fixture (Requirement 13.2). */
 export const PLACE_R_M = 150;
@@ -108,3 +121,9 @@ export const FIXTURES_DIR = 'fixtures/';
  * tests that need it off can still turn it off. It is read at build time; nothing at runtime can change it.
  */
 export const CODE_AREA: boolean = import.meta.env.VITE_CODE_AREA !== "0";
+
+/**
+ * The Rule_Maps (rule-maps spec, Requirement 9): on unless the build is made with VITE_RULE_MAPS=0.
+ * A Rule_Map is listed only with this on and a passing Rule_Map_Check. Read at build time.
+ */
+export const RULE_MAPS: boolean = import.meta.env.VITE_RULE_MAPS !== "0";

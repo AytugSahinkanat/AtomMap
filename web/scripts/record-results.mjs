@@ -6,6 +6,16 @@
 //   npm run record-results -- --check       the 30 runs again, compared with results.json, write NOTHING
 //                                           (exit 0 when every run reproduces, 1 with one line per difference)
 //
+// --add rule-maps (rule-maps spec, task 4.2):
+//   npm.cmd run record-results -- --add rule-maps             build with VITE_RULE_MAPS=1, make 20 runs (Park trees seeds 1 to 10,
+//                                                             then Billboards seeds 1 to 10), add the `added` block to results.json
+//   npm.cmd run record-results -- --add rule-maps --dry-run   ONE run (Park trees, seed 1), write NOTHING
+//   npm.cmd run record-results -- --add rule-maps --no-build  reuse a dist/ built with VITE_RULE_MAPS=1 (refused if it lacks the two
+//                                                             rule-map fixtures or they differ from fixtures/)
+// The first 30 runs and the header are only copied, never re-made. It refuses, and writes nothing, when a block "rule-maps"
+// exists (use --check), when any other byte of the file would change, or when any of the 20 runs fails to produce a result.
+// --check also makes the 20 runs when the file has the block (50 runs), with a VITE_RULE_MAPS=1 build, and compares them.
+//
 // Measured runs always use the defaults: a request with lab settings is refused (experience spec, Req. 17.6).
 //
 // The protocol is fixed in record-lib.mjs (PROTOCOL_TEXT). Summary: built dist, Chromium
@@ -25,6 +35,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  COMPETITORS,
   assembleFile,
   assembleRecord,
   buildSettings,
@@ -33,6 +44,14 @@ import {
   readPyNumber,
   compareRecords,
   settingsProblem,
+  RULE_MAP_FILES,
+  buildAddedBlock,
+  failedRuns,
+  findAddedBlock,
+  mergeAdded,
+  parseAdd,
+  perRunDiffs,
+  planAddedRuns,
 } from "./record-lib.mjs";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,6 +62,17 @@ const DRY = process.argv.includes("--dry-run");
 const CHECK = process.argv.includes("--check");
 if (DRY && CHECK) {
   console.error("Use --dry-run or --check, not both.");
+  process.exit(1);
+}
+let ADD = null;
+try {
+  ADD = parseAdd(process.argv.slice(2));
+} catch (e) {
+  console.error(e.message);
+  process.exit(1);
+}
+if (ADD && CHECK) {
+  console.error("Use --add or --check, not both.");
   process.exit(1);
 }
 // --check compares with the committed file, so read it first: a missing or broken file stops here.
@@ -56,6 +86,22 @@ if (CHECK) {
     process.exit(1);
   }
 }
+// --add: refuse before anything is built or run, when the file already has the block or would change elsewhere.
+if (ADD) {
+  try {
+    const probe = buildAddedBlock({
+      runs: planAddedRuns().map((p) => ({ ...p })),
+      date: "", commit: "", chromium: "", pyodide: "",
+    });
+    mergeAdded(readFileSync(outFile, "utf8"), probe);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}
+// The 20 runs of the added block are part of --check when the file has the block.
+const committedBlock = CHECK ? findAddedBlock(committed) : undefined;
+const RULE = Boolean(ADD || committedBlock);
 const RUN_LIMIT_MS = 10 * 60 * 1000;
 const LOAD_LIMIT_MS = 5 * 60 * 1000;
 
@@ -101,12 +147,30 @@ try {
 console.log(`app commit: ${commit}`);
 
 // ---- 3. build ----
+// The rule-map fixtures are copied into dist/ unless the build has VITE_RULE_MAPS=0.
 if (!process.argv.includes("--no-build")) {
-  console.log("building dist (node scripts/build-site.mjs)");
-  const r = spawnSync(process.execPath, [join(web, "scripts", "build-site.mjs")], { cwd: web, stdio: "inherit" });
+  console.log(`building dist (node scripts/build-site.mjs${RULE ? ", with VITE_RULE_MAPS=1" : ""})`);
+  const env = RULE ? { ...process.env, VITE_RULE_MAPS: "1" } : process.env;
+  const r = spawnSync(process.execPath, [join(web, "scripts", "build-site.mjs")], { cwd: web, stdio: "inherit", env });
   if (r.error || r.status !== 0) await stop("The build did not finish. See the output above. Nothing was written.");
 }
 if (!existsSync(join(dist, "index.html"))) await stop("web/dist/index.html is missing. Run without --no-build.");
+if (RULE) {
+  for (const { file } of Object.values(RULE_MAP_FILES)) {
+    const src = join(repo, "fixtures", file);
+    const built = join(dist, "fixtures", file);
+    if (!existsSync(src)) await stop(`fixtures/${file} is missing. Nothing was written.`);
+    if (!existsSync(built)) {
+      await stop(
+        `web/dist/fixtures has no ${file}. The existing dist/ is not a rule-maps build (those fixtures are left out when VITE_RULE_MAPS=0). ` +
+          `Run without --no-build: the script then builds it itself. Nothing was written.`,
+      );
+    }
+    if (!readFileSync(src).equals(readFileSync(built))) {
+      await stop(`web/dist/fixtures/${file} differs from fixtures/${file}. Rebuild (run without --no-build). Nothing was written.`);
+    }
+  }
+}
 
 // Pyodide version from the build (pyodide-lock.json of the self-hosted runtime).
 let pyodide;
@@ -124,7 +188,11 @@ try {
   const { build } = await import("vite");
   mkdirSync(join(tmp, "entry"));
   const entry = join(tmp, "entry", "entry.ts");
-  writeFileSync(entry, `export { buildRequest } from ${JSON.stringify(join(web, "src", "screens", "map-request.ts").replaceAll("\\", "/"))};\n`);
+  writeFileSync(
+    entry,
+    `export { buildRequest } from ${JSON.stringify(join(web, "src", "screens", "map-request.ts").replaceAll("\\", "/"))};\n` +
+      (RULE ? `export { validateRuleMap } from ${JSON.stringify(join(web, "src", "data", "fixtures.ts").replaceAll("\\", "/"))};\n` : ""),
+  );
   await build({
     root: web,
     configFile: false,
@@ -140,6 +208,8 @@ try {
 } catch (e) {
   await stop(`Cannot bundle web/src/screens/map-request.ts (${e.message}). Nothing was written.`);
 }
+let validateRuleMap = null;
+if (RULE) ({ validateRuleMap } = await import(pathToFileURL(join(tmp, "out", "map-request.mjs")).href));
 
 // ---- 5. requests, from the committed fixtures ----
 const fixture = (f) => JSON.parse(readFileSync(join(repo, "fixtures", f), "utf8"));
@@ -156,6 +226,19 @@ const CHOICES = {
   "Wifi hall, sparse control": { mode: "channel_plan", points: sparse.points, walls, wallsOn: false, r: sparse.graph.r },
   "Kadıköy, Istanbul": { mode: "place", points: kadikoy.points, walkingEdges: kadikoy.walking_edges, walking: true, r: kadikoy.r },
 };
+// The rule maps, as the app loads them (validateRuleMap): the park's straight edges are made by the app's own
+// buildRequest under r, Billboards' own edges are passed as they are. Same call as check-maps --only.
+if (RULE) {
+  for (const [name, { file, kind }] of Object.entries(RULE_MAP_FILES)) {
+    let f;
+    try {
+      f = validateRuleMap(JSON.parse(readFileSync(join(repo, "fixtures", file), "utf8")), file, kind);
+    } catch (e) {
+      await stop(`fixtures/${file} is not a valid map file (${e.message}). Nothing was written.`);
+    }
+    CHOICES[name] = { mode: "rule_map", points: f.points, edges: f.edges, r: f.r };
+  }
+}
 
 // ---- 6. Chromium ----
 let chromium;
@@ -239,7 +322,10 @@ try {
 }
 
 // ---- 8. the runs ----
-const plan = DRY ? planRuns().slice(0, 1) : planRuns();
+// --add makes only the 20 added runs. --check makes the 30, plus the 20 when the file has the block.
+const plan = ADD
+  ? (DRY ? planAddedRuns().slice(0, 1) : planAddedRuns())
+  : DRY ? planRuns().slice(0, 1) : committedBlock ? [...planRuns(), ...planAddedRuns()] : planRuns();
 const runs = [];
 const date = new Date().toISOString().slice(0, 10);
 
@@ -250,15 +336,23 @@ for (const [i, { map, seed }] of plan.entries()) {
   if (!Array.isArray(request.graph.edges)) await stop(`The request for ${map} has no edge list. Nothing was written.`);
   let outcome;
   let restart = false;
+  const t0 = Date.now();
   try {
     outcome = await withLimit(page.evaluate((p) => window.__run(p), request), RUN_LIMIT_MS, "the run took longer than 10 minutes");
   } catch (e) {
     outcome = { error: String(e.message).split("\n")[0] };
     restart = true;
   }
+  const seconds = Math.round((Date.now() - t0) / 100) / 10; // printed only, never written to the file
   const { record, checks } = assembleRecord({ map, seed, request, outcome });
   runs.push(record);
   console.log(`[${i + 1}/${plan.length}] ${map}, seed ${seed}: ${record.status}${record.reason ? ` (${record.reason})` : ""}`);
+  if (map === "park_trees" || map === "billboards") {
+    const names = COMPETITORS.join("/");
+    const tot = COMPETITORS.map((n) => record.picks[n]).join("/");
+    const sh = COMPETITORS.map((n) => `${record.quantum_share[n]}%`).join("/");
+    console.log(`    ${seconds} s, totals ${names} = ${tot}, quantum share ${names} = ${sh} (simulation)`);
+  }
   if (DRY) {
     console.log("\nrecord:\n" + JSON.stringify(record, null, 2));
     console.log("\nchecks:");
@@ -279,9 +373,22 @@ for (const [i, { map, seed }] of plan.entries()) {
 // ---- 9. --check: compare, write nothing ----
 if (CHECK) {
   await cleanup();
-  const diffs = compareRecords(committed.runs, runs);
+  const firstCount = committed.runs.length;
+  const diffs = compareRecords(committed.runs, committedBlock ? runs.slice(0, planRuns().length) : runs);
+  if (committedBlock) {
+    // The 20 runs of the added block, one line each: equal or different.
+    console.log(`\nadded block "${committedBlock.id}":`);
+    for (const r of perRunDiffs(committedBlock.runs, runs.slice(planRuns().length))) {
+      console.log(`  run ${r.index} (${r.label}): ${r.diffs.length === 0 ? "equal" : "DIFFERENT"}`);
+      for (const d of r.diffs) diffs.push(`added block: ${d}`);
+    }
+  }
   if (diffs.length === 0) {
-    console.log(`\nCHECK PASSED: all ${runs.length} runs reproduce web/public/results.json exactly. Nothing was written.`);
+    console.log(
+      committedBlock
+        ? `\nCHECK PASSED: all ${runs.length} runs reproduce web/public/results.json exactly (${firstCount} first runs and ${committedBlock.runs.length} of the added block "${committedBlock.id}"). Nothing was written.`
+        : `\nCHECK PASSED: all ${runs.length} runs reproduce web/public/results.json exactly. Nothing was written.`,
+    );
     process.exit(0);
   }
   console.log(`\nCHECK FAILED: ${diffs.length} difference(s) from web/public/results.json. Nothing was written.`);
@@ -289,10 +396,46 @@ if (CHECK) {
   process.exit(1);
 }
 
+// ---- 9b. --add: the 20 runs go into `added`, everything else stays byte for byte ----
+if (ADD && !DRY) {
+  const failed = failedRuns(runs);
+  if (failed.length > 0) {
+    await cleanup();
+    console.error(`\n${failed.length} of the ${runs.length} runs did not produce a result. NOTHING was written. The owner decides:`);
+    for (const r of failed) console.error(`  ${r.map}, seed ${r.seed}: ${r.reason}`);
+    process.exit(1);
+  }
+  let text;
+  try {
+    text = mergeAdded(
+      readFileSync(outFile, "utf8"),
+      buildAddedBlock({ runs, date, commit, chromium: chromiumVersion, pyodide }),
+    );
+  } catch (e) {
+    await stop(e.message);
+  }
+  const tmpAdd = `${outFile}.tmp`;
+  try {
+    writeFileSync(tmpAdd, text);
+    renameSync(tmpAdd, outFile);
+  } catch (e) {
+    rmSync(tmpAdd, { force: true });
+    await stop(`Could not write results.json (${e.message}).`);
+  }
+  const counts = { ok: 0, bad: 0, failed: 0 };
+  for (const r of runs) counts[r.status]++;
+  await cleanup();
+  console.log(`\nWrote only the added block "rule-maps" in ${outFile}: ${runs.length} runs (ok ${counts.ok}, bad ${counts.bad}, failed ${counts.failed}). The header and the first 30 runs are unchanged.`);
+  if (counts.bad > 0) console.log("Some runs are marked bad (a check failed). They are written as they are.");
+  console.log("web/dist is now a build made with VITE_RULE_MAPS=1 (the same as the default build). Rebuild it if you need it: npm.cmd run build");
+  process.exit(0);
+}
+
 // ---- 10. write once, atomically ----
 if (DRY) {
   await cleanup();
   console.log("\nDRY RUN: nothing was written (web/public/results.json is untouched).");
+  if (ADD && !process.argv.includes("--no-build")) console.log("web/dist is now a build made with VITE_RULE_MAPS=1 (the same as the default build). Rebuild it if you need it: npm.cmd run build");
   process.exit(0);
 }
 const file = assembleFile({ settings: buildSettings(engine), runs, date, commit, chromium: chromiumVersion, pyodide });

@@ -27,6 +27,33 @@ export interface ResultsFile {
   chromium?: string;
   pyodide?: string;
   runs: RunRecord[];
+  /** Runs made after the first protocol, with their own protocol (rule-maps spec). Absent until they exist. */
+  added?: AddedBlock[];
+}
+
+/** One block of `added` runs: the same shape as the first runs, with its own protocol and how it was made. */
+export interface AddedBlock {
+  id: string;
+  protocol: { text: string };
+  date?: string;
+  commit?: string;
+  chromium?: string;
+  pyodide?: string;
+  runs: RunRecord[];
+}
+
+/**
+ * The added blocks as the Results_Page may show them (rule-maps spec, 9.2): in each block only the
+ * runs of maps for which `listed(run.map)` is true, and no block that keeps no run. Run `map` is the
+ * fixture name ("park_trees", "billboards"). A run of a map that is not listed is never shown.
+ */
+export function listedAddedBlocks(blocks: readonly AddedBlock[] | undefined, listed: (map: string) => boolean): AddedBlock[] {
+  const out: AddedBlock[] = [];
+  for (const b of blocks ?? []) {
+    const runs = b.runs.filter((r) => listed(r.map));
+    if (runs.length > 0) out.push({ ...b, runs });
+  }
+  return out;
 }
 
 export type ValidateResult =
@@ -89,6 +116,24 @@ export function validateResults(json: unknown): ValidateResult {
   for (let i = 0; i < json.runs.length; i++) {
     const problem = checkRun(json.runs[i], i + 1);
     if (problem) return bad(problem + '.');
+  }
+  if (json.added !== undefined) {
+    if (!Array.isArray(json.added)) return bad('added must be a list.');
+    for (let b = 0; b < json.added.length; b++) {
+      const block: unknown = json.added[b];
+      const q = `added block ${b + 1}: `;
+      if (!isRecord(block)) return bad(`${q}the block must be an object.`);
+      if (typeof block.id !== 'string') return bad(`${q}id must be text.`);
+      if (!isRecord(block.protocol) || typeof block.protocol.text !== 'string') return bad(`${q}protocol.text must be text.`);
+      for (const key of ['date', 'commit', 'chromium', 'pyodide'] as const) {
+        if (block[key] !== undefined && typeof block[key] !== 'string') return bad(`${q}${key} must be text.`);
+      }
+      if (!Array.isArray(block.runs)) return bad(`${q}runs must be a list.`);
+      for (let i = 0; i < block.runs.length; i++) {
+        const problem = checkRun(block.runs[i], i + 1);
+        if (problem) return bad(q + problem + '.');
+      }
+    }
   }
   return { ok: true, value: json as unknown as ResultsFile };
 }

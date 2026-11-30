@@ -6,7 +6,7 @@ The Engine, the request, the four plans, the Scoreboard, the Tutor, the Answer_B
 Out of scope: zoning, local sign ordinances, sight lines, soil, utilities, tree species, any data fetched while the app runs.
 ## Glossary
 - **Rule_Map**: One of the two new maps, Park_Trees or Billboards.
-- **Park_Trees**: The map of candidate tree planting spots in one real park in Kadıköy, with the Spacing_Rule of 10 m.
+- **Park_Trees**: The map of candidate tree planting spots in one real park in Minneapolis, with the Spacing_Rule of 10 m.
 - **Billboards**: The map of candidate billboard sites along a real stretch of freeway in Minneapolis, with the rule of Minnesota Statutes 173.16, subd. 4(b)(1).
 - **Ground_File**: The committed OpenStreetMap extract a Rule_Map is generated from (`fixtures/ground_park_trees.json`, `fixtures/ground_billboards.json`), made by `scripts/fetch_ground.py`.
 - **Tree_Spot**: A candidate planting spot of Park_Trees, placed by the seeded generator.
@@ -23,12 +23,12 @@ Out of scope: zoning, local sign ordinances, sight lines, soil, utilities, tree 
 **User Story:** As a visitor, I want a map with a rule a city really uses for planting, so that I see the question in a park.
 #### Acceptance Criteria
 1. THE Spacing_Rule of Park_Trees SHALL be: two trees closer than 10 m can't both be planted, measured in a straight line in every direction.
-2. THE README SHALL say why 10 m and cite the sources: 10 m is a common spacing for large street trees; Vancouver's guidelines give 7 m as the minimum, Los Angeles 25 to 40 feet, Adelaide 10 to 12 m for large species. EACH figure SHALL be checked against its source document before it is cited, and a figure that can't be confirmed SHALL be left out.
+2. THE README SHALL say why 10 m and cite the sources actually checked in the documents: 10 m is our choice and falls inside the City of Los Angeles "Tree Spacing Guidelines" (StreetsLA, street trees, 25 to 40 feet, by species) and the South Australian Department for Infrastructure and Transport OI19.8 "Street Tree Species Suitable for Adelaide Streetscapes" (8 to 15 m for large trees, by species). Vancouver's guideline could not be read and is not cited. EACH figure SHALL be checked against its source document before it is cited, and a figure that can't be confirmed SHALL be left out.
 ### Requirement 2: Park trees, the ground
-**User Story:** As a visitor, I want the park to be a real place next to the café map, so that the map stays honest about what is real and what is made up.
+**User Story:** As a visitor, I want the park to be a real place in the same city as the billboards, so that the map stays honest about what is real and what is made up.
 #### Acceptance Criteria
-1. THE park SHALL be one real `leisure=park` area in Kadıköy from OpenStreetMap, chosen by the rule of the design (Park choice) before any run, so that the Tree_Spots come to 150 to 300.
-2. `scripts/fetch_ground.py park` SHALL fetch, in one Overpass request, the park's outline (with its holes), and inside it the paths (`highway=*` ways), the buildings, the water (`natural=water`, `waterway=*`, `natural=coastline`), the playgrounds and pitches (`leisure=playground`, `leisure=pitch`) and the Existing_Trees, project them to metres as `fetch_place.py` does, and write the Ground_File with the OpenStreetMap attribution (ODbL), the query and the data timestamp.
+1. THE park SHALL be one real `leisure=park` area in Minneapolis from OpenStreetMap, chosen by the rule of the design (Park choice) before any run, so that the Tree_Spots come to 150 to 300.
+2. `scripts/fetch_ground.py park --way <id>` (or `--relation <id>`) SHALL fetch, in one Overpass request, the park's outline (with its holes), and inside it the paths (`highway=*` ways), the buildings, the water (`natural=water`, `waterway=*`, `natural=coastline`), the playgrounds and pitches (`leisure=playground`, `leisure=pitch`) and the Existing_Trees, project them to metres as `fetch_place.py` does, and write the Ground_File with the OpenStreetMap attribution (ODbL), the query and the data timestamp.
 3. THE app SHALL fetch nothing while it runs. THE Ground_File and the fixture SHALL be committed files.
 ### Requirement 3: Park trees, the spots
 **User Story:** As the owner, I want the candidate spots made by a script with a fixed seed, so that anyone can make the same map again and see that we did not place them by hand.
@@ -43,7 +43,7 @@ Out of scope: zoning, local sign ordinances, sight lines, soil, utilities, tree 
 #### Acceptance Criteria
 1. Park_Trees SHALL be a Place map with one round and straight-line edges: two Tree_Spots are joined when they are closer than 10 m. IT SHALL have no walls or walking Card_Chips.
 2. THE map SHALL draw the park's outline, its paths, buildings and water as the background layer, the Existing_Trees faintly, and the Tree_Spots as Points.
-3. THE Map_Card SHALL say, with the park's name and the counts from the fixture: "Candidate planting spots in <park>, Kadıköy, away from paths, buildings, water, playgrounds and pitches. Two trees closer than 10 m can't both be planted. Existing trees count as planted: no spot is within 10 m of one. The spots are placed by a script, the park is real." and carry the OpenStreetMap credit.
+3. THE Map_Card SHALL say, with the park's name and the counts from the fixture: "Candidate planting spots in <park>, Minneapolis, away from paths, buildings, water, playgrounds and pitches. Two trees closer than 10 m can't both be planted. Existing trees count as planted: no spot is within 10 m of one. The spots are placed by a script, the park is real." and carry the OpenStreetMap credit.
 4. ITS Map_Tag SHALL be NEW when it is released (experience spec, Requirement 33.3).
 ### Requirement 5: Billboards, the rule
 **User Story:** As a visitor, I want a map with a rule from a real law, so that I see the question in a place I would not expect it.
@@ -70,7 +70,7 @@ Out of scope: zoning, local sign ordinances, sight lines, soil, utilities, tree 
 #### Acceptance Criteria
 1. Billboards SHALL be a Place map with one round and the fixture's edges. IT SHALL have no walls or walking Card_Chips. IN the Lab, r SHALL be read-only with the note "The lines follow the law: same carriageway, under 152.4 m along it. r can't change them."
 2. THE map SHALL draw the carriageways and ramps as the background layer and each site as a Point with a small mark for the way it faces.
-3. THE Map_Card SHALL say, with the counts from the fixture: "Possible billboard sites along <freeways> in Minneapolis. Two signs facing the same traffic closer than 500 feet (152.4 m) along the freeway can't both stand. The sites are placed by a script, the freeway is real." ITS source line SHALL say: "Rule: Minnesota Statutes 173.16, subd. 4(b)(1). Every site is treated as commercial or industrial land; zoning and city sign rules are not modelled. Map data © OpenStreetMap contributors (ODbL)."
+3. THE Map_Card SHALL say, with the counts from the fixture: "Possible billboard sites along <freeways> in Minneapolis. Two signs facing the same traffic closer than 500 feet (152.4 m) along the freeway can't both stand. The sites are placed by a script, the freeways are real." ITS source line SHALL say: "Rule: Minnesota Statutes 173.16, subd. 4(b)(1). Every site is treated as commercial or industrial land; zoning and city sign rules are not modelled. Map data © OpenStreetMap contributors (ODbL)."
 4. WHEN the Rule_Map_Check gives the Hybrid a quantum share of 0 in all three seeds, THE Map_Card and the Answer_Box SHALL say that the atoms weren't needed on this map, with the reason: each carriageway is a chain of sites, and the rules solve chains on their own. A share of 0 is an honest result and SHALL be shown (honesty rule 4).
 5. ITS Map_Tag SHALL be NEW when it is released.
 ### Requirement 9: Hidden until green

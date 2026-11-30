@@ -1,0 +1,195 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Write `scripts/fetch_ground.py`": [
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028377745
+      },
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028627722
+      },
+      {
+        "executionId": "685030bb-3807-47ac-9ee5-d4f50918837a",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796030487744
+      },
+      {
+        "executionId": "d82e287c-4640-4110-9151-3ada69a3d74c",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796030561146
+      },
+      {
+        "executionId": "d82e287c-4640-4110-9151-3ada69a3d74c",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796030747079
+      }
+    ],
+    "1.2 Write `fixtures/generate_park_trees.py`": [
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028627853
+      },
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028797148
+      }
+    ],
+    "1.3 Write `fixtures/generate_billboards.py`": [
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028627944
+      },
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028797570
+      }
+    ],
+    "1.4 Test the generators": [
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796028797851
+      },
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796029114669
+      }
+    ],
+    "1. The grounds and the generators": [
+      {
+        "executionId": "02e02082-e208-4762-818a-c2ed4b7a4d63",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796029114756
+      }
+    ],
+    "2. Choose the grounds and make the fixtures": [
+      {
+        "executionId": "353012c0-dff8-451b-b6d0-60bca442f453",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796033025900
+      },
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796035749210
+      }
+    ],
+    "3.1 Add the two entries": [
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796035749488
+      },
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796036584465
+      }
+    ],
+    "3.2 The release gate": [
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796036584602
+      },
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796036739684
+      }
+    ],
+    "3.3 Test the app side": [
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796036739965
+      },
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796037846624
+      }
+    ],
+    "3. The maps in the app": [
+      {
+        "executionId": "ad40957a-58fc-48a1-8745-d54def4e30c2",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796037846715
+      }
+    ],
+    "4.1 The Rule_Map_Checks": [
+      {
+        "executionId": "4f60b6d8-b465-46df-a14a-b5e8decfa852",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796071020014
+      },
+      {
+        "executionId": "4f60b6d8-b465-46df-a14a-b5e8decfa852",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796071085755
+      },
+      {
+        "executionId": "4f60b6d8-b465-46df-a14a-b5e8decfa852",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796071092538
+      },
+      {
+        "executionId": "78ae501e-156c-42ef-a0d8-78094b032872",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796073293869
+      }
+    ],
+    "4.2 The measured runs": [
+      {
+        "executionId": "4f60b6d8-b465-46df-a14a-b5e8decfa852",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796071473423
+      },
+      {
+        "executionId": "78ae501e-156c-42ef-a0d8-78094b032872",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796073294050
+      }
+    ],
+    "4. Measure": [
+      {
+        "executionId": "78ae501e-156c-42ef-a0d8-78094b032872",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796073294137
+      }
+    ],
+    "5. Smoke, layout and the README": [
+      {
+        "executionId": "78ae501e-156c-42ef-a0d8-78094b032872",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796073299286
+      },
+      {
+        "executionId": "4dc6bf08-1b40-40cb-890e-510e77d4a0e8",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796076486284
+      }
+    ],
+    "6. Checkpoint": [
+      {
+        "executionId": "4dc6bf08-1b40-40cb-890e-510e77d4a0e8",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796076491287
+      },
+      {
+        "executionId": "e002f9da-c22f-4794-b48a-fa015625cd03",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796082834177
+      }
+    ]
+  }
+}

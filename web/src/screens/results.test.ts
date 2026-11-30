@@ -228,8 +228,10 @@ describe("Results_Page on the committed results.json (real Chromium)", () => {
     expect(real.notice).toBeNull();
     expect(real.text).not.toContain("example data");
     expect(real.text).not.toMatch(BANNED);
-    expect(real.seeds).toEqual(COMMITTED_FILE.runs.map((x: any) => String(x.seed)));
-    expect(real.seeds.length).toBe(30);
+    // The first 30 runs come first and unchanged; the Rule_Maps' runs follow, because rule maps are on by default.
+    expect(real.seeds.slice(0, 30)).toEqual(COMMITTED_FILE.runs.map((x: any) => String(x.seed)));
+    const added = (COMMITTED_FILE.added ?? []).flatMap((b: any) => b.runs);
+    expect(real.seeds.length).toBe(30 + added.length);
     for (const cells of real.cellTexts) expect(cells[cells.length - 1]).toBe("simulation");
   });
   it("shows the protocol text about the hybrid's columns", async (ctx) => {

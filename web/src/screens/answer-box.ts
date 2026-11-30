@@ -12,7 +12,8 @@ export interface AnswerBoxDeps {
 
 export interface AnswerBox {
   el: HTMLElement;
-  show(answer: Answer, names?: ReadonlyMap<string, string>): void;
+  /** `note`: the "atoms were not needed" note of a Rule_Map, shown under the answer. Absent on every other map. */
+  show(answer: Answer, names?: ReadonlyMap<string, string>, note?: string | null): void;
   /**
    * The page is overflow px taller than the window with the list open: make the list that much
    * shorter (it scrolls), but not below about three lines. 0 or less resets it to its CSS height.
@@ -44,6 +45,9 @@ export function createAnswerBox(deps: AnswerBoxDeps): AnswerBox {
   const honesty = document.createElement("span");
   honesty.className = "muted";
   body.append(found, " ", maximal, " ", honesty);
+  const noteEl = document.createElement("p");
+  noteEl.className = "answer-note muted";
+  noteEl.hidden = true;
   const problems = document.createElement("p");
   problems.className = "answer-problems";
   const which = document.createElement("p");
@@ -64,7 +68,7 @@ export function createAnswerBox(deps: AnswerBoxDeps): AnswerBox {
   listBody.tabIndex = 0;
   list.append(summary, listBody);
   row.append(showBtn, list);
-  el.append(lab, headline, body, problems, which, row);
+  el.append(lab, headline, body, noteEl, problems, which, row);
 
   let current: Answer | null = null;
   showBtn.addEventListener("click", () => {
@@ -77,8 +81,10 @@ export function createAnswerBox(deps: AnswerBoxDeps): AnswerBox {
 
   return {
     el,
-    show(answer, names) {
+    show(answer, names, note) {
       current = answer;
+      noteEl.textContent = note ?? "";
+      noteEl.hidden = !note;
       lab.textContent = answer.labLabel ?? "";
       lab.hidden = !answer.labLabel;
       headline.textContent = answer.headline;

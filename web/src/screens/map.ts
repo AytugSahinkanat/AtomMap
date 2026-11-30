@@ -5,7 +5,7 @@
 // It draws with the static, dynamic and a11y layers and sends the run request to the worker.
 // It holds no MIS logic.
 
-import { loadHero, loadPlace, loadWalls, type HeroFixture } from "../data/fixtures";
+import { loadHero, loadPlace, loadWalls, type HeroFixture, type PlaceFixture } from "../data/fixtures";
 import { buildStraightEdges } from "../edges/straight";
 import type { Wall } from "../edges/walls";
 import { nearestPoint } from "../render/hit";
@@ -15,7 +15,9 @@ import { StaticLayer, toScreenX, toScreenY, toWorldX, toWorldY, type StaticScene
 import {
   DEFAULT_SEED,
   MAX_TEXT_BYTES,
+  ALL_PLACES,
   PLACES,
+  RULE_PLACES,
   placeOf,
   POINT_LIMIT,
   PLACE_R_M,
@@ -41,7 +43,7 @@ import {
   type EditorState,
 } from "../your-map/editor";
 import { yourMapLabel } from "../your-map/label";
-import { atomsNotNeeded, atomsNotNeededNote, fixtureMatches, mapCheck } from "../data/map-checks";
+import { atomsNotNeeded, atomsNotNeededNote, fixtureMatches, mapCheck, ruleAnswerNote, type NotNeededReason } from "../data/map-checks";
 import { buildAnswer, whichLine, type Answer, type AnswerInput, type MapWords } from "../answer";
 import { createAnswerBox } from "./answer-box";
 import { createGestures } from "../render/gestures";
@@ -51,7 +53,7 @@ const ZOOM_MS = 200;
 /** Wheel: zoom factor exp(-deltaY * rate), about 1.16x per notch of 100 px. */
 const WHEEL_RATE = 0.0015;
 import { createLabView, type ShownRun } from "../lab/lab-view";
-import { labFirstLine, labLabel, SHOTS_DEFAULT, TOP_DEFAULT_PERCENT, type LabRun } from "../lab/lab-model";
+import { BILLBOARDS_R_NOTE, labFirstLine, labLabel, SHOTS_DEFAULT, TOP_DEFAULT_PERCENT, type LabRun } from "../lab/lab-model";
 import { icon as labIcon } from "../lab/icons";
 import { historyRow, type HistoryRow } from "../lab/history";
 import { downloadText, slugify } from "../export";
@@ -134,6 +136,16 @@ function howToIcon(kind: 0 | 1 | 2): SVGSVGElement {
   return svg;
 }
 
+/** Park_Trees fits its view to the park's outline, so the whole park shows. Other maps fit their Points. */
+function ruleBounds(f: PlaceFixture): { minX: number; minY: number; maxX: number; maxY: number } | undefined {
+  if (f.rule?.kind !== "park") return undefined;
+  const rings = f.rule.backdrop.outline ?? [];
+  const xs = [...rings.flatMap((ring) => ring.map((c) => c[0])), ...f.points.map((p) => p.x)];
+  const ys = [...rings.flatMap((ring) => ring.map((c) => c[1])), ...f.points.map((p) => p.y)];
+  if (xs.length === 0) return undefined;
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
 interface PlaceSelector {
   /** The picker (radios only), for the toolbar. */
   el: HTMLElement;
@@ -207,9 +219,14 @@ function createPlaceSelector(): PlaceSelector {
     placeText.textContent = placeTitle(f?.name ?? state.placeName ?? PLACES[0].name);
     story.textContent = f?.story ?? "";
     story.hidden = !f?.story;
-    const noun = f?.name === "sf_bus_stops" ? "stops" : f?.name === "nyc_bike_share" ? "stations" : null;
-    const showNote = f !== null && noun !== null && atomsNotNeeded(mapCheck(f.name));
-    note.textContent = showNote && noun ? atomsNotNeededNote(noun) : "";
+    const reason: NotNeededReason | null =
+      f?.name === "sf_bus_stops" ? "stops"
+        : f?.name === "nyc_bike_share" ? "stations"
+          : f?.name === "billboards" ? "billboards"
+            : f?.name === "park_trees" ? "park"
+              : null;
+    const showNote = f !== null && reason !== null && atomsNotNeeded(mapCheck(f.name));
+    note.textContent = showNote && reason ? atomsNotNeededNote(reason) : "";
     note.hidden = !showNote;
     status.textContent = state.placeLoading ? "Loading the map…" : "";
     error.hidden = state.placeError === null;
@@ -900,6 +917,9 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     if (mode === "your_map" || mode === "daily") return straight(mapR(), "points");
     const f = state.placeFixture;
     const r = mapR();
+    // Billboards: the pairs follow the law along the carriageway, not r as a distance or a walk.
+    if (f?.name === "billboards") return { noun: "billboard sites", pair: "closer than 500 feet along the road", near: "closer than 500 feet along the road to" };
+    if (f?.name === "park_trees") return straight(r, "planting spots");
     const noun = f?.name === "sf_bus_stops" ? "bus stops" : f?.name === "nyc_bike_share" ? "stations" : "cafés";
     return walking ? { noun, pair: `within a ${r} m walk`, near: `within a ${r} m walk of` } : straight(r, noun);
   }
@@ -907,6 +927,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   function answerNames(): Map<string, string> | undefined {
     if (mode !== "place" || state.placeFixture === null) return undefined;
     const m = new Map<string, string>();
+    if (state.placeFixture.rule !== undefined) return undefined; // spots and sites have no names: the answer uses their ids
     const unnamedNoun = state.placeFixture.name === "sf_bus_stops" ? "bus stop" : state.placeFixture.name === "nyc_bike_share" ? "station" : "café";
     for (const p of state.placeFixture.points) m.set(p.id, p.name ? p.name : unnamedLabel(unnamedNoun, p.id));
     return m;
@@ -1052,7 +1073,9 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
         labLabel: runLab ? labLabel(runLab) : null,
       };
       runAnswer = buildAnswer(runAnswerInput);
-      answerBox.show(runAnswer, runAnswerInput.names);
+      // Rule_Maps only (rule-maps spec, 8.4): the US maps' Answer_Box stays as it was.
+      const ruleNote = mode === "place" && state.placeFixture ? ruleAnswerNote(state.placeFixture.name) : null;
+      answerBox.show(runAnswer, runAnswerInput.names, ruleNote);
       finishedShown = true;
       updateYourUi();
       strip.showFinished(
@@ -1439,7 +1462,13 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     endOpening(true);
     sceneNow = "lab";
     setFlowHeading();
-    labView.setMap(mapEntry(currentSlug)?.title ?? "Map", { value: mapR(), readOnly: mode === "place" && walking });
+    // Billboards' lines follow the law, so r is read-only with its own note; Park_Trees takes a Lab r.
+    const billboards = state.placeFixture?.rule?.kind === "billboards";
+    labView.setMap(mapEntry(currentSlug)?.title ?? "Map", {
+      value: mapR(),
+      readOnly: mode === "place" && walking,
+      ...(billboards ? { note: BILLBOARDS_R_NOTE } : {}),
+    });
     // The instruments start from the run on screen (or the defaults with a new number).
     labView.setControls({
       seed: finishedShown ? runSeed : newRunNumber(),
@@ -1512,6 +1541,18 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     } else {
       const f = state.placeFixture;
       if (f === null) return;
+      if (f.rule !== undefined && f.edges !== undefined) {
+        // A Rule_Map: one round and the edge list as shown, which is also the list sent. Park_Trees
+        // takes a Lab r (its edges are made again); Billboards keeps the fixture's edges and its r.
+        const park = f.rule.kind === "park";
+        const r = park ? mapR() : f.r;
+        const edges = park && r !== f.r ? buildStraightEdges(f.points, r) : f.edges;
+        choice = { mode: "rule_map", points: f.points, edges, r };
+        scene = { points: f.points, edges, streets: f.streets, backdrop: f.rule.backdrop, bounds: ruleBounds(f) };
+        sceneKey = `place:${f.name}:${walking}` + rKey();
+        setLabel(`${placeTitle(f.name)}, ${f.points.length} ${placeOf(f.name)?.noun ?? "points"}. Results are a simulation.`);
+        return;
+      }
       const r = walking ? f.r : mapR(); // walking distances were measured for the fixture's r
       choice = { mode, points: f.points, walkingEdges: f.walking_edges, walking, r };
       const edges = walking ? f.walking_edges : buildStraightEdges(f.points, r);
@@ -1628,7 +1669,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
 
   function render(): void {
     wallsGroup.el.hidden = mode !== "channel_plan";
-    distanceGroup.el.hidden = mode !== "place";
+    // A Rule_Map has no walking or straight-line toggle: its rule is its own (rule-maps spec, 4.1 and 8.1).
+    distanceGroup.el.hidden = mode !== "place" || RULE_PLACES.some((p) => p.slug === currentSlug);
     placeSelector.info.hidden = mode !== "place";
     updateYourUi();
 
@@ -1947,7 +1989,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     const plan = makePlan(pointXY, mids, w / 2, h / 2);
     const entry = mapEntry(currentSlug);
     if (entry !== undefined) {
-      const noun = PLACES.find((p) => p.slug === currentSlug)?.noun ?? "points";
+      const noun = ALL_PLACES.find((p) => p.slug === currentSlug)?.noun ?? "points";
       caption.textContent = mapCaption(entry, { walking }, { points: scene.points.length, edges: scene.edges.length, r: mapR(), noun });
       window.clearTimeout(captionTimer);
       caption.classList.remove("is-leaving");
@@ -2059,7 +2101,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       walking = c.walking;
       distanceGroup.setValue(walking ? "walking" : "straight");
       // Each place card opens its own fixture (Kadıköy or a US map).
-      const place = PLACES.find((q) => q.slug === slug);
+      const place = ALL_PLACES.find((q) => q.slug === slug);
       if (place && state.placeName !== place.name) {
         placeRequested = true;
         void placeSelector.select(place.name);

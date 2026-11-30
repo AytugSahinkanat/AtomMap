@@ -290,12 +290,18 @@ async function checkList(page, vp, state) {
   await checkFlow(page, vp, state);
 }
 
+/**
+ * The Rule_Maps (rule-maps spec, Requirement 11.6) are covered in a default build (on unless VITE_RULE_MAPS=0);
+ * in the VITE_RULE_MAPS=0 build this part is skipped. The page must agree with the switch (see below).
+ */
+const RULE_ON = process.env.VITE_RULE_MAPS !== "0";
 const FLOW_MAPS = [
   ["hall", "wifi hall"],
   ["kadikoy", "Kadıköy"],
   ["sf-bus", "SF bus stops"],
   ["nyc-bike", "NYC stations"],
   ["today", "Today's map"],
+  ...(RULE_ON ? [["park-trees", "Park trees"], ["billboards", "Billboards"]] : []),
 ];
 
 try {
@@ -882,6 +888,216 @@ try {
   }
 } catch (e) {
   problems.push(`the look checks: ${String(e.message).split("\n")[0]}`);
+}
+
+// ---- Part 4: the Rule_Maps (rule-maps spec, task 5; Requirements 8.2, 11.6) ----
+// Skipped with VITE_RULE_MAPS=0. The page must agree with the switch: the cards exist exactly when it is on.
+// Decision: both maps are run in Part 2 (Park trees and Billboards: Map_Scene, Run_Scene, Results_Scene,
+// list open, at both sizes), because a Billboards run takes about a minute and that fits.
+// Here: the cards in the "Rules from real life" tab, the Billboards note on its card, the Lab with
+// Billboards' read-only r note, and the facing ticks of Billboards (screenshots, FIT and 4x, and their
+// contrast against the plate from rendered pixels, 3:1 for a graphic, WCAG 1.4.11).
+const TICK_MIN_CONTRAST = 3;
+/**
+ * The contrast of the Billboards facing ticks against the plate, from rendered pixels. The pixels of the
+ * static canvas that hold the tick colour at full strength are the tick (nothing else is drawn that
+ * strong). The viewport is screenshotted twice: as it is, and with the canvases hidden, which is the plate
+ * alone. The ratio is taken per tick pixel between the two; the smallest ratio is the one that is gated.
+ */
+async function tickContrast(page, vp, label) {
+  const core = await page.evaluate(() => {
+    const cv = document.querySelector("main.mapflow .map-wrap canvas");
+    if (!cv) return null;
+    const g = cv.getContext("2d");
+    const d = g.getImageData(0, 0, cv.width, cv.height).data;
+    const r = cv.getBoundingClientRect();
+    const sx = r.width / cv.width, sy = r.height / cv.height;
+    const out = [];
+    for (let y = 0; y < cv.height; y++) {
+      for (let x = 0; x < cv.width; x++) {
+        const i = (y * cv.width + x) * 4;
+        if (d[i + 3] >= 235 && Math.abs(d[i] - 143) <= 4 && Math.abs(d[i + 1] - 140) <= 4 && Math.abs(d[i + 2] - 184) <= 4) {
+          const px = Math.floor(r.left + (x + 0.5) * sx), py = Math.floor(r.top + (y + 0.5) * sy);
+          if (px >= 0 && py >= 0 && px < innerWidth && py < innerHeight) out.push([px, py]);
+        }
+      }
+    }
+    return out;
+  });
+  if (core === null || core.length < 20) {
+    problems.push(`${vp.name}, tick contrast (${label}): ${core === null ? "no canvas" : `only ${core.length} tick pixels found`} in the viewport`);
+    return null;
+  }
+  const withTicks = await page.screenshot({ type: "png" });
+  const hide = await page.addStyleTag({ content: "main.mapflow .map-wrap canvas { visibility: hidden !important; }" });
+  await page.waitForTimeout(150);
+  const plateOnly = await page.screenshot({ type: "png" });
+  await hide.evaluate((s) => s.remove());
+  const r = await page.evaluate(async ({ a, b, core }) => {
+    const load = async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const cv = document.createElement("canvas");
+      cv.width = img.width; cv.height = img.height;
+      const g = cv.getContext("2d");
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, cv.width, cv.height).data;
+    };
+    const A = await load(a), B = await load(b);
+    const w = innerWidth;
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = (d, i) => 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+    const ratios = [];
+    let tickRgb = null, plateRgb = null;
+    for (const [x, y] of core) {
+      const i = (y * w + x) * 4;
+      // A tick pixel counts only where the tick itself shows: the tick colour at 95% over the plate. Where a
+      // Point, a button or the credit lies on top of it the pixel is something else and is left out (counted).
+      const want = [0, 1, 2].map((c) => 0.95 * [143, 140, 184][c] + 0.05 * B[i + c]);
+      if (![0, 1, 2].every((c) => Math.abs(A[i + c] - want[c]) <= 10)) continue;
+      const lt = L(A, i), lb = L(B, i);
+      ratios.push((Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05));
+      if (tickRgb === null) { tickRgb = [A[i], A[i + 1], A[i + 2]]; plateRgb = [B[i], B[i + 1], B[i + 2]]; }
+    }
+    ratios.sort((p, q) => p - q);
+    return { n: ratios.length, min: ratios[0], median: ratios[Math.floor(ratios.length / 2)], max: ratios[ratios.length - 1], tickRgb, plateRgb };
+  }, { a: withTicks.toString("base64"), b: plateOnly.toString("base64"), core });
+  if (r.n < 20) {
+    problems.push(`${vp.name}, tick contrast (${label}): only ${r.n} of ${core.length} tick pixels show the tick colour`);
+    return null;
+  }
+  const ok = r.min >= TICK_MIN_CONTRAST;
+  lines.push(`tick contrast  ${vp.name.padEnd(8)} ${label.padEnd(24)} ${r.n} of ${core.length} tick px  min ${r.min.toFixed(2)}:1  median ${r.median.toFixed(2)}:1  max ${r.max.toFixed(2)}:1  (first pixel rgb(${r.tickRgb.join(",")}) on plate rgb(${r.plateRgb.join(",")}); needs ${TICK_MIN_CONTRAST}:1)  ${ok ? "ok" : "FAIL"}`);
+  if (!ok) problems.push(`${vp.name}, tick contrast (${label}): smallest ${r.min.toFixed(2)}:1, needs ${TICK_MIN_CONTRAST}:1`);
+  return core[Math.floor(core.length / 2)];
+}
+
+try {
+  const cardsOn = await (async () => {
+    const { ctx, page } = await chooseContext(WIDE, origin);
+    const both = page.locator('.map-card[data-slug="park-trees"], .map-card[data-slug="billboards"]');
+    await page.getByRole("tab", { name: "Rules from real life" }).click();
+    // The cards are drawn once the maps' checks are read; give them time before saying they are missing.
+    await page.waitForFunction(() => document.querySelectorAll('.map-card[data-slug="park-trees"], .map-card[data-slug="billboards"]').length >= 2, undefined, { timeout: RULE_ON ? 15_000 : 2_000 }).catch(() => {});
+    const n = await both.count();
+    await ctx.close();
+    return n;
+  })();
+  if (RULE_ON && cardsOn !== 2) problems.push(`rule maps: rule maps are on (VITE_RULE_MAPS is not "0") but the Choose_Scene has ${cardsOn} of the 2 rule map cards (is dist/ a VITE_RULE_MAPS=0 build?)`);
+  if (!RULE_ON && cardsOn !== 0) problems.push(`rule maps: VITE_RULE_MAPS=0 is set but the Choose_Scene has ${cardsOn} rule map card(s) (is dist/ a default build?)`);
+  if (!RULE_ON) {
+    console.log("layout-check: this is the VITE_RULE_MAPS=0 build; the rule map part is skipped (and the two maps are not listed)");
+  } else {
+    // 1. The cards in the "Rules from real life" tab, with the Billboards note.
+    for (const vp of VIEWPORTS) {
+      const { ctx, page } = await chooseContext(vp, origin);
+      await page.getByRole("tab", { name: "Rules from real life" }).click();
+      await page.waitForTimeout(500);
+      for (const slug of ["park-trees", "billboards"]) {
+        const card = page.locator(`.map-card[data-slug="${slug}"]`);
+        await card.scrollIntoViewIfNeeded();
+        await card.locator(".map-card-status").waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
+        await page.waitForTimeout(400);
+        const g = await card.evaluate((c) => {
+          const cr = c.getBoundingClientRect();
+          const inside = (sel) => {
+            const e = c.querySelector(sel);
+            if (!e || e.hidden) return null;
+            const r = e.getBoundingClientRect();
+            return { in: r.left >= cr.left - 0.5 && r.right <= cr.right + 0.5 && r.top >= cr.top - 0.5 && r.bottom <= cr.bottom + 0.5, clipped: e.scrollWidth > e.clientWidth + 1, text: (e.textContent ?? "").trim() };
+          };
+          const cv = c.querySelector(".map-card-preview canvas");
+          let drawn = 0;
+          if (cv) {
+            const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 0) drawn++;
+          }
+          return {
+            visible: cr.width > 0 && cr.height > 0,
+            width: { l: cr.left, r: cr.right, iw: innerWidth },
+            wide: c.scrollWidth > c.clientWidth + 1,
+            title: inside(".map-card-title"), desc: inside(".map-card-desc"), note: inside(".map-card-note"), chips: inside(".map-card-chips"), tags: inside(".map-card-tags"),
+            drawn,
+          };
+        });
+        const bad = [];
+        if (!g.visible) bad.push("the card is not visible");
+        if (g.width.l < -0.5 || g.width.r > g.width.iw + 0.5) bad.push(`the card is outside the width (${g.width.l.toFixed(0)}..${g.width.r.toFixed(0)} of ${g.width.iw})`);
+        if (g.wide) bad.push("the card's content is wider than the card");
+        for (const k of ["title", "desc", "note"]) if (g[k] && (!g[k].in || g[k].clipped)) bad.push(`the ${k} is ${!g[k].in ? "outside" : "clipped in"} the card`);
+        if (g.drawn < 200) bad.push(`the card preview is blank (${g.drawn} drawn pixels)`);
+        if (slug === "billboards" && !(g.note && /the atoms were not needed/.test(g.note.text))) bad.push(`the Billboards card shows no "atoms were not needed" note (${g.note ? `"${g.note.text}"` : "hidden"})`);
+        const shot = join(SHOTS_DIR, `rules-card-${slug}-${vp.name}.png`);
+        await card.screenshot({ path: shot });
+        lines.push(`${vp.name}  card ${slug.padEnd(28)} preview px ${g.drawn}  note ${g.note ? `"${g.note.text.slice(0, 40)}..."` : "none"}  screenshot ${shot}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+        for (const b of bad) problems.push(`${vp.name}, card ${slug}: ${b}`);
+      }
+      await checkFlow(page, vp, "Choose_Scene: Rules from real life");
+      await ctx.close();
+    }
+    console.log(`layout-check: the rule map cards done at ${secs()}`);
+
+    // 2. The Lab with Billboards' read-only r note, at both sizes.
+    {
+      const ctx = await browser.newContext({ viewport: { width: WIDE.width, height: WIDE.height } });
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => problems.push(`rule map lab: page error: ${e.message}`));
+      await page.goto(`${origin}/#/map/billboards/lab`, { timeout: 30_000 });
+      await page.waitForFunction(() => document.querySelector('main.mapflow[data-scene="lab"]'), undefined, { timeout: LOAD });
+      await page.waitForTimeout(1800); // the entrance
+      for (const vp of VIEWPORTS) {
+        await atSize(page, vp);
+        const lab = await page.evaluate(() => {
+          const note = [...document.querySelectorAll(".lab-note")].find((n) => /follow the law/.test(n.textContent ?? ""));
+          const r = note?.getBoundingClientRect();
+          const input = document.querySelector(".is-readonly input");
+          return { text: note?.textContent ?? null, readOnly: input?.readOnly ?? null, box: r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null, iw: innerWidth };
+        });
+        const bad = [];
+        if (!lab.text) bad.push("the read-only r note of Billboards is not shown");
+        if (lab.readOnly !== true) bad.push("the r input is not read-only");
+        if (lab.box && (lab.box.l < -0.5 || lab.box.r > lab.iw + 0.5)) bad.push(`the r note is outside the width (${lab.box.l.toFixed(0)}..${lab.box.r.toFixed(0)})`);
+        const shot = join(SHOTS_DIR, `billboards-lab-${vp.name}.png`);
+        await page.screenshot({ path: shot });
+        lines.push(`${vp.name}  Billboards Lab r note   "${(lab.text ?? "").slice(0, 60)}"  screenshot ${shot}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+        for (const b of bad) problems.push(`${vp.name}, Billboards Lab: ${b}`);
+        await checkFlow(page, vp, "Billboards: Lab (read-only r)");
+      }
+      await ctx.close();
+      console.log(`layout-check: the Billboards Lab done at ${secs()}`);
+    }
+
+    // 3. The facing ticks: screenshots at FIT and zoomed in to 4x (two presses of "+"), and their contrast.
+    for (const vp of VIEWPORTS) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => problems.push(`${vp.name}: ticks page error: ${e.message}`));
+      await page.goto(`${origin}/#/map/billboards`, { timeout: 30_000 });
+      await page.waitForFunction(() => document.querySelectorAll("main.mapflow").length === 1 && document.querySelector("main.mapflow").dataset.scene === "map", undefined, { timeout: LOAD });
+      await page.locator('main.mapflow ul[aria-label="Points"] li').first().waitFor({ state: "attached", timeout: LOAD });
+      await page.waitForTimeout(1000);
+      const wrapShot = async (name) => {
+        const p = join(SHOTS_DIR, `billboards-ticks-${name}-${vp.name}.png`);
+        await page.locator("main.mapflow .map-wrap").screenshot({ path: p });
+        lines.push(`${vp.name}  Billboards ticks, ${name.padEnd(12)} screenshot ${p}`);
+      };
+      await wrapShot("fit");
+      const anchor = await tickContrast(page, vp, "Billboards FIT");
+      // 4x: one wheel turn of -ln(4)/0.0015 px zooms by exactly 4 (map.ts WHEEL_RATE), about a tick so a Billboards stretch stays in view.
+      if (anchor) {
+        await page.mouse.move(anchor[0], anchor[1]);
+        await page.mouse.wheel(0, -Math.log(4) / 0.0015);
+      }
+      await page.waitForTimeout(1000);
+      await wrapShot("zoom-4x");
+      await tickContrast(page, vp, "Billboards 4x");
+      await ctx.close();
+    }
+    console.log(`layout-check: the facing ticks done at ${secs()}`);
+  }
+} catch (e) {
+  problems.push(`the rule map part: ${String(e.message).split("\n")[0]}`);
 }
 
 await browser.close();

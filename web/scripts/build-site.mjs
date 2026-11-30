@@ -11,7 +11,7 @@
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,6 +49,9 @@ function bin(pkgDir, rel) {
 // environment: on unless VITE_CODE_AREA=0 (the tests that need it off). The CI deploy build does not
 // set it, so the live site has it on.
 console.log(`code area: ${process.env.VITE_CODE_AREA === "0" ? "off (VITE_CODE_AREA=0)" : "on (default)"}`);
+// The rule maps (rule-maps spec, Requirement 9): on unless VITE_RULE_MAPS=0. The CI deploy build does not set it.
+const ruleMaps = process.env.VITE_RULE_MAPS !== "0";
+console.log(`rule maps: ${ruleMaps ? "on" : "off (VITE_RULE_MAPS=0)"}`);
 const py = findPython();
 const node = process.execPath;
 run(py[0], [...py.slice(1), "scripts/build_engine_bundle.py"], repo);
@@ -81,7 +84,16 @@ copy(join(web, "engine"), "engine");
 copy(join(repo, "wheels"), "wheels", (src) => statSync(src).isDirectory() || /\.(whl|json)$/.test(src));
 copy(join(repo, "pyodide"), "pyodide");
 // Fixtures: data files only (not the generator script).
-copy(join(repo, "fixtures"), "fixtures", (src) => statSync(src).isDirectory() || src.endsWith(".json"));
+// The Ground_Files of the rule maps (ground_*.json) are inputs of the generators and never go into
+// the site. The two rule-map fixtures go in only in a build with RULE_MAPS on, so the default site
+// ships the same fixtures as before.
+const RULE_MAP_FIXTURES = ["park_trees.json", "billboards.json"];
+copy(join(repo, "fixtures"), "fixtures", (src) => {
+  const file = basename(src);
+  if (statSync(src).isDirectory()) return file !== "__pycache__";
+  if (!file.endsWith(".json") || file.startsWith("ground_")) return false;
+  return ruleMaps || !RULE_MAP_FIXTURES.includes(file);
+});
 
 const fx = readdirSync(join(dist, "fixtures"));
 console.log(`\nfixtures in dist: ${fx.join(", ") || "(none)"}`);

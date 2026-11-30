@@ -2,9 +2,12 @@
 // renderResultsPage is pure. showResults holds the loading and error flow.
 // All dynamic text is set with textContent. No sorting, totals or ranking.
 
+import { ruleListed } from '../scenes/maps';
 import {
+  listedAddedBlocks,
   loadResults,
   validateResults,
+  type AddedBlock,
   type ResultsFile,
   type RunRecord,
   type ValidateResult,
@@ -151,7 +154,7 @@ export async function showResults(
 }
 
 /** "How these runs were made": date, commit, Chromium, Pyodide. null when the file has none of them. */
-export function renderHowMade(file: ResultsFile): HTMLElement | null {
+export function renderHowMade(file: Pick<ResultsFile, 'date' | 'commit' | 'chromium' | 'pyodide'>): HTMLElement | null {
   const items: [string, string | undefined][] = [
     ['Date (UTC)', file.date],
     ['App commit', file.commit],
@@ -168,28 +171,8 @@ export function renderHowMade(file: ResultsFile): HTMLElement | null {
   return section;
 }
 
-export function renderResultsPage(file: ResultsFile): HTMLElement {
-  const root = el('main', undefined, 'screen results');
-  root.append(el('h1', 'What we measured'), backLink());
-
-  if (file.example) {
-    const notice = el('p', EXAMPLE_NOTICE, 'results-notice');
-    notice.setAttribute('role', 'note');
-    root.append(notice);
-  }
-
-  const protocol = el('section', undefined, 'results-protocol');
-  protocol.append(el('h2', 'Protocol'), el('p', file.protocol.text), el('p', PROTOCOL_SCOPE, 'results-scope'));
-  const dl = el('dl', undefined, 'results-settings');
-  for (const [k, v] of Object.entries(file.protocol.settings)) {
-    dl.append(el('dt', formatSettingKey(k)), el('dd', formatSetting(v, k)));
-  }
-  protocol.append(dl);
-  root.append(protocol);
-
-  const how = renderHowMade(file);
-  if (how) root.append(how);
-
+/** The scrolling table of runs, one row per run in file order. */
+function renderRunsTable(runs: readonly RunRecord[]): HTMLElement {
   const wrap = el('div', undefined, 'results-scroll');
   wrap.tabIndex = 0;
   wrap.setAttribute('role', 'region');
@@ -211,10 +194,52 @@ export function renderResultsPage(file: ResultsFile): HTMLElement {
   }
   thead.append(hr);
   const tbody = el('tbody');
-  for (const run of file.runs) tbody.append(renderRunRow(run));
+  for (const run of runs) tbody.append(renderRunRow(run));
   table.append(thead, tbody);
   wrap.append(table);
-  root.append(wrap);
+  return wrap;
+}
+
+/** One block of runs added after the first protocol: its own protocol, date, commit, Chromium and table. */
+export function renderAddedBlock(block: AddedBlock): HTMLElement {
+  const section = el('section', undefined, 'results-added');
+  section.dataset.added = block.id;
+  section.append(el('h2', 'Runs added later'), el('p', block.protocol.text));
+  const how = renderHowMade(block);
+  if (how) section.append(how);
+  section.append(renderRunsTable(block.runs));
+  return section;
+}
+
+/** A Rule_Map's runs show only while that map is listed (RULE_MAPS on and its check passing). */
+const ruleRunListed = (map: string): boolean => (map === 'park_trees' || map === 'billboards') && ruleListed(map);
+
+export function renderResultsPage(file: ResultsFile, listed: (map: string) => boolean = ruleRunListed): HTMLElement {
+  const root = el('main', undefined, 'screen results');
+  root.append(el('h1', 'What we measured'), backLink());
+
+  if (file.example) {
+    const notice = el('p', EXAMPLE_NOTICE, 'results-notice');
+    notice.setAttribute('role', 'note');
+    root.append(notice);
+  }
+
+  const protocol = el('section', undefined, 'results-protocol');
+  protocol.append(el('h2', 'Protocol'), el('p', file.protocol.text), el('p', PROTOCOL_SCOPE, 'results-scope'));
+  const dl = el('dl', undefined, 'results-settings');
+  for (const [k, v] of Object.entries(file.protocol.settings)) {
+    dl.append(el('dt', formatSettingKey(k)), el('dd', formatSetting(v, k)));
+  }
+  protocol.append(dl);
+  root.append(protocol);
+
+  const how = renderHowMade(file);
+  if (how) root.append(how);
+
+  root.append(renderRunsTable(file.runs));
+
+  // The runs added later (the Rule_Maps) show per map, only for a listed map (rule-maps spec, 9.2 and 10.3).
+  for (const block of listedAddedBlocks(file.added, listed)) root.append(renderAddedBlock(block));
 
   root.append(el('p', REPRODUCIBILITY_NOTE, 'results-repro'));
   root.append(el('p', IDEAL_SIMULATION_NOTE, 'results-ideal'));

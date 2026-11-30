@@ -21,6 +21,8 @@ Pick a map on the first page. Each card shows a preview and its distance setting
 | New York bike-share stations (Greenwich Village) | 56 stations | within a 305 m walk (1,000 ft) |
 | Your map | up to 100 points you draw, paste or upload (CSV or GeoJSON) | closer than the r you choose |
 | Today's map | 30 to 40 points, a new map every day, the same for everyone | closer than 10 m |
+| Park trees (Loring Park, Minneapolis), route `#/map/park-trees` | 241 planting spots | closer than 10 m in a straight line |
+| Billboards (Minneapolis freeways), route `#/map/billboards` | 304 billboard sites | closer than 500 feet (152.4 m) along the road |
 
 On the two US maps the rules made every pick in our runs, so the app says the atoms were not needed there: the stops and stations line up along the streets, and the rules solve such chains on their own. The hall and Kadıköy are where the atoms get work.
 
@@ -71,6 +73,80 @@ These rules live in [`.kiro/steering/honesty.md`](.kiro/steering/honesty.md) and
 Atoms + rules picked more points than atoms alone in all 30 runs. A desktop Python run of the same 30 requests matched the browser in 17 of 30 runs. In the others, the hybrid's numbers differed slightly because of floating-point details in the simulation and in the atom layout.
 
 The two US maps and Today's map have their own check, [`web/src/data/map-checks.json`](web/src/data/map-checks.json): every run with all four plans, timed in the built site. A US map is shown only when seeds 1 to 3 each finished within 60 seconds on the same version of its data.
+
+## Rule maps: park trees and billboards
+
+Two more maps take their rule from something people really have to follow. They are on the first page like the other maps (see [`.kiro/specs/rule-maps`](.kiro/specs/rule-maps)). In both, the real place comes from OpenStreetMap and the candidate points are placed by a script, and the map card says which is which.
+
+### Park trees (Loring Park, Minneapolis)
+
+**The rule.** Two trees closer than 10 m can't both be planted. The distance is a straight line, the same in every direction.
+
+**Why 10 m.** 10 m is our choice. It falls inside the range of two published street tree guidelines, which we read in the documents themselves:
+- City of Los Angeles, Bureau of Street Services, Urban Forestry Division, [Tree Spacing Guidelines](https://streets.lacity.gov/sites/default/files/2026-05/UFD-Tree-Spacing-Guidelines-05012026.pdf) (revision of 1 May 2026). For street trees, the recommended distance depends on the species and runs from 25 to 40 feet (7.6 to 12.2 m). 10 m is about 33 feet.
+- South Australian Department for Infrastructure and Transport, [Street Tree Species Suitable for Adelaide Streetscapes](https://dit.sa.gov.au/__data/assets/pdf_file/0015/1412052/OI19.8-Street-tree-species-list.pdf) (OI19.8, version 1, issued 20 September 2024). For Adelaide streetscapes, the spacing is 8 to 15 m for large trees, by species.
+
+Both are about street trees, not parks, and neither says 10 m. Other cities publish their own spacing. Vancouver's guideline could not be read, so it is not cited.
+
+**What is real.** The park's outline, its paths, buildings, water, playgrounds and pitches, and the 570 trees already standing in it, all from OpenStreetMap, as of 30 November 2026.
+
+**What a script places.** The 241 candidate spots. `fixtures/generate_park_trees.py` lays a grid 7 m apart, with seed 1 for its offset. It moves each grid point by up to 1.5 m, drawn from the seed, and keeps a spot only if it is inside the park, at least 2 m from every path, building, water area, playground and pitch, and at least 10 m from every existing tree. Existing trees count as planted, so no spot is within 10 m of one. The same ground file and seed give the same file, byte for byte. The map has 241 spots and 283 pairs closer than 10 m.
+
+**What is not modelled.** Soil, utilities, tree species and sight lines. The data can't show where the lawns are, so the spots are "away from paths, buildings, water, playgrounds and pitches", not "on lawns". The existing trees are drawn faintly and are never picked or counted.
+
+**How the park was chosen.** Before any run, by a count rule: the 12 named parks in the billboard box, largest first, and the first one with 150 to 300 spots. Loring Park was the first of the 12, with 241. The list, the counts and two other parks counted in the same sitting are in the [design notes](.kiro/specs/rule-maps/design.md) ("Park choice" and "Notes from task 2").
+
+**Make it again** (the first command needs the network and Overpass; the second runs offline):
+
+```bash
+python scripts/fetch_ground.py park --way 42819182 --out fixtures/ground_park_trees.json
+python fixtures/generate_park_trees.py
+```
+
+### Billboards (Minneapolis freeways)
+
+**The rule.** Minnesota Statutes 173.16, subd. 4(b)(1), as read on [revisor.mn.gov](https://www.revisor.mn.gov/statutes/cite/173.16) on 30 November 2026: no sign closer than 500 feet (152.4 m) to another on the same side of the same highway, facing traffic in the same direction. Two sites are joined only when they are on the same carriageway, with less than 152.4 m between them along it. A site on the other direction of a freeway is never joined, even when it is close in a straight line. Subdivision 4(b) word for word:
+
+> (b) No advertising device shall be erected closer to any other such advertising device on the same side of the same highway facing traffic proceeding in the same direction than (1) 500 feet on any interstate highway or freeway in a zoned or unzoned commercial or industrial area within or outside an incorporated city, (2) 300 feet on a primary highway in a zoned commercial or industrial area outside an incorporated city, (3) 400 feet on a primary highway in an unzoned commercial or industrial area outside an incorporated city, (4) 100 feet on a primary highway inside an incorporated city; provided, however, that this provision shall not prevent the erection of double-faced, back-to-back, or V-type advertising devices with a maximum of two signs per facing; provided further, however, that such spacing requirements shall not apply as between any off-premise advertising device permitted under the provisions of Laws 1971, chapter 883.
+
+The map uses clause (1).
+
+**What is real.** The freeways I-94, I-35W, MN 55 and MN 65 and their ramps, and the Minneapolis boundary, from OpenStreetMap as of 30 November 2026, in the box 44.957,-93.280,44.970,-93.244 (south, west, north, east).
+
+**What a script places.** The 304 sites. `fixtures/generate_billboards.py` puts one every 50 m along the right-hand side of each one-way carriageway, 10 m to the right of its centreline, facing the traffic on it. Ramps carry no sites, and a site outside the city boundary is left out. The 304 sites have 852 pairs. The 10 m offset only changes the drawing, because the pairs are measured along the carriageway.
+
+**What is not modelled.**
+- Zoning. Every site is treated as commercial or industrial land.
+- Subd. 4(c), signs hidden from each other by buildings. Sight lines are not modelled.
+- Back-to-back and V-type pairs, which the law allows. A site is one sign facing one way.
+- Local rules. Inside cities, subd. 5 lets the local sign rules replace the state spacing. Minneapolis has its own, and this map follows only the state rule.
+
+The rule of subd. 4(d), 500 feet from an interchange, is for interstate highways outside incorporated cities. The whole stretch is inside Minneapolis, so it does not apply.
+
+**Make it again:**
+
+```bash
+python scripts/fetch_ground.py freeway 44.957,-93.280,44.970,-93.244 --city Minneapolis --out fixtures/ground_billboards.json
+python fixtures/generate_billboards.py
+```
+
+**The box.** It was fixed before any run: start from 44.955,-93.285,44.972,-93.240, and if that gives more than 323 sites (Kadıköy's size), shrink all four sides toward the centre in steps of 5% and take the first box with 150 to 323 sites. The start gave 390 sites and the 80% box gave 304; every step is in the [design notes](.kiro/specs/rule-maps/design.md).
+
+### What we measured on the rule maps
+
+All numbers are a simulation in the browser, not real hardware. These are 20 runs, 10 per map, written next to the first 30 in [`web/public/results.json`](web/public/results.json) (the `added` block), made on 30 November 2026 on commit `0b9d76f` (with local changes), Chromium 159.0.8154.6 and Pyodide 0.27.7. The protocol was fixed before any run: the built site, seeds 1 to 10 for each map, the measured defaults, all four plans. Every run is written and none was repeated. These runs come after the first 30 and do not change them. The 20 runs were made on 30 Nov 2026 (the block's date; the file was written at 00:09 on 1 Dec, Turkey time) from the working tree on top of commit 0b9d76f, before the rule-map code was committed; the release commit holds that same code.
+
+| Plan | Park trees (241 spots) | Billboards (304 sites) |
+|---|---|---|
+| Atoms alone | 117 in 9 runs, 118 in 1 | 59 in 1 run, 60 in 2, 61 in 3, 62 in 3, 63 in 1 |
+| Atoms + rules (hybrid) | 125 in all 10 runs | 79 in all 10 runs |
+| Annealing + rules | 125 in all 10 runs | 79 in all 10 runs |
+| Coin flip + rules | 125 in all 10 runs | 79 in all 10 runs |
+| Quantum share of the hybrid | 0% in all 10 runs | 0% in all 10 runs |
+
+On both maps the rules made every pick in our runs, so the atoms were not needed, as on the two US maps. On Billboards the reason is that each carriageway is a chain of sites, and the rules solve chains on their own. On Park trees it happened and we have no reason to give. Atoms alone has no rules, so its picks leave gaps and its total is lower.
+
+**Time.** In the Rule_Map_Check ([`web/src/data/map-checks.json`](web/src/data/map-checks.json)), one run with all four plans took 18.0 to 18.5 s on Park trees and 21.4 to 21.8 s on Billboards (seeds 1 to 3). The 20 measured runs took 22 to 59 s each (Park trees seed 9: 58.7 s) in the browser on our test laptop. These per-run times come from the owner's console output; `results.json` keeps no time. They are waiting times on one laptop, not a speed comparison.
 
 ## Code area
 Write your own Amazon Braket Python and run it in your browser: `#/code` on the site, or "Write your own code" in the Lab. Python starts only when you press the power button (about 10 to 20 s on our test laptop). Nothing leaves your device, and everything it shows is a simulation, not real hardware. The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.

@@ -92,6 +92,8 @@ export const SEED_NOTE = "Same number, same result.";
 export const R_NOTE = "How close is too close. A bigger r draws more lines.";
 export const SHOTS_NOTE = "How many times each group is simulated. Fewer shots, noisier advice.";
 export const TOP_NOTE = "The share of the most often lit points that each atom pick is drawn from.";
+/** Billboards: r is read-only, because its lines follow Minnesota Statutes 173.16, subd. 4(b)(1) (rule-maps spec, 8.1). */
+export const BILLBOARDS_R_NOTE = "The lines follow the law: same carriageway, under 152.4 m along it. r can't change them.";
 export function walkingRNote(r: number): string {
   return `Walking distances were measured on the streets for r = ${r} m. Switch to straight line to change it.`;
 }

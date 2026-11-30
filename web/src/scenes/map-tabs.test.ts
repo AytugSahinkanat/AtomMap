@@ -28,8 +28,8 @@ describe("the group, short name and new flag of each map (33.1)", () => {
       if (m.slug === "nyc-bike") expect([m.group, m.shortName]).toEqual(["places", "New York"]);
     }
   });
-  it("no map is new today", () => {
-    for (const m of MAPS) expect(m.isNew, m.slug).toBe(false);
+  it("no old map is new; the two rule maps are", () => {
+    for (const m of MAPS) expect(m.isNew, m.slug).toBe(m.slug === "park-trees" || m.slug === "billboards");
   });
   it("the group labels are the ones of the requirement", () => {
     expect(GROUPS.map((g) => g.label)).toEqual(["Real places", "Rules from real life", "Your own"]);

@@ -263,3 +263,145 @@ export function settingsProblem(request) {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// `--add rule-maps` (rule-maps spec, task 4.2, Requirements 10.2, 10.3 and 9.4). Pure parts.
+// The 30 runs above are never re-made by --add. It makes 20 more and adds one `added` block.
+// ---------------------------------------------------------------------------------------------
+
+export const ADDED_ID = "rule-maps";
+
+/** Run `map` names of the added block: the fixture names. Park trees first, then Billboards. */
+export const RULE_MAP_NAMES = ["park_trees", "billboards"];
+
+/** The fixture file and the kind validateRuleMap wants, per map name. */
+export const RULE_MAP_FILES = {
+  park_trees: { file: "park_trees.json", kind: "park" },
+  billboards: { file: "billboards.json", kind: "billboards" },
+};
+
+/**
+ * The protocol text of the added block, fixed in the rule-maps design ("Measured runs")
+ * before any run. Word for word; a test compares it with design.md.
+ */
+export const ADDED_PROTOCOL_TEXT =
+  "Fixed before any run. " +
+  "Where: the built site, in Chromium driven by Playwright, with the same worker.js and Pyodide a visitor gets. One worker, runs one after the other. " +
+  "Maps, in this order: Park trees (straight line, r 10 m) and Billboards (the fixture's edges, Minnesota Statutes 173.16, subd. 4(b)(1)). " +
+  "Seeds 1 to 10 for each map, 20 runs in total, in that order. " +
+  "Each request is built by the app's own request builder with no settings (the measured defaults) and all four plans. " +
+  "Every run is written, none is repeated. " +
+  "These runs come after the first 30 and do not change them.";
+
+/** The 20 runs of the added block, in order: Park trees seeds 1 to 10, then Billboards seeds 1 to 10. */
+export function planAddedRuns() {
+  const out = [];
+  for (const map of RULE_MAP_NAMES) for (const seed of SEEDS) out.push({ map, seed });
+  return out;
+}
+
+/** The value after `--add` (or `--add=`). Null when absent. Throws a plain message for anything but "rule-maps". */
+export function parseAdd(argv) {
+  let value;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--add") {
+      value = argv[i + 1];
+      if (value === undefined || value.startsWith("--")) value = "";
+    } else if (a.startsWith("--add=")) value = a.slice("--add=".length);
+  }
+  if (value === undefined) return null;
+  if (value !== ADDED_ID) throw new Error(`--add needs a block name. Allowed: ${ADDED_ID}.`);
+  return value;
+}
+
+/**
+ * The `added` block. `runs` must be exactly the 20 planned runs in the planned order
+ * (a run that never produced a result is a "failed" record, so every run has a place).
+ */
+export function buildAddedBlock({ runs, date, commit, chromium, pyodide }) {
+  const plan = planAddedRuns();
+  if (!Array.isArray(runs) || runs.length !== plan.length) {
+    throw new Error(`the added block needs exactly ${plan.length} runs, got ${Array.isArray(runs) ? runs.length : "none"}`);
+  }
+  runs.forEach((r, i) => {
+    if (r.map !== plan[i].map || r.seed !== plan[i].seed) {
+      throw new Error(`run ${i + 1} is ${r.map}, seed ${r.seed}; the plan says ${plan[i].map}, seed ${plan[i].seed}`);
+    }
+  });
+  return { id: ADDED_ID, protocol: { text: ADDED_PROTOCOL_TEXT }, date, commit, chromium, pyodide, runs };
+}
+
+/** The runs that did not produce a result (status "failed"). */
+export function failedRuns(runs) {
+  return runs.filter((r) => r.status === "failed");
+}
+
+const eolOf = (text) => (text.includes("\r\n") ? "\r\n" : "\n");
+/** The serialisation the recorder has always used, with the file's own line ending. */
+function serialiseFile(value, eol) {
+  return (JSON.stringify(value, null, 2) + "\n").replaceAll("\n", eol);
+}
+
+/** The block with this id in a parsed results file, or undefined. */
+export function findAddedBlock(file, id = ADDED_ID) {
+  return Array.isArray(file?.added) ? file.added.find((b) => b && b.id === id) : undefined;
+}
+
+/**
+ * The text of results.json with `block` added to `added`. Throws (so the caller writes nothing) when
+ *  - a block with the same id exists (use --check),
+ *  - the existing text is not exactly what the script's serialisation gives for its own content, or
+ *  - everything except `added` would serialise differently after the change.
+ * With no `added` yet, the new text must also start with the old text up to its last "}" (a byte guard).
+ * The line ending of the existing text is kept.
+ */
+export function mergeAdded(existingText, block) {
+  const eol = eolOf(existingText);
+  let before;
+  try {
+    before = JSON.parse(existingText);
+  } catch (e) {
+    throw new Error(`results.json is not valid JSON (${e.message}). Nothing was written.`);
+  }
+  if (typeof before !== "object" || before === null || Array.isArray(before)) {
+    throw new Error("results.json is not an object. Nothing was written.");
+  }
+  if (findAddedBlock(before, block.id)) {
+    throw new Error(`results.json already has an added block "${block.id}". Use --check to compare it. Nothing was written.`);
+  }
+  if (before.added !== undefined && !Array.isArray(before.added)) {
+    throw new Error("results.json has an `added` that is not a list. Nothing was written.");
+  }
+  if (serialiseFile(before, eol) !== existingText) {
+    throw new Error("results.json is not in the script's own format, so writing it would change bytes outside `added`. Nothing was written.");
+  }
+  const text = serialiseFile({ ...before, added: [...(before.added ?? []), block] }, eol);
+  const { added: _a, ...restBefore } = before;
+  const { added: _b, ...restAfter } = JSON.parse(text);
+  if (serialiseFile(restBefore, eol) !== serialiseFile(restAfter, eol)) {
+    throw new Error("The change would alter the header or the first runs. Nothing was written.");
+  }
+  if (before.added === undefined) {
+    const cut = existingText.lastIndexOf("}");
+    const head = existingText.slice(0, cut).replace(/\s+$/, "");
+    if (!text.startsWith(head + ",")) throw new Error("The change would alter bytes before `added`. Nothing was written.");
+  }
+  return text;
+}
+
+/** One entry per run: { index, label, diffs }, `diffs` empty when the run reproduced. */
+export function perRunDiffs(committed, fresh) {
+  const out = [];
+  const n = Math.max(committed.length, fresh.length);
+  for (let i = 0; i < n; i++) {
+    const a = committed[i];
+    const b = fresh[i];
+    if (!a || !b) {
+      out.push({ index: i + 1, label: `run ${i + 1}`, diffs: [`run ${i + 1}: ${a ? "the check did not make it" : "the file does not have it"}`] });
+      continue;
+    }
+    out.push({ index: i + 1, label: `${a.map}, seed ${a.seed}`, diffs: compareRecords([a], [b]).map((d) => d.replace(/^run 1 /, `run ${i + 1} `)) });
+  }
+  return out;
+}

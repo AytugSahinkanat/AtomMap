@@ -1,0 +1,50 @@
+{
+  "hall walls off": {
+    "sha256": "92cad4191d9941f76daef4baf71224cb47677e2bf91016a6df51e0595e43519d",
+    "bytes": 9211
+  },
+  "hall walls on": {
+    "sha256": "1ee0a96d0d5b08f4161eeb1d6b13ec252d0c3e3cbb2bc5ffc646f2a1f8b9cf09",
+    "bytes": 7515
+  },
+  "kadikoy walking": {
+    "sha256": "93bd9636d644c9584c06fd955ae79d4f93d757216d3cbbef449d9d4653836ac5",
+    "bytes": 58182
+  },
+  "kadikoy straight": {
+    "sha256": "22af9b0861120711eccd6471e9c13e4acfdc4e928613713b339ce87f8cb2757e",
+    "bytes": 12060
+  },
+  "sf-bus walking": {
+    "sha256": "60ee84a475399544487cee27bc199b573d38be17de732f495c010c18943e3874",
+    "bytes": 3702
+  },
+  "sf-bus straight": {
+    "sha256": "c0b44ebede95092ac571bd18b86c09d232b6ecd1ecd0e53e0f5b4e876ee34535",
+    "bytes": 2196
+  },
+  "nyc-bike walking": {
+    "sha256": "9b4ccb11bee9a4db54e866c24661e10bc1bffe916ff23314125d08eaf66c8be6",
+    "bytes": 3946
+  },
+  "nyc-bike straight": {
+    "sha256": "c672b2eba62ac6298900de4c25fe8c4348a6292f92032362926e7f8b942379b8",
+    "bytes": 2312
+  },
+  "kadikoy walking with lab settings": {
+    "sha256": "b5788388f37d96943ee0f24fe4c7fc6a38064030d3e20a23bf4d616197bf99cb",
+    "bytes": 58222
+  },
+  "your-map": {
+    "sha256": "cf3ba16f8b48a4c61e8249f788abe59681a26238b318a2b07f37b8972681bdbf",
+    "bytes": 424
+  },
+  "today": {
+    "sha256": "5c2a04e65ff6030b2466dc657edd7fd79297f50b1b4144c85818b1b033eb4973",
+    "bytes": 1676
+  },
+  "straight edges of the ring": {
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "bytes": 2
+  }
+}

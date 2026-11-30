@@ -27,6 +27,8 @@ export function mapCaption(entry: { slug: MapSlug; shortName: string }, chips: {
   const r = formatCount(data.r);
   if (entry.slug === "hall") return `${entry.shortName} · ${n} access points · ${e} pairs too close to share a channel`;
   if (entry.slug === "your-map" || entry.slug === "today") return `${entry.shortName} · ${n} points · ${e} pairs closer than ${r} m`;
+  // Billboards: its pairs follow the law along the carriageway (500 feet), not a distance r or a walk.
+  if (entry.slug === "billboards") return `${entry.shortName} · ${n} ${data.noun} · ${e} pairs closer than 500 feet along the road`;
   return chips.walking
     ? `${entry.shortName} · ${n} ${data.noun} · ${e} pairs within a ${r} m walk`
     : `${entry.shortName} · ${n} ${data.noun} · ${e} pairs closer than ${r} m`;
