@@ -29,7 +29,7 @@ export const CARD_LABELS: Record<EngineName, string> = {
 };
 
 export const PENDING_TEXT = "Computing\u2026";
-export const ATOMS_NOT_NEEDED_TEXT = "atoms weren't needed on this map";
+export const ATOMS_NOT_NEEDED_TEXT = "the rules finished before the atoms got a turn";
 export const NO_ATOMS_TEXT = "This method doesn't use atoms.";
 export const TIE_TEXT = "tie";
 export const ERROR_TEXT = "This method could not finish on this map.";
@@ -74,7 +74,7 @@ export interface ReadyCard extends CardBase {
   quantumShareText: string;
   /** e.g. "6 of 35 picks came from the atoms". Always present. */
   quantumDetailText: string;
-  /** Set when the Stats say atoms were not needed, else null. */
+  /** Set when the Stats say the rules finished before the atoms got a turn, else null. */
   atomsNotNeededText: string | null;
   /** "This method doesn't use atoms." on annealing and coin flip cards, else null. */
   noAtomsText: string | null;
@@ -141,7 +141,7 @@ function readyCard(key: EngineName, c: Record<string, any>): ReadyCard {
     quantumShare: share,
     quantumShareText: formatPercent(share),
     quantumDetailText: `${quantumPicks} of ${total} picks came from the atoms`,
-    // Only the hybrid can say "atoms weren't needed". Annealing and coin flip never use atoms.
+    // Only the hybrid can say "the rules finished before the atoms got a turn". Annealing and coin flip never use atoms.
     atomsNotNeededText: key === "Hybrid" && stats.atoms_not_needed === true ? ATOMS_NOT_NEEDED_TEXT : null,
     noAtomsText: key === "Annealing_Rules" || key === "Coin_Flip_Rules" ? NO_ATOMS_TEXT : null,
     splits: count(stats.splits),

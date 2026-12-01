@@ -90,14 +90,14 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     - Done in `screens/map.ts` itself (see the design, Components): the map element is made once and the panels of Scenes 2 to 4 sit around it; the toolbar became the Map_Scene side panel; the Scene_Steps on Scenes 2 to 4 only; back during a run stops it (the client drops the stopped run's messages and holds the next run until the worker has finished the dropped one)
     - _Requirements: 1.5, 1.7, 3.1, 8.1_
   - [x] 6.5 Wire the routes into `main.ts` and load the simulator in the background
-    - Show the Choose_Scene at once and start the Worker at the same moment; no Loading_Screen in the normal flow; `state.ready`; the run button shows the percent and the stage sentence and stays disabled until ready; the hint "Try it by hand while the simulator gets ready."; the plain-words error on a loading failure with cards and Hand_Pick still working; one polite announcement when ready
+    - Show the first page at once (the Choose_Scene when this task was done; the Home_Page now, changed by the pages spec) and start the Worker at the same moment; no Loading_Screen in the normal flow; `state.ready`; the run button shows the percent and the stage sentence and stays disabled until ready; the hint "Try it by hand while the simulator gets ready."; the plain-words error on a loading failure with cards and Hand_Pick still working; one polite announcement when ready
     - Stale run or results routes, and a run route before ready, go to the Map_Scene
     - _Requirements: 1.3, 1.4, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6_
 
 - [x] 7. Choose a map and read the map
   - [x] 7.1 Build the map list and the Card_Previews
     - `scenes/maps.ts` and `scenes/card-preview.ts`: edges and Points only, fixtures cached, "Loading the map…" until loaded
-    - Listed now: the wifi hall, Kadıköy cafés and Your map. The two US maps are listed with their Map_Check (task 11.2) and "Today's map" with the Daily_Map (task 10.2); unknown or not yet listed slugs go to the Choose_Scene
+    - Listed now: the wifi hall, Kadıköy cafés and Your map. The two US maps are listed with their Map_Check (task 11.2) and "Today's map" with the Daily_Map (task 10.2); unknown or not yet listed slugs go to the Choose_Scene (changed by the pages spec: an unknown slug goes to the Home_Page, a known unlisted slug to the Maps_Page at `#/maps`)
     - _Requirements: 2.2, 2.3_
   - [x] 7.2 Build the Choose_Scene and the Map_Cards
     - Title, question line, the card grid (3 × 2 at 1366 px, one column at 375 px), Card_Chips that redraw the preview and carry over, one button per card body, labels with the point count
@@ -163,7 +163,7 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     - _Requirements: 13.1, 13.2, 3.5_
   - [x] 11.2 Add the Map_Check script and gate the maps on it
     - `web/scripts/check-maps.mjs` (`npm run check-maps`) writes `web/src/data/map-checks.json`: the US Map_Checks (seeds 1 to 3) and the Daily_Check (2026-12-01 to 2026-12-10, fixed in the script now), every run reported, none rerun; a Daily_Check run over 60 s is written with `over_limit` and changes nothing
-    - A US_Map is listed only with a matching, fast, ok Map_Check; the "atoms not needed" note only with 0% in all three seeds
+    - A US_Map is listed only with a matching, fast, ok Map_Check; the "rules made every pick before the atoms got a turn" note (called "atoms not needed" when this task was done; changed by the pages spec) only with 0% in all three seeds
     - _Requirements: 2.7, 11.9, 13.4, 13.5, 13.6_
     - Script and gate done; `map-checks.json` holds no runs until the owner runs `npm run check-maps` (`--dry-run` makes one US and one daily run and writes nothing)
   - [x] 11.3 Add the protocol sentence to the Results_Page
@@ -186,7 +186,7 @@ npm run check-maps                  # in web/, after Task 11.2 and after every n
     - `web/scripts/layout-check.mjs`: every Scene and state at 1366 × 768 and 375 px
     - _Requirements: 21.1, 21.2, 21.3, 22.7_
   - [x] 12.2 Update the smoke test to the Scene flow
-    - The Choose_Scene shows before the Worker is ready; wifi hall card, wait for the enabled run button, Run, skip, Results_Scene, four cards, no request off the origin; also with `reducedMotion: "reduce"`
+    - The Choose_Scene (now `#/maps`, changed by the pages spec) shows before the Worker is ready; wifi hall card, wait for the enabled run button, Run, skip, Results_Scene, four cards, no request off the origin; also with `reducedMotion: "reduce"`
     - _Requirements: 4.5, 22.1, 23.1, 23.3_
   - [x] 12.3 Write the word tests
     - You_Line, How_To_Read, US notes, the Answer_Box texts and Lab texts: no banned word, no brand name
@@ -267,10 +267,12 @@ Built on December 1, after the Code_Area's final checkpoint is green; frozen tha
     - _Requirements: 32.4, 32.6_
 - [x] 21. Top_Bar, brand and Nav
   - `scenes/top-bar.ts`, the Brand_Mark inline and as `web/favicon.svg`, the Wordmark and the Tag_Line, the Nav in a Glass pill (Code only while CODE_AREA is on), `labTarget`, the Lab's "Run" before the first Lab_Run, the bar on the Results_Page, 40 px on the map Scenes
+  - Changed by the pages spec: the Maps link goes to `#/maps` and no longer scrolls, "How it works" (`#/how`) is new, the Tag_Line shows on the four Content_Pages, and the Measured_Page uses the one Top_Bar (pages tasks 2.4 and 3.1)
   - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6_
 - [x] 22. The hero
   - [x] 22.1 The hero text and buttons
-    - The two columns, the eyebrow, title, teal line and muted line (the park trees variant behind its release), the three buttons, "Start with a map" (scroll and focus, instant with reduced motion), the small line
+    - The two columns, the eyebrow, title, teal line and muted line (the park trees variant behind its release), the three buttons, "Start with a map" (a link to `#/maps`), the small line
+    - Changed by the pages spec: the button scrolled and focused the selected tab when this task was done; it is now a link, and the hero is on the Home_Page (pages tasks 2.2 and 2.4)
     - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.11_
   - [x] 22.2 The Hero_Ring replay
     - `hero/replay.ts` (pure) and `scenes/hero.ts`: the atoms, the lines from the cut, the bars, 2.5 shots a second in the replay order, the counting caption, start in view, pause and "Replay", hidden page, reduced motion, the "SIMULATION" label, redraw after the fonts load
@@ -280,8 +282,10 @@ Built on December 1, after the Code_Area's final checkpoint is green; frozen tha
     - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.6, 30.7, 30.8_
 - [x] 23. The Path_Strip
   - `home/store.ts` (Home_Store), `recordRun` on every finished run, the experiment rule in the Lab, the challenges from the Code_Store read only, the three cards and "continue"
+  - Changed by the pages spec: the "continue" link of step 1 is a link to `#/maps`, not a scroll (pages task 2.2)
   - _Requirements: 31.1, 31.2, 31.3, 31.4, 31.5, 31.6_
 - [x] 24. How_It_Works
+  - Changed by the pages spec: How_It_Works is the body of the How_Page (`#/how`), not a section of the Choose_Scene (pages task 2.3)
   - [x] 24.1 The tabs and the captions
     - `scenes/how-it-works.ts`: the tablist, the descriptions, the dimmer steps at 4.5:1 or more, no auto-advance
     - _Requirements: 32.1, 32.2, 32.5_
@@ -306,7 +310,7 @@ Built on December 1, after the Code_Area's final checkpoint is green; frozen tha
     - Properties 11 to 13, the file shapes, How_It_Works against `results.json`, the code links with CODE_AREA off, the font hashes, the word tests over every new text
     - _Requirements: 38.1, 38.6_
   - [x] 28.2 Smoke and layout
-    - Smoke: the Wordmark, the counting caption, following by keyboard, same-origin fonts, 0 requests to another origin, the Kadıköy Map_Opening and its skip without a pick. Layout check: the Choose_Scene at both sizes with and without the code links, each How_It_Works step, a map mid-opening, one state of each Scene, the Lab, the Results_Page and the Code_Area, the contrast measurements, the frame times
+    - Smoke: the Wordmark, the counting caption, following by keyboard, same-origin fonts, 0 requests to another origin, the Kadıköy Map_Opening and its skip without a pick. Layout check: the Choose_Scene (now the four Content_Pages, pages task 5.2) at both sizes with and without the code links, each How_It_Works step, a map mid-opening, one state of each Scene, the Lab, the Results_Page and the Code_Area, the contrast measurements, the frame times
     - _Requirements: 38.3, 38.4, 38.5_
 - [x] 29. Checkpoint, the look
   - All web and engine tests (fast, and `-m slow -k "code or hero"`), both typechecks, the build, smoke and the layout check pass; the owner checks the first page and one map in the browser; then the freeze

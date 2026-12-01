@@ -75,11 +75,11 @@ describe('describeCard', () => {
       Annealing_Rules: ready(5, 0, { atoms_not_needed: true }),
       Coin_Flip_Rules: ready(5, 0, { atoms_not_needed: true }),
     });
-    expect(v[0].notes.join()).not.toMatch(/weren't needed|doesn't use/);
-    expect(v[1].notes).toContain("atoms weren't needed on this map");
+    expect(v[0].notes.join()).not.toMatch(/got a turn|doesn't use/);
+    expect(v[1].notes).toContain("the rules finished before the atoms got a turn");
     expect(v[2].notes).toContain("This method doesn't use atoms.");
     expect(v[3].notes).toContain("This method doesn't use atoms.");
-    for (const i of [0, 2, 3]) expect(v[i].notes).not.toContain("atoms weren't needed on this map");
+    for (const i of [0, 2, 3]) expect(v[i].notes).not.toContain("the rules finished before the atoms got a turn");
     for (const x of v) expect(x.share?.text).toBe(x.key === 'Atoms_Alone' ? 'Quantum share: 100%' : 'Quantum share: 0%');
   });
   it('only atoms alone shows uncovered points; ties are named, nothing is a winner', () => {

@@ -133,6 +133,12 @@ function instrument() {
 async function chooseChecks(page, reduced, say, fail) {
   const wordmark = (await page.locator(".app-wordmark").first().textContent()) ?? "";
   if (wordmark !== "AtomMap") fail(`the Wordmark says "${wordmark}", expected "AtomMap"`);
+  // The Home_Page (pages spec): the Wordmark link is the current page, the h1 is the hero title.
+  const brandCurrent = await page.locator('a[href="#/"][aria-current="page"]').count();
+  if (brandCurrent < 1) fail("on #/ the Wordmark link has no aria-current=page");
+  const h1s = await page.locator("h1").allTextContents();
+  if (h1s.length !== 1 || h1s[0].trim() !== "Pick as many points as you can on a real map.") fail(`the Home_Page h1 is ${JSON.stringify(h1s)}`);
+  say(`Home_Page: Wordmark "${wordmark}" current, h1 "${h1s[0]?.trim()}"`);
   const caption = page.locator(".ring-caption");
   await page.waitForFunction(() => /(Shot \d+ of \d+\.|All 100 shots\.)/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: 30_000 });
   const shotOf = async () => {
@@ -178,6 +184,33 @@ async function chooseChecks(page, reduced, say, fail) {
   say(`${fontFiles.length} font file(s) from ${origin}/fonts/`);
 }
 
+/**
+ * The page changes by the Nav (pages spec, Requirement 16.2): a click on Maps gives #/maps with the h1
+ * "Choose a map", a click on How it works gives #/how with "Four steps on a real map"; each time the
+ * clicked link is the only one with aria-current=page and the h1 has the focus.
+ */
+async function navChecks(page, say, fail) {
+  for (const [part, label, hash, title] of [
+    ["maps", "Maps", "#/maps", "Choose a map"],
+    ["how", "How it works", "#/how", "Four steps on a real map"],
+    ["maps", "Maps", "#/maps", "Choose a map"],
+  ]) {
+    await page.locator(`.nav-link[data-part="${part}"]`).click({ timeout: 30_000 });
+    await page.waitForFunction((h) => location.hash === h, hash, { timeout: 10_000 });
+    await page.getByRole("heading", { level: 1, name: title }).waitFor({ state: "visible", timeout: 10_000 });
+    await page.waitForTimeout(500); // longer than the Page_Transition (300 ms)
+    const h1s = await page.locator("h1").allTextContents();
+    const current = await page.locator('.nav-link[aria-current="page"]').evaluateAll((els) => els.map((e) => e.dataset.part));
+    const slotRoots = await page.locator(".page-slot > *").count();
+    say(`Nav to ${label}: ${hash}, h1 ${JSON.stringify(h1s.map((t) => t.trim()))}, aria-current ${JSON.stringify(current)}, ${slotRoots} page root(s)`);
+    if (h1s.length !== 1 || h1s[0].trim() !== title) fail(`after the Nav click to ${label} the h1 is ${JSON.stringify(h1s)}, expected "${title}"`);
+    if (current.length !== 1 || current[0] !== part) fail(`after the Nav click to ${label} aria-current is on ${JSON.stringify(current)}, expected ["${part}"]`);
+    if (slotRoots !== 1) fail(`after the Nav click to ${label} ${slotRoots} page roots are in the slot`);
+    const focused = await page.evaluate(() => document.activeElement?.tagName);
+    if (focused !== "H1") fail(`after the Nav click to ${label} the focus is on ${focused}, expected the h1`);
+  }
+}
+
 /** The /fonts/ responses of each page, filled by the response listeners. */
 const pageFonts = new Map();
 function watchFonts(page) {
@@ -201,7 +234,7 @@ async function openingFlow(reduced) {
     const page = await ctx.newPage();
     page.on("request", (r) => urls.push(r.url()));
     page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
-    await page.goto(origin + "/", { timeout: 30_000 });
+    await page.goto(origin + "/#/maps", { timeout: 30_000 });
     const card = page.locator('.map-card[data-slug="kadikoy"]');
     await card.locator(".map-card-status").waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
     await card.locator(".map-card-open").click({ timeout: 30_000 });
@@ -288,11 +321,13 @@ async function flow(name, reducedMotion) {
   const fail = (m) => problems.push(`${name}: ${m}`);
   try {
     await page.goto(origin + "/", { timeout: 30_000 });
-    // The Choose_Scene comes up at once; the simulator loads in the background (Requirement 23.1).
-    await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
+    // The Home_Page comes up at once; the simulator loads in the background (Requirement 23.1).
+    await page.locator("h1.hero-title").waitFor({ state: "visible", timeout: 30_000 });
     const chooseAt = await page.evaluate(() => performance.now());
-    say("Choose_Scene visible");
+    say("Home_Page visible");
     await chooseChecks(page, reducedMotion === "reduce", say, fail);
+    await navChecks(page, say, fail);
+    await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
     // The wifi hall is in the "Rules from real life" Map_Group (Requirement 33); select its tab first.
     await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: /^Open Wifi hall/ }).click({ timeout: 30_000 });
@@ -443,7 +478,7 @@ async function ruleFlow() {
       const page = await ctx.newPage();
       page.on("request", (r) => urls.push(r.url()));
       page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
-      await page.goto(origin + "/", { timeout: 30_000 });
+      await page.goto(origin + "/#/maps", { timeout: 30_000 });
       await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
       for (const m of MAPS) {
         const n = await page.locator(`.map-card[data-slug="${m.slug}"]`).count();
@@ -461,7 +496,7 @@ async function ruleFlow() {
       const page = await ctx.newPage();
       page.on("request", (r) => urls.push(r.url()));
       page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
-      await page.goto(origin + "/", { timeout: 30_000 });
+      await page.goto(origin + "/#/maps", { timeout: 30_000 });
       await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
       await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
       const card = page.locator(`.map-card[data-slug="${m.slug}"]`);
@@ -470,7 +505,7 @@ async function ruleFlow() {
       if (m.slug === "billboards") {
         const note = (await card.locator(".map-card-note").textContent()) ?? "";
         say(`Billboards card note: "${note.slice(0, 90)}"`);
-        if (!/the atoms were not needed/.test(note) || !(await card.locator(".map-card-note").isVisible())) bad(`the Billboards card shows no "atoms were not needed" note ("${note}")`);
+        if (!/the safe rules made every pick here before the atoms got a turn/.test(note) || /atoms were not needed|weren't needed/.test(note) || !(await card.locator(".map-card-note").isVisible())) bad(`the Billboards card shows no "before the atoms got a turn" note ("${note}")`);
       }
       await card.locator(".map-card-open").click({ timeout: 30_000 });
       await page.waitForSelector('main.mapflow .map-wrap[data-opening="playing"]', { timeout: LOAD });
@@ -504,10 +539,11 @@ async function ruleFlow() {
         const answerText = (await answerNote.isVisible()) ? ((await answerNote.textContent()) ?? "") : "";
         say(`${m.title}: hybrid "${hybridShare}", card notes ${JSON.stringify(cardNote)}, answer note "${answerText.slice(0, 80)}"`);
         if (hybridShare === "Quantum share: 0%") {
-          if (!cardNote.some((t) => t === "atoms weren't needed on this map")) bad(`${m.title}: the hybrid card has a 0% share and no "atoms weren't needed on this map" note`);
-          if (!/the atoms were not needed\./.test(answerText)) bad(`${m.title}: the Answer_Box has no "atoms were not needed" note ("${answerText}")`);
+          if (!cardNote.some((t) => t === "the rules finished before the atoms got a turn")) bad(`${m.title}: the hybrid card has a 0% share and no "the rules finished before the atoms got a turn" note`);
+          if (!/before the atoms got a turn\./.test(answerText)) bad(`${m.title}: the Answer_Box has no "before the atoms got a turn" note ("${answerText}")`);
+          if ([...cardNote, answerText].some((t) => /not needed|weren't needed/.test(t))) bad(`${m.title}: an old "not needed" wording is on the card or in the Answer_Box`);
         } else {
-          if (cardNote.some((t) => /needed/.test(t))) bad(`${m.title}: the hybrid card says atoms were not needed with a share of ${hybridShare}`);
+          if (cardNote.some((t) => /before the atoms got a turn/.test(t))) bad(`${m.title}: the hybrid card says the rules finished first with a share of ${hybridShare}`);
           say(`${m.title}: the hybrid share was not 0 in this run, so the not-needed notes were not expected`);
         }
       }

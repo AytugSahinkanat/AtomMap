@@ -1,0 +1,295 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Change the atoms wording in the notes, the Hybrid card and the Tutor": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084904667
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084914420
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085131272
+      }
+    ],
+    "1.2 Add the Summary, the column label and the new Measured_Page structure": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084904792
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085135776
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085361726
+      }
+    ],
+    "2.1 Routes for the four Content_Pages": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084904926
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084914866
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085075720
+      }
+    ],
+    "2.2 The Home_Page: hero and Path_Strip": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905015
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085366799
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085631777
+      }
+    ],
+    "2.3 The How_Page and the Maps_Page": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905102
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085632714
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085837038
+      }
+    ],
+    "2.4 Mount the Content_Pages in the Stage with the Page_Host (no animation yet)": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905187
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085837624
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086207896
+      }
+    ],
+    "3.1 The Nav": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905290
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086208397
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086305878
+      }
+    ],
+    "3.2 The page model: sections and the Active_Section rule": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905398
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085367184
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085632030
+      }
+    ],
+    "3.3 The Side_Panel and the On_This_Page": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905498
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086306308
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086598416
+      }
+    ],
+    "4.1 The Page_Transition state machine": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905648
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085136272
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085362133
+      }
+    ],
+    "4.2 Play the Page_Transition in the Page_Host": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905735
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086598905
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796115479955
+      }
+    ],
+    "5.1 Update the smoke test": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905839
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796115480633
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796115994529
+      }
+    ],
+    "5.2 Update the layout check": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084905933
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796115994922
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796118770951
+      }
+    ],
+    "5.3 Update the older specs, the steering example line and the README line": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084906012
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796118771379
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796119024982
+      }
+    ],
+    "6. Final checkpoint": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796084906091
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796119025556
+      },
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796123104997
+      }
+    ],
+    "1. Part 1: the atoms, from a verdict to a lesson": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796085361882
+      }
+    ],
+    "2. Part 2: separate pages and links": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086208028
+      }
+    ],
+    "3. Part 3: Nav and Side_Panel": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796086598553
+      }
+    ],
+    "4. Part 4: the Page_Transition": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796115480106
+      }
+    ],
+    "5. Checks and spec updates": [
+      {
+        "executionId": "a0d83a57-15b3-45b1-a9d8-5c6baa60eebc",
+        "chatSessionId": "sess_9a211fae-620c-4924-b1be-b3c5db511a3c",
+        "timestamp": 1796119025297
+      }
+    ]
+  }
+}

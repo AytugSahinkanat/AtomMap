@@ -16,7 +16,7 @@ export const CONTAINER_MS = 520;
 export const RISE_PX = 14;
 /** Ease-out with no overshoot (all control points within 0..1). */
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
-const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
+export const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
 
 export function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

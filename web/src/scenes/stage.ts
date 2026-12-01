@@ -85,9 +85,9 @@ export function createStage(): Stage {
     const num = document.createElement("span");
     num.className = "step-num";
     num.textContent = String(i + 1);
-    // Step 1 is a link back to the Choose_Scene. The others say where the visit is.
+    // Step 1 is a link back to the Maps_Page. The others say where the visit is.
     const label = s.scene === "choose" ? document.createElement("a") : document.createElement("span");
-    if (label instanceof HTMLAnchorElement) label.href = "#/";
+    if (label instanceof HTMLAnchorElement) label.href = "#/maps";
     label.className = "step-label";
     label.textContent = s.label;
     li.append(num, " ", label);

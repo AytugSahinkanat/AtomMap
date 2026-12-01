@@ -18,6 +18,9 @@ describe("Path_Strip cards", () => {
     ]);
     expect(cards.map((c) => c.link?.label ?? null)).toEqual(["continue", null, null]);
   });
+  it("step 1 continue is a link to #/maps (pages spec, Requirement 5.4)", () => {
+    expect(stripCards(pathCounts(emptyHome(), LISTED, [], true), LAB)[0].link).toEqual({ label: "continue", href: "#/maps" });
+  });
   it("puts the link on the first incomplete card with the right target", () => {
     const maps = { ...emptyHome(), ran: [...LISTED] };
     expect(stripCards(pathCounts(maps, LISTED, [], true), LAB)[1].link).toEqual({ label: "continue", href: LAB });

@@ -364,14 +364,15 @@ describe("the VITE_RULE_MAPS=0 build lists exactly the six maps", () => {
 // ---- the notes ----
 
 describe("the atoms-not-needed notes, word for word", () => {
-  const first = "In our runs on this map the rules made every pick, so the atoms were not needed.";
-  it("the US notes are unchanged", () => {
-    expect(atomsNotNeededNote("stops")).toBe(`${first} The stops line up along the streets, and the rules solve such chains on their own.`);
-    expect(atomsNotNeededNote("stations")).toBe(`${first} The stations line up along the streets, and the rules solve such chains on their own.`);
+  const first = "In our runs the safe rules made every pick here before the atoms got a turn.";
+  const invite = "To watch the atoms work, open the wifi hall.";
+  it("the US notes keep their reason and invite to the wifi hall", () => {
+    expect(atomsNotNeededNote("stops")).toBe(`${first} The stops line up along the streets, and the rules solve such chains on their own. ${invite}`);
+    expect(atomsNotNeededNote("stations")).toBe(`${first} The stations line up along the streets, and the rules solve such chains on their own. ${invite}`);
   });
-  it("Billboards names its reason, Park_Trees gives the first sentence only", () => {
-    expect(atomsNotNeededNote("billboards")).toBe(`${first} The sites line up along each carriageway, and the rules solve such chains on their own.`);
-    expect(atomsNotNeededNote("park")).toBe(first);
+  it("Billboards names its reason, Park_Trees gives only what happened and the invitation", () => {
+    expect(atomsNotNeededNote("billboards")).toBe(`${first} The sites line up along each carriageway, and the rules solve such chains on their own. ${invite}`);
+    expect(atomsNotNeededNote("park")).toBe(`${first} ${invite}`);
   });
   it("the Lab's r note on Billboards and the experiment variant", () => {
     expect(BILLBOARDS_R_NOTE).toBe("The lines follow the law: same carriageway, under 152.4 m along it. r can't change them.");

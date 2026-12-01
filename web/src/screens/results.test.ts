@@ -371,3 +371,59 @@ describe("Results_Page reproducibility note (real Chromium)", () => {
     expect(s.text).not.toContain("These numbers come from the browser build");
   });
 });
+
+describe("Results_Page structure of the pages spec (real Chromium)", () => {
+  it("labels the column, says yes or no, and names the protocol term in the caption", async (ctx) => {
+    const p = need(ctx);
+    const r = await render(p, file(false, [run(1, "ok"), run(2, "ok", { atoms_not_needed: false })]));
+    const i = r.ths.findIndex((t) => t.text === "Rules finished alone");
+    expect(i).toBeGreaterThan(0);
+    expect(r.ths.some((t) => t.text === "Atoms not needed")).toBe(false);
+    expect(r.cellTexts.map((c) => c[i])).toEqual(["yes", "no"]);
+    expect(r.caption).toContain('The column "Rules finished alone" is called "atoms not needed" in the protocol text.');
+  });
+
+  it("orders Summary, Protocol, first runs, with ids, h3 and closed details", async (ctx) => {
+    const p = need(ctx);
+    const f = { ...file(false, [run(1, "ok"), run(2, "ok")]), date: "2026-01-02" };
+    await render(p, f);
+    const s = await p.evaluate(() => ({
+      ids: [...document.querySelectorAll("main > section")].map((x) => x.id),
+      h1: document.querySelectorAll("h1").length,
+      h2: [...document.querySelectorAll("h2")].map((x) => x.textContent),
+      how: document.querySelector(".results-how > h3")?.textContent ?? null,
+      howInProtocol: !!document.querySelector("#measured-protocol .results-how"),
+      details: [...document.querySelectorAll("details")].map((d) => ({ open: d.open, summary: d.querySelector("summary")!.textContent, table: !!d.querySelector("table") })),
+      back: (() => { const a = document.querySelector<HTMLAnchorElement>("a.back-link")!; return { text: a.textContent, href: a.getAttribute("href") }; })(),
+      intro: document.querySelector("#measured-summary > p")?.textContent ?? null,
+      cite: document.querySelector(".summary-cite")?.textContent ?? null,
+      why: [...document.querySelectorAll(".summary-why")].map((x) => x.textContent),
+    }));
+    expect(s.ids).toEqual(["measured-summary", "measured-protocol", "measured-first"]);
+    expect(s.h1).toBe(1);
+    expect(s.h2).toEqual(["Summary", "Protocol", "First 2 runs"]);
+    expect(s.how).toBe("How these runs were made");
+    expect(s.howInProtocol).toBe(true);
+    expect(s.details).toEqual([{ open: false, summary: "Show the 2 runs", table: true }]);
+    expect(s.back).toEqual({ text: "Back to the maps", href: "#/maps" });
+    expect(s.intro).toBe("Counted from the tables below. All results are simulation.");
+    expect(s.cite).toBe(`Method: qReduMIS, ${CITATION}. This is our own implementation.`);
+    expect(s.why).toHaveLength(3);
+  });
+
+  it("shows the Summary of the committed file with the added block in its own details", async (ctx) => {
+    const p = need(ctx);
+    const out = await p.evaluate((f) => {
+      const root: HTMLElement = (window as any).__r.renderResultsPage(f, () => true);
+      document.body.replaceChildren(root);
+      return {
+        lines: [...document.querySelectorAll(".summary-lines li")].map((x) => x.textContent),
+        ids: [...document.querySelectorAll("main > section")].map((x) => x.id),
+        details: [...document.querySelectorAll("details > summary")].map((x) => x.textContent),
+      };
+    }, COMMITTED_FILE);
+    expect(out.lines).toHaveLength(5);
+    expect(out.ids).toEqual(["measured-summary", "measured-protocol", "measured-first", `measured-added-${COMMITTED_FILE.added[0].id}`]);
+    expect(out.details).toEqual([`Show the ${COMMITTED_FILE.runs.length} runs`, `Show the ${COMMITTED_FILE.added[0].runs.length} added runs`]);
+  });
+});

@@ -11,7 +11,7 @@ All results are a simulation (Amazon Braket's local simulator for neutral-atom a
 
 ## Try it
 
-Pick a map on the first page. Each card shows a preview and its distance setting.
+The first page is the idea and a way in. "Start with a map" opens the Maps page (`#/maps`), and "How it works" has its own page (`#/how`). Pick a map on the Maps page. Each card shows a preview and its distance setting.
 
 | Map | Points | Too close means |
 |---|---|---|
@@ -24,7 +24,7 @@ Pick a map on the first page. Each card shows a preview and its distance setting
 | Park trees (Loring Park, Minneapolis), route `#/map/park-trees` | 241 planting spots | closer than 10 m in a straight line |
 | Billboards (Minneapolis freeways), route `#/map/billboards` | 304 billboard sites | closer than 500 feet (152.4 m) along the road |
 
-On the two US maps the rules made every pick in our runs, so the app says the atoms were not needed there: the stops and stations line up along the streets, and the rules solve such chains on their own. The hall and Kadıköy are where the atoms get work.
+On the two US maps the safe rules made every pick in our runs before the atoms got a turn, and the app says so: the stops and stations line up along the streets, and the rules solve such chains on their own. The hall and Kadıköy are where the atoms get work.
 
 A visit goes through four steps:
 
@@ -56,7 +56,7 @@ These rules live in [`.kiro/steering/honesty.md`](.kiro/steering/honesty.md) and
 - No speed claims. The classical results are always shown next to the quantum-assisted one.
 - Every result is labelled as a simulation.
 - The simulation is ideal: no noise, no atoms that drop out, no readout errors. Real devices have all three, so their shots are messier.
-- The quantum share is always shown, including 0% ("the atoms weren't needed on this map").
+- The quantum share is always shown, including 0% ("the rules finished before the atoms got a turn").
 - The explanation only uses numbers from the run. The answer says "This is the most found in this run. It is not proven to be the most possible."
 - Measurements follow a protocol fixed before the first run, and every run is published.
 
@@ -76,7 +76,7 @@ The two US maps and Today's map have their own check, [`web/src/data/map-checks.
 
 ## Rule maps: park trees and billboards
 
-Two more maps take their rule from something people really have to follow. They are on the first page like the other maps (see [`.kiro/specs/rule-maps`](.kiro/specs/rule-maps)). In both, the real place comes from OpenStreetMap and the candidate points are placed by a script, and the map card says which is which.
+Two more maps take their rule from something people really have to follow. They are on the Maps page like the other maps (see [`.kiro/specs/rule-maps`](.kiro/specs/rule-maps)). In both, the real place comes from OpenStreetMap and the candidate points are placed by a script, and the map card says which is which.
 
 ### Park trees (Loring Park, Minneapolis)
 
@@ -144,7 +144,7 @@ All numbers are a simulation in the browser, not real hardware. These are 20 run
 | Coin flip + rules | 125 in all 10 runs | 79 in all 10 runs |
 | Quantum share of the hybrid | 0% in all 10 runs | 0% in all 10 runs |
 
-On both maps the rules made every pick in our runs, so the atoms were not needed, as on the two US maps. On Billboards the reason is that each carriageway is a chain of sites, and the rules solve chains on their own. On Park trees it happened and we have no reason to give. Atoms alone has no rules, so its picks leave gaps and its total is lower.
+On both maps the rules made every pick in our runs, so the rules finished before the atoms got a turn, as on the two US maps. On Billboards the reason is that each carriageway is a chain of sites, and the rules solve chains on their own. On Park trees it happened and we have no reason to give. Atoms alone has no rules, so its picks leave gaps and its total is lower.
 
 **Time.** In the Rule_Map_Check ([`web/src/data/map-checks.json`](web/src/data/map-checks.json)), one run with all four plans took 18.0 to 18.5 s on Park trees and 21.4 to 21.8 s on Billboards (seeds 1 to 3). The 20 measured runs took 22 to 59 s each (Park trees seed 9: 58.7 s) in the browser on our test laptop. These per-run times come from the owner's console output; `results.json` keeps no time. They are waiting times on one laptop, not a speed comparison.
 

@@ -74,7 +74,7 @@ describe("the Answer_Box note of the Rule_Maps", () => {
     expect(ruleAnswerNote("billboards", file([0, 0.1, 0]))).toBeNull();
     expect(ruleAnswerNote("park_trees", file([0, 0, 0]))).toBeNull();
   });
-  it("is Park_Trees' first sentence only", () => {
+  it("is Park_Trees' happened-and-invitation text only", () => {
     const f: ChecksFile = { maps: { park_trees: file([0, 0, 0]).maps!.billboards } };
     const t = ruleAnswerNote("park_trees", f)!;
     expect(t).toBe(atomsNotNeededNote("park"));

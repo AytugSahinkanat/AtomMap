@@ -16,6 +16,7 @@ export const HERO_EYEBROW = "AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER";
 export const HERO_TITLE = "Pick as many points as you can on a real map.";
 export const HERO_TEAL = "Watch simulated atoms help with the hard part.";
 export const HERO_NOTE = "A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere.";
+export const HERO_HOW_LABEL = "How it works";
 export const HERO_PLATE_LABEL = "SIMULATION";
 
 /** The muted line. The park trees variant is only for a build where park trees is a Released_Map. */
@@ -30,43 +31,18 @@ export interface HeroButton {
   id: "start" | "lab" | "code";
   label: string;
   kind: "primary" | "secondary";
-  /** A link target, or null for the button that scrolls. */
-  href: string | null;
+  /** The link target. */
+  href: string;
 }
 
 /** The buttons, in order. "Write your own code" is only there while CODE_AREA is on. */
 export function heroButtons(labMap: MapSlug, codeArea: boolean): HeroButton[] {
   const list: HeroButton[] = [
-    { id: "start", label: "Start with a map", kind: "primary", href: null },
+    { id: "start", label: "Start with a map", kind: "primary", href: "#/maps" },
     { id: "lab", label: "Open the lab", kind: "secondary", href: `#/map/${labMap}/lab` },
   ];
   if (codeArea) list.push({ id: "code", label: "Write your own code", kind: "secondary", href: "#/code" });
   return list;
-}
-
-/** What the scroll helper needs: kept small so it can be tested without a page. */
-export interface FocusLike {
-  focus(options?: FocusOptions): void;
-}
-export interface MapsSectionLike {
-  scrollIntoView(options?: ScrollIntoViewOptions): void;
-  querySelector(selector: string): FocusLike | null;
-}
-
-/** The selected Map_Group tab, or (until the tabs exist) the first Map_Card button that can be used. */
-export function mapsFocusTarget(section: Pick<MapsSectionLike, "querySelector">): FocusLike | null {
-  return (
-    section.querySelector('[role="tab"][aria-selected="true"]') ??
-    section.querySelector(".map-card-open:not(:disabled)") ??
-    section.querySelector(".map-card-open")
-  );
-}
-
-/** "Start with a map": scroll the maps section to the top (instant with reduced motion), then focus without scrolling. */
-export function startWithMap(section: MapsSectionLike | null, reducedMotion: boolean): void {
-  if (!section) return;
-  section.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-  mapsFocusTarget(section)?.focus({ preventScroll: true });
 }
 
 export const RING_CANVAS_LABEL = "Six simulated atoms. Use the arrow keys to follow one atom, Escape to stop.";
@@ -99,7 +75,14 @@ export interface RingOptions {
 }
 
 /** Fill the mount with the Hero_Ring: canvas, bars and caption. The pause button goes on the plate. */
-export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: RingOptions = {}): void {
+export interface RingControl {
+  /** Pause or resume the replay loop while the page is away or back. The visitor's own pause is not touched. */
+  setActive(on: boolean): void;
+}
+
+export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: RingOptions = {}): RingControl {
+  let active = true;
+  let wake: () => void = () => {};
   const load = opts.load ?? (() => loadHeroShots());
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
@@ -282,7 +265,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
       raf = 0;
       const dt = lastTs === 0 ? 0 : Math.min(100, ts - lastTs);
       lastTs = ts;
-      if (playing && !document.hidden && follow.atom !== null) {
+      if (playing && active && !document.hidden && follow.atom !== null) {
         // Only the recorded shots in which the followed atom lit up (Requirement 30.2).
         acc += dt;
         while (acc >= STEP_MS && follow.step()) {
@@ -293,7 +276,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
         }
         if (follow.done()) acc = 0;
         updateButton();
-      } else if (playing && !document.hidden) {
+      } else if (playing && active && !document.hidden) {
         acc += dt;
         while (acc >= STEP_MS && shown < total) {
           acc -= STEP_MS;
@@ -315,13 +298,18 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
     function schedule(flashing = false): void {
       if (raf !== 0) return;
       const idle = follow.atom !== null && follow.done();
-      if ((playing && !document.hidden && !idle) || flashing) raf = requestAnimationFrame(frameLoop);
+      if (active && ((playing && !document.hidden && !idle) || flashing)) raf = requestAnimationFrame(frameLoop);
       else lastTs = 0;
     }
 
     function redraw(): void {
       draw(performance.now());
     }
+    wake = () => {
+      lastTs = 0;
+      redraw();
+      schedule();
+    };
 
     function start(): void {
       started = true;
@@ -489,7 +477,7 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
       if (typeof IntersectionObserver === "function") {
         const io = new IntersectionObserver(
           (entries) => {
-            if (entries.some((e) => e.isIntersecting) && !started) {
+            if (active && entries.some((e) => e.isIntersecting) && !started) {
               io.disconnect();
               start();
             }
@@ -502,6 +490,13 @@ export function mountHeroRing(mount: HTMLElement, plate: HTMLElement, opts: Ring
       }
     }
   }
+  return {
+    setActive(on) {
+      if (active === on) return;
+      active = on;
+      if (on) wake();
+    },
+  };
 }
 
 export interface HeroOptions {
@@ -511,8 +506,6 @@ export interface HeroOptions {
   loadShots?: () => Promise<HeroShots | null>;
   isListed: (slug: string) => boolean;
   codeArea?: boolean;
-  /** The maps section to scroll to. */
-  mapsSection: () => HTMLElement | null;
 }
 
 export interface Hero {
@@ -522,6 +515,10 @@ export interface Hero {
   mount: HTMLElement;
   /** Read the Home_Store again (the Lab link follows the last map). */
   refresh(): void;
+  /** The hero title, the Page_Heading of the Home_Page. */
+  title: HTMLElement;
+  /** Pause (false) or resume (true) the replay without touching a pause the visitor made. */
+  setActive(on: boolean): void;
 }
 
 export function createHero(opts: HeroOptions): Hero {
@@ -535,8 +532,9 @@ export function createHero(opts: HeroOptions): Hero {
   const eyebrow = document.createElement("p");
   eyebrow.className = "eyebrow hero-eyebrow";
   eyebrow.textContent = HERO_EYEBROW;
-  const title = document.createElement("p");
+  const title = document.createElement("h1");
   title.className = "hero-title";
+  title.tabIndex = -1;
   title.textContent = HERO_TITLE;
   const teal = document.createElement("p");
   teal.className = "hero-teal";
@@ -550,29 +548,24 @@ export function createHero(opts: HeroOptions): Hero {
   let labLink: HTMLAnchorElement | null = null;
   for (const b of heroButtons("hall", codeArea)) {
     const cls = b.kind === "primary" ? "btn-primary" : "btn-secondary";
-    if (b.href === null) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `${cls} hero-btn`;
-      btn.textContent = b.label;
-      btn.addEventListener("click", () => {
-        const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-        startWithMap(opts.mapsSection(), calm);
-      });
-      buttons.append(btn);
-    } else {
-      const a = document.createElement("a");
-      a.className = `${cls} hero-btn`;
-      a.href = b.href;
-      a.textContent = b.label;
-      if (b.id === "lab") labLink = a;
-      buttons.append(a);
-    }
+    const a = document.createElement("a");
+    a.className = `${cls} hero-btn`;
+    a.href = b.href;
+    a.textContent = b.label;
+    if (b.id === "lab") labLink = a;
+    buttons.append(a);
   }
   const note = document.createElement("p");
   note.className = "hero-note";
   note.textContent = HERO_NOTE;
-  left.append(eyebrow, title, teal, muted, buttons, note);
+  const fine = document.createElement("div");
+  fine.className = "hero-fine";
+  const how = document.createElement("a");
+  how.className = "hero-how";
+  how.href = "#/how";
+  how.textContent = HERO_HOW_LABEL;
+  fine.append(note, how);
+  left.append(eyebrow, title, teal, muted, buttons, fine);
 
   const right = document.createElement("div");
   right.className = "hero-right";
@@ -587,7 +580,7 @@ export function createHero(opts: HeroOptions): Hero {
   mount.dataset.heroMount = "";
   plate.append(mount, label);
   right.append(plate);
-  mountHeroRing(mount, plate, { load: opts.loadShots });
+  const ring = mountHeroRing(mount, plate, { load: opts.loadShots });
 
   el.append(left, right);
 
@@ -596,5 +589,5 @@ export function createHero(opts: HeroOptions): Hero {
     if (labLink) labLink.href = `#/map/${target}/lab`;
   }
   refresh();
-  return { el, plate, mount, refresh };
+  return { el, plate, mount, refresh, title, setActive: (on) => ring.setActive(on) };
 }

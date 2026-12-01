@@ -12,7 +12,7 @@ Design decisions:
 - **The Engine changes are additive.** Without `settings` and with emit off, the Engine's result text does not change. The Shots_Event comes from the repaired shots the Engine already computes for the frequencies.
 - **Pure logic in small modules.** Routes, Hand_Pick stats, Daily_Map, Local_Progress, Run_Numbers and the replay reducer are pure functions with property tests. The DOM code only calls them.
 - **The Lab is a separate overlay route.** It reuses the worker, `buildRequest` and the Scoreboard model, and adds nothing to the normal visit unless it is opened. It is built after the main flow and before the optional UI property tests. If time runs short, "Download run log" is cut first, then the experiment cards.
-- **The simulator loads in the background.** The Choose_Scene shows at once. The run button shows the loading progress and waits for the Worker. Hand_Pick works during the wait.
+- **The simulator loads in the background.** The first page shows at once (the Home_Page; changed by the pages spec, it was the Choose_Scene). The run button shows the loading progress and waits for the Worker. Hand_Pick works during the wait.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ New or changed files in `web/src/`:
 |---|---|
 | `scenes/router.ts` | `parseRoute(hash)`, `formatRoute(route)`, route types. Pure |
 | `scenes/stage.ts`, `scenes/transitions.ts` | The app bar with the Scene_Steps, mounting Scenes, the exit and enter animations, the Container_Transform, the input lock |
-| `scenes/choose.ts` | The Choose_Scene and its Map_Cards |
+| `scenes/choose.ts` | The Choose_Scene (the Maps_Page) and its Map_Cards. Changed by the pages spec: the hero, the Path_Strip and How_It_Works are no longer in it; they are in `scenes/home-page.ts` and `scenes/how-page.ts` |
 | `scenes/card-preview.ts` | Draws a small preview of a map's Points and edges |
 | `scenes/maps.ts` | The list of maps (name, title, chip kind, preview loader) and the chip state shared by the cards and the Map_Scene |
 | `screens/map.ts` | The shared map of Scenes 2 to 4 and their panels: the side panel of the Map_Scene, the run bar and Scoreboard of the Run_Scene, the Tutor, Scoreboard and legend of the Results_Scene |
@@ -66,15 +66,20 @@ New or changed files in `web/src/`:
 
 ```ts
 type Route =
-  | { scene: "choose" }
+  | { scene: "home" }                 // #/ (pages spec)
+  | { scene: "how" }                  // #/how (pages spec)
+  | { scene: "choose" }               // the Maps_Page, #/maps (pages spec)
   | { scene: "map" | "run" | "results" | "lab"; map: MapSlug }
   | { scene: "measured" };            // the existing #/results page
 
 parseRoute("#/map/hall/run")  -> { scene: "run", map: "hall" }
 formatRoute({ scene: "map", map: "sf-bus" }) -> "#/map/sf-bus"
+formatRoute({ scene: "choose" }) -> "#/maps"
 ```
 
-Slugs: `hall`, `kadikoy`, `sf-bus`, `nyc-bike`, `your-map`, `today`. An unknown slug or scene gives `{ scene: "choose" }`. Routes are the only state in the URL. Map choices, Hand_Picks and runs live in memory, so a reload starts a fresh visit (Requirement 1.4 sends a stale run or results route to the Map_Scene).
+Changed by the pages spec: `#/` is the Home_Page, `#/how` the How_Page and `#/maps` the Choose_Scene (the Maps_Page); see the pages design's "Routes".
+
+Slugs: `hall`, `kadikoy`, `sf-bus`, `nyc-bike`, `your-map`, `today`. An unknown hash, slug or scene gives `{ scene: "home" }` and the address becomes `#/`; a known slug that is not a Released_Map gives `{ scene: "choose" }` and the address becomes `#/maps` (changed by the pages spec: it was `{ scene: "choose" }` for both). Routes are the only state in the URL. Map choices, Hand_Picks and runs live in memory, so a reload starts a fresh visit (Requirement 1.4 sends a stale run or results route to the Map_Scene).
 
 `stage.ts` listens to `hashchange`. A route change while a transition runs is queued and applied when it ends (only the latest one). Leaving `run` through back stops the run in the worker as the ui spec's stop does now.
 
@@ -96,7 +101,7 @@ The back button during a run stops it. The worker cannot stop a run halfway, so 
 
 ### Loading in the background
 
-The Loading_Screen of the ui spec is no longer shown in the normal flow. `main.ts` mounts the Stage and shows the Choose_Scene at once, and starts the Worker at the same moment. The cards need only the fixtures, which are plain same-origin JSON files, so they do not wait for the Worker.
+The Loading_Screen of the ui spec is no longer shown in the normal flow. `main.ts` mounts the Stage and shows the page of the address at once (the Home_Page at `#/`; changed by the pages spec, it was the Choose_Scene), and starts the Worker at the same moment. The cards need only the fixtures, which are plain same-origin JSON files, so they do not wait for the Worker.
 
 `state.ts` keeps the loading state as now (`loadPercent`, `loadStage`, `loadError`) and adds `ready: boolean`. The Map_Scene's run button reads it:
 
@@ -267,7 +272,7 @@ Every run goes into the file, also a failed or slow one, and no run is repeated.
 
 The same script makes the **Daily_Check**: for each fixed date 2026-12-01 to 2026-12-10 (fixed in the script before measuring) it builds the Daily_Map with the app's own `buildDailyMap` and `buildRequest`, runs it once with its Daily_Seed, and writes a `daily` entry: `{date, seed, points, edges, seconds, ok, totals: {...}}`. A run over 60 s is written with `"over_limit": true`, and the script prints a plain line about it and changes nothing. The Daily_Map is not changed automatically. The owner and the developer look at the numbers first (Requirement 11.9). The Daily_Check does not gate the Daily_Map card in the app.
 
-The app imports this file at build time. A US_Map is listed only when its entry exists, matches the loaded fixture (`osm_data_timestamp`, point and edge counts) and has three ok runs of 60 s or less (Requirement 13.6). The "atoms not needed here" note is shown only when all three runs have a Hybrid Quantum_Share of 0 (Requirement 13.5). Its text: "In our runs on this map the rules made every pick, so the atoms were not needed. The stops line up along the streets, and the rules solve such chains on their own." ("stations" for the bike map). The Results_Page gets one sentence under its protocol: "The measured protocol covers the wifi hall, the sparse wifi hall and Kadıköy only." (Requirement 13.7).
+The app imports this file at build time. A US_Map is listed only when its entry exists, matches the loaded fixture (`osm_data_timestamp`, point and edge counts) and has three ok runs of 60 s or less (Requirement 13.6). The "atoms not needed here" note is shown only when all three runs have a Hybrid Quantum_Share of 0 (Requirement 13.5). Its text: "In our runs the safe rules made every pick here before the atoms got a turn. The stops line up along the streets, and the rules solve such chains on their own. To watch the atoms work, open the wifi hall." ("stations" for the bike map). Changed by the pages spec (Requirement 1): the old text said "so the atoms were not needed". The Results_Page gets one sentence under its protocol: "The measured protocol covers the wifi hall, the sparse wifi hall and Kadıköy only." (Requirement 13.7).
 
 ### Lab
 
@@ -388,7 +393,7 @@ interface StartPayload { /* existing */ settings?: { shots?: number; top_share?:
 
 ### Property 9: Routes round-trip
 
-*For any* valid route, `parseRoute(formatRoute(route))` equals the route, and *for any* string `parseRoute` returns a valid route (unknown input gives the Choose_Scene).
+*For any* valid route, `parseRoute(formatRoute(route))` equals the route, and *for any* string `parseRoute` returns a valid route (unknown input gives the Home_Page; changed by the pages spec, it was the Choose_Scene).
 
 **Validates: Requirements 1.2, 1.4**
 
@@ -426,7 +431,7 @@ interface StartPayload { /* existing */ settings?: { shots?: number; top_share?:
 
 ## Notes from task 11
 
-- The committed Map_Check (2026-11-27, 16 runs, all ok, none over 60 s) lists both US_Maps and gives both the "atoms were not needed" note: the Hybrid's quantum share was 0% in all three seeds of each.
+- The committed Map_Check (2026-11-27, 16 runs, all ok, none over 60 s) lists both US_Maps and gives both the "rules made every pick before the atoms got a turn" note (worded "the atoms were not needed" when this task was done; changed by the pages spec): the Hybrid's quantum share was 0% in all three seeds of each.
 - A Map_Check made on another fetch of a fixture (timestamp, point or edge count, or r differs) hides the card, and a direct route to the map shows a plain error instead of the map.
 - `npm run check-maps -- --dry-run` makes one US run and one daily run and writes nothing, to test the script.
 - With six cards the Choose_Scene no longer fit 1366 x 768 (931 px). On wide screens the cards are now more compact: the preview is 6.5rem high instead of 9rem (about 104 px, not the 130 px of the Choose_Scene design), with smaller gaps and note text. It now fits exactly.
@@ -497,26 +502,28 @@ Where each token goes (Requirements 26.2 to 26.4):
 | Scoreboard cards and their inner panels, Lab panels, Code_Area columns and Item list, Path_Strip cards, Map_Cards | Surface |
 The canvases stop painting a background: the static layer and the Card_Preview clear to transparent, and the Plate shows through. Exports are data files (CSV, GeoJSON, JSON), so nothing exported changes. The only image made from a canvas is the Container_Transform copy (`transitions.ts`), and its box gets the `.plate` class.
 ### Page_Ground
-`html.ground` is set by `main.ts` on the Choose_Scene and the Results_Page. The content column (`.ground-col`, max 72 rem) has `border-left` and `border-right` in `--rail` and the page colour behind it. Each section starts with `.ground-line`: a 1 px top border across the column and two 9 px "+" ticks at the rails, each drawn as two 1 px linear gradients in a 9 x 9 box centred on the rail. Outside the column the body shows `repeating-linear-gradient(-45deg, rgba(143,140,184,.03) 0 1px, transparent 1px 9px)`. At 60 rem or narrower `html.ground` draws no rails, ticks or hatch.
+`html.ground` is set by `main.ts` on the four Content_Pages (Home_Page, How_Page, Maps_Page, Measured_Page) and on no other Scene. Changed by the pages spec: it was the Choose_Scene and the Results_Page. The content column (`.ground-col`, max 72 rem) has `border-left` and `border-right` in `--rail` and the page colour behind it. Each section starts with `.ground-line`: a 1 px top border across the column and two 9 px "+" ticks at the rails, each drawn as two 1 px linear gradients in a 9 x 9 box centred on the rail. Outside the column the body shows `repeating-linear-gradient(-45deg, rgba(143,140,184,.03) 0 1px, transparent 1px 9px)`. At 60 rem or narrower `html.ground` draws no rails, ticks or hatch.
 ### Top_Bar, Brand_Mark and Nav
-`scenes/top-bar.ts` builds the bar. `stage.ts` keeps the Scene_Steps, the slot, the live region and the shield, and puts the Scene_Steps into the bar. The Results_Page gets the same bar above its container.
+`scenes/top-bar.ts` builds the bar. `stage.ts` keeps the Scene_Steps, the slot, the live region and the shield, and puts the Scene_Steps into the bar. The Measured_Page (the Results_Page) is mounted inside the Stage by the Page_Host and uses the same one bar. Changed by the pages spec: it no longer builds its own bar.
 The Brand_Mark (`web/favicon.svg` and inline in the bar, 28 px), viewBox `0 0 32 32`:
 - a dashed circle at (12, 16), r 9.5, stroke `#7f77dd` at 55% opacity, width 1.4, dash 2.2 2.2: the blockade of the atom in its centre;
 - a lit atom at (12, 16), r 3.2, fill `#5dcaa5`;
 - a dark atom at (17.5, 12), r 2.6, fill `#0b0d17`, stroke `#8f8cb8` 1.2: inside the ring, so it can't light up;
 - a second lit atom at (25, 20), r 3.2, fill `#5dcaa5`: 13.6 units from the first, outside the ring.
 The atoms of the mark are flat fills with no glow: the mark is a symbol, not data.
-The Wordmark is "AtomMap" in Space Grotesk 500, 21 px, letter spacing -0.02em, on the Choose_Scene and the Results_Page; on the map Scenes 17 px with no Tag_Line, so the bar stays at most 40 px high and those Scenes still fit 1366 x 768. The Tag_Line is JetBrains Mono 500, 11 px, 0.14em, muted.
+The Wordmark is "AtomMap" in Space Grotesk 500, 21 px, letter spacing -0.02em, with the Tag_Line, on each Content_Page (changed by the pages spec: it was the Choose_Scene and the Results_Page); on the map Scenes 17 px with no Tag_Line, so the bar stays at most 40 px high and those Scenes still fit 1366 x 768. The Tag_Line is JetBrains Mono 500, 11 px, 0.14em, muted.
 The Nav is `<nav aria-label="Main">` in a Glass pill with links in JetBrains Mono capitals:
 | Link | Target |
 |---|---|
-| Maps | `#/`, then the maps section (as "Start with a map") |
+| Maps | `#/maps` (changed by the pages spec: it was `#/` plus a scroll to the maps section; the Nav no longer scrolls) |
+| How it works | `#/how` (new, pages spec) |
 | Lab | `#/map/<labTarget()>/lab` |
 | Code | `#/code`, only while CODE_AREA is on |
 | What we measured | `#/results` |
 `labTarget(home, isListed)` (pure) is `home.lastMap` when it is a Released_Map, else `"hall"`. The Lab route already opens with no run shown (Requirement 15.1). The only change is the run button: it reads "Run" while the Lab_History is empty and "Run again" after the first Lab_Run. Answer to the open question: the lab works without a finished run. The worker loads as on any map, the controls show the Measured_Defaults, and nothing is shown as a result until a Lab_Run has finished.
 At 375 px the Nav is a full-width row under the Wordmark. Its pill scrolls sideways when it is too narrow (`overflow-x: auto`); the page does not.
 ### The hero
+Changed by the pages spec: the hero is on the Home_Page (`scenes/home-page.ts`, with the Path_Strip and nothing else), not at the top of the Choose_Scene. Its title is the page's `h1`. "Start with a map" is `<a class="btn-primary hero-btn" href="#/maps">` and no longer scrolls (`startWithMap`, `mapsFocusTarget` and the `mapsSection` option are removed). A quiet link "How it works" to `#/how` sits next to the small line "A simulation, no quantum hardware. ...". The replay pauses when the Home_Page is left (`setActive(false)`) and resumes when it is shown again, without touching a pause the visitor made. The Wordmark link has `aria-current="page"` on the Home_Page and the Nav marks no item there.
 Files: `scenes/hero.ts` (DOM and canvas), `hero/replay.ts` (pure), `web/public/hero-shots.json` (data), `scripts/record_hero_shots.py` (makes the data).
 ```ts
 interface HeroShots {
@@ -559,8 +566,9 @@ recordExperiment(h, id): HomeStore
 pathCounts(h, listed: MapSlug[], solved: string[], codeArea: boolean): { maps: [n, m]; experiments: [n, 5]; challenges: [n, 3] | null; next: 1 | 2 | 3 | null }
 ```
 Key `atommap.home.v1`, next to `atommap.progress.v1`, with the same rules as Local_Progress (Requirement 12.3): `window.localStorage` read in a try/catch, a shape check, unknown slugs and ids dropped on load. `main.ts` calls `recordRun` when any run finishes (the same hook as `onFinished`), normal or Lab_Run. The Lab keeps the id of the experiment card whose "Set it up" was pressed last. Any change to a control clears it, and a Lab_Run that finishes while it is set calls `recordExperiment`. The challenges come from the Code_Area's own store (`loadStore(browserStore()).solved`, filtered to the three challenge ids), read only, never written here.
-Card texts: "STEP 1" "Explore the maps" "{n} of {m} maps run"; "STEP 2" "Experiment in the lab" "{n} of 5 experiments"; "STEP 3" "Write your own code" "{n} of 3 challenges solved". The first incomplete card gets the link "continue". Only Released_Maps count. Today m is 6: the wifi hall, Kadıköy, the two US_Maps (while their Map_Checks pass), Your map and Today's map. It becomes 8 when park trees and billboards are released (rule maps spec).
+Card texts: "STEP 1" "Explore the maps" "{n} of {m} maps run"; "STEP 2" "Experiment in the lab" "{n} of 5 experiments"; "STEP 3" "Write your own code" "{n} of 3 challenges solved". The first incomplete card gets the link "continue". The link of step 1 is `<a href="#/maps">` (changed by the pages spec: it scrolled to the maps section, and the `toMaps` option is removed). Only Released_Maps count. Today m is 6: the wifi hall, Kadıköy, the two US_Maps (while their Map_Checks pass), Your map and Today's map. It becomes 8 when park trees and billboards are released (rule maps spec).
 ### How_It_Works
+Changed by the pages spec: it is the body of the How_Page (`scenes/how-page.ts`, `#/how`, h1 "Four steps on a real map", eyebrow "HOW IT WORKS"). It is no longer a section of the Choose_Scene, and its hidden `h2` is gone because the page's `h1` replaces it.
 Files: `scenes/how-it-works.ts` (tabs and Plate), `howitworks/data.ts` (pure: load and check the How_File), `web/public/how-it-works.json`, `web/scripts/record-how-it-works.mjs`.
 ```ts
 interface HowFile {
@@ -616,7 +624,7 @@ A browser loads a subset only when the page uses a character in its range: a pag
 ### Glass and Grain on phones
 Measured on the build day in the layout check at 375 px with 4x CPU throttling (Chromium DevTools Protocol), during 10 s of the hero replay, with the blur on and off and the Grain on and off. The rule, fixed now: if the blur raises the p95 frame time by more than 4 ms or above 33 ms, the Glass has no blur at 40 rem or narrower (its colour only, Requirement 26.8). The same rule applies to the Grain: if it fails, phones get the Grain only inside the Plates, not as a fixed layer. The numbers go into the notes of this design.
 ### "Start with a map" on a phone
-It scrolls the maps section to the top of the window (`scroll-margin-top: 0.75rem`, instant with reduced motion) and focuses the selected Map_Group tab with `preventScroll`. The Top_Bar does not stick, so the eyebrow, the heading, the tab bar and the top of the first card are on screen.
+Changed by the pages spec: it no longer scrolls. It is a link to `#/maps`; the Maps_Page opens at the top of the window (`window.scrollTo(0, 0)`, at once) and its h1 "Choose a map" gets the focus without scrolling (pages Requirement 8.2). The Top_Bar does not stick, so the eyebrow, the heading, the tab bar and the top of the first card are on screen.
 ### Steering text
 Applied word for word to `.kiro/steering/design.md` on December 1 (Requirement 37), not before, because that file holds the Code_Area's uncommitted changes. The sections below replace "Type and shape" and add "Colours and surfaces" after "Colours", bullets to "Motion", "Brand" at the end, and change one bullet of "Code area".
 **Replaces "## Type and shape":**

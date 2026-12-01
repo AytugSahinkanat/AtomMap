@@ -249,7 +249,7 @@ export const RESULT_AND_COMPARE: SentenceDef[] = [
     needs: ["result.quantumShare", "result.atomsNotNeeded"],
     when: (f) => f.result!.atomsNotNeeded === true,
     make: (f) =>
-      `Quantum share: ${formatPercent(f.result!.quantumShare)}. The atoms weren't needed on this map.`,
+      `Quantum share: ${formatPercent(f.result!.quantumShare)}. The rules finished before the atoms got a turn.`,
   },
   {
     step: 7,
@@ -437,7 +437,7 @@ export function buildSteps(facts: Facts, plan: EngineName): Step[] {
       if (sentences.length > 0) out.push({ key: STEP_KEYS[s], sentences, ring: [] });
       continue;
     }
-    // Requirement 4.12: no Steps 2 to 5 when the atoms weren't needed.
+    // Requirement 4.12: no Steps 2 to 5 when the rules finished before the atoms got a turn.
     if (s >= 2 && s <= 5 && facts.result?.atomsNotNeeded === true) continue;
     const sentences = SENTENCES.filter(
       (d) => d.step === s && d.needs.every((p) => has(facts, p)) && (d.when ? d.when(facts) : true),

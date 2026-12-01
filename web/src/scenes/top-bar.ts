@@ -5,12 +5,29 @@
 
 import { CODE_AREA } from "../settings";
 import { browserHome, loadHome, type HomeStore } from "../home/store";
+import { scrollLeftFor } from "./map-tabs";
 import { isMapSlug, parseRoute, type MapSlug, type Route } from "./router";
+import { prefersReducedMotion } from "./transitions";
+
+const PILL_MARGIN = 6;
+
+/** Scroll the current link whole into the pill. Only the pill moves, never the page. */
+function scrollCurrentIntoPill(nav: HTMLElement, smooth: boolean): void {
+  const cur = nav.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!cur || nav.clientWidth === 0) return;
+  const n = nav.getBoundingClientRect();
+  const r = cur.getBoundingClientRect();
+  const left = r.left - n.left + nav.scrollLeft;
+  const to = scrollLeftFor(nav.clientWidth, nav.scrollLeft, left, r.width, PILL_MARGIN);
+  if (Math.abs(to - nav.scrollLeft) < 0.5) return;
+  if (smooth && !prefersReducedMotion()) nav.scrollTo({ left: to, behavior: "smooth" });
+  else nav.scrollLeft = to;
+}
 
 export const TAG_LINE = "SIMULATED ATOMS · REAL MAPS";
 export const WORDMARK = "AtomMap";
 
-export type NavPart = "maps" | "lab" | "code" | "measured";
+export type NavPart = "maps" | "how" | "lab" | "code" | "measured";
 
 export interface NavItem {
   part: NavPart;
@@ -27,7 +44,8 @@ export function labTarget(home: Pick<HomeStore, "lastMap">, isListed: (slug: str
 /** The Nav links, in order. "Code" is only there while the build has the code area on. */
 export function navItems(home: Pick<HomeStore, "lastMap">, isListed: (slug: string) => boolean, codeArea: boolean): NavItem[] {
   const items: NavItem[] = [
-    { part: "maps", label: "Maps", href: "#/" },
+    { part: "maps", label: "Maps", href: "#/maps" },
+    { part: "how", label: "How it works", href: "#/how" },
     { part: "lab", label: "Lab", href: `#/map/${labTarget(home, isListed)}/lab` },
   ];
   if (codeArea) items.push({ part: "code", label: "Code", href: "#/code" });
@@ -35,8 +53,10 @@ export function navItems(home: Pick<HomeStore, "lastMap">, isListed: (slug: stri
   return items;
 }
 
-/** The part of the Nav that holds the current route (the map Scenes belong to Maps). */
-export function currentPart(r: Route): NavPart {
+/** The part of the Nav that holds the current route (the map Scenes belong to Maps). The Home_Page holds none: its Wordmark link is current. */
+export function currentPart(r: Route): NavPart | null {
+  if (r.scene === "home") return null;
+  if (r.scene === "how") return "how";
   if (r.scene === "measured") return "measured";
   if (r.scene === "code") return "code";
   if (r.scene === "lab") return "lab";
@@ -82,14 +102,6 @@ export function brandMark(size = 28): SVGSVGElement {
   return svg;
 }
 
-/** Scroll to the maps section of the Choose_Scene (instant with reduced motion). */
-export function scrollToMaps(): void {
-  const target = document.getElementById("maps");
-  if (!target) return;
-  const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-}
-
 export function createTopBar(opts: TopBarOptions): TopBar {
   const codeArea = opts.codeArea ?? CODE_AREA;
   const el = document.createElement("header");
@@ -119,7 +131,10 @@ export function createTopBar(opts: TopBarOptions): TopBar {
 
   function build(): void {
     const home = loadHome(browserHome());
-    const current = currentPart(parseRoute(location.hash, codeArea));
+    const route = parseRoute(location.hash, codeArea);
+    const current = currentPart(route);
+    if (route.scene === "home") brand.setAttribute("aria-current", "page");
+    else brand.removeAttribute("aria-current");
     nav.replaceChildren();
     for (const item of navItems(home, (s) => isMapSlug(s) && opts.isListed(s), codeArea)) {
       const a = document.createElement("a");
@@ -128,16 +143,12 @@ export function createTopBar(opts: TopBarOptions): TopBar {
       a.textContent = item.label;
       a.dataset.part = item.part;
       if (item.part === current) a.setAttribute("aria-current", "page");
-      if (item.part === "maps") {
-        a.addEventListener("click", () => {
-          const onChoose = parseRoute(location.hash, codeArea).scene === "choose";
-          if (onChoose) scrollToMaps();
-          else setTimeout(scrollToMaps, 700); // after the scene change has brought the cards in
-        });
-      }
       nav.append(a);
     }
+    scrollCurrentIntoPill(nav, built);
+    built = true;
   }
+  let built = false;
   const onAddress = (): void => build();
   window.addEventListener("hashchange", onAddress);
   window.addEventListener("popstate", onAddress);

@@ -12,7 +12,7 @@ export interface AnswerBoxDeps {
 
 export interface AnswerBox {
   el: HTMLElement;
-  /** `note`: the "atoms were not needed" note of a Rule_Map, shown under the answer. Absent on every other map. */
+  /** `note`: the "rules made every pick" note of a Rule_Map, shown under the answer. Absent on every other map. */
   show(answer: Answer, names?: ReadonlyMap<string, string>, note?: string | null): void;
   /**
    * The page is overflow px taller than the window with the list open: make the list that much

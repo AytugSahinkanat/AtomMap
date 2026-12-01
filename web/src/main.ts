@@ -9,13 +9,18 @@ import { buffer, createClient, doneCompetitors, type WorkerClient } from "./clie
 import { applyLoadProgress, onFinished, state, update } from "./state";
 import { plainError } from "./screens/loading";
 import { createMapScreen, type FlowScene, type MapScreen } from "./screens/map";
-import { showResults } from "./screens/results";
+import { createMeasuredPage } from "./screens/results";
 import { createChooseScene } from "./scenes/choose";
+import { createHomePage } from "./scenes/home-page";
+import { createHowPage } from "./scenes/how-page";
+import type { ContentPage } from "./scenes/content-page";
 import { isListed, mapEntry } from "./scenes/maps";
-import { formatRoute, parseRoute, type MapSlug, type Route } from "./scenes/router";
+import { formatRoute, isMapSlug, resolveRoute, type MapSlug, type PageId, type Route } from "./scenes/router";
 import { clearSwitcherChoice, takeOpenSource } from "./scenes/map-switcher";
 import { createStage } from "./scenes/stage";
-import { createTopBar, type TopBar } from "./scenes/top-bar";
+import { createPageHost } from "./scenes/page-host";
+import { PAGES } from "./scenes/page-model";
+import { createSidePanel } from "./scenes/side-panel";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
 import { createCodeArea, type CodeArea } from "./code/code-area";
@@ -76,7 +81,7 @@ function restartWorker(): void {
 }
 
 // ---- the scenes ----
-type Top = "none" | "choose" | "flow" | "code";
+type Top = "none" | "page" | "flow" | "code";
 let top: Top = "none";
 /** True while the router itself changes the flow, so the flow's own scene hooks stay quiet. */
 let routing = false;
@@ -84,7 +89,7 @@ let routing = false;
 let code: CodeArea | null = null;
 /** The scene element on screen now (it fades out on a scene change). */
 function topEls(): HTMLElement[] {
-  if (top === "choose") return [choose.el];
+  if (top === "page") return [host.el];
   if (top === "flow" && flow) return [flow.el];
   if (top === "code" && code) return [code.el];
   return [];
@@ -104,6 +109,20 @@ const choose = createChooseScene({
     fromCard = { slug, canvas, rect: canvas.getBoundingClientRect() };
     location.hash = formatRoute({ scene: "map", map: slug });
   },
+});
+
+// The four Content_Pages are made once and kept; the Page_Host mounts one at a time in the Stage.
+const pages: Record<PageId, ContentPage> = {
+  home: createHomePage(),
+  how: createHowPage(),
+  maps: choose,
+  measured: createMeasuredPage(),
+};
+const host = createPageHost({
+  stage,
+  pages,
+  panel: createSidePanel({ isListed: (s) => isMapSlug(s) && isListed(s) }),
+  announce: Object.fromEntries(PAGES.map((p) => [p.id, p.announce])) as Record<PageId, string>,
 });
 
 function titleOf(slug: MapSlug): string {
@@ -216,7 +235,10 @@ function mountApp(): void {
   if (stage.el.parentElement !== root) root.replaceChildren(stage.el);
 }
 
-function showChoose(): Promise<void> {
+const ANNOUNCE_PAGE: Record<PageId, string> = Object.fromEntries(PAGES.map((p) => [p.id, p.announce])) as Record<PageId, string>;
+
+/** From a Scene (or the code area) to a Content_Page: the scene transition, the host mounts the page. */
+function showPage(id: PageId): Promise<void> {
   const f = flow;
   return stage.swap({
     exit: topEls(),
@@ -232,21 +254,22 @@ function showChoose(): Promise<void> {
         f.exitLab("map");
         routing = false;
       }
+      document.documentElement.classList.remove("lab-open");
       document.documentElement.classList.add("ground");
-      stage.slot.replaceChildren(choose.el);
-      top = "choose";
+      stage.slot.replaceChildren(host.el);
+      top = "page";
       stage.setStep(null);
-      choose.refresh();
+      host.showNow(id, false);
     },
-    enter: () => choose.enterParts(),
-    heading: () => choose.heading,
-    announce: "Choose a map",
+    enter: () => pages[id].enterParts(),
+    heading: () => pages[id].h1() ?? pages[id].el,
+    announce: ANNOUNCE_PAGE[id],
   });
 }
 
 async function openMap(slug: MapSlug): Promise<void> {
   const f = ensureFlow();
-  const card = fromCard && fromCard.slug === slug && top === "choose" ? fromCard : null;
+  const card = fromCard && fromCard.slug === slug && top === "page" && host.current() === "maps" ? fromCard : null;
   fromCard = null;
   // Where the map was opened from: a card, the Map_Switcher or an address. The Map_Opening plays
   // after the transition, only for a card or the switcher (Requirement 35.4).
@@ -258,6 +281,7 @@ async function openMap(slug: MapSlug): Promise<void> {
       routing = true;
       f.select(slug);
       routing = false;
+      host.clear();
       stage.slot.replaceChildren(f.el);
       top = "flow";
       stage.setStep("map");
@@ -272,9 +296,6 @@ async function openMap(slug: MapSlug): Promise<void> {
   f.playOpening(slug, source);
 }
 
-/** The Top_Bar of the Results_Page, made the first time it is shown. */
-let resultsBar: TopBar | null = null;
-
 async function route(): Promise<void> {
   if (stage.locked) {
     // Applied when the transition ends: only the latest address counts.
@@ -283,56 +304,33 @@ async function route(): Promise<void> {
   }
   const hash = location.hash;
   lastHash = hash;
-  const r = parseRoute(hash);
+  const resolved = resolveRoute(hash, isListed);
+  const r = resolved.route;
   // A Map_Switcher choice that did not lead to a map (the address went elsewhere) is dropped.
-  if (r.scene === "choose" || r.scene === "measured" || r.scene === "code") clearSwitcherChoice();
+  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "measured" || r.scene === "code") clearSwitcherChoice();
   // Page_Ground (Requirement 27): only the Choose_Scene and the Results_Page have it.
-  if (r.scene !== "choose" && r.scene !== "measured") document.documentElement.classList.remove("ground");
+  if (r.scene !== "home" && r.scene !== "how" && r.scene !== "choose" && r.scene !== "measured") document.documentElement.classList.remove("ground");
   if (r.scene === "code") {
     await showCode(r.item);
     return;
   }
-  if (r.scene === "measured") {
-    leaveCode();
-    if (top === "code") top = "none";
-    // The lab's dark page goes with it.
-    if (flow?.scene === "lab") {
-      routing = true;
-      flow.exitLab("map");
-      routing = false;
-    }
-    document.documentElement.classList.remove("lab-open");
-    document.documentElement.classList.add("ground");
-    const container = document.createElement("div");
-    container.className = "ground-col";
-    // The same bar as the app's, above the page (Requirement 28.1): full Wordmark and Tag_Line.
-    resultsBar ??= createTopBar({ steps: null, isListed });
-    resultsBar.setCompact(false);
-    resultsBar.refresh();
-    root.replaceChildren(resultsBar.el, container);
-    await showResults(container);
-    const h = container.querySelector<HTMLElement>("h1");
-    if (h && location.hash === hash) {
-      h.tabIndex = -1;
-      h.focus();
-    }
-    return;
-  }
   // Python of the code area goes off before the map Worker starts: never two at once.
   leaveCode();
-  startWorker();
-  ensureFlow();
-  mountApp();
-  if (r.scene === "choose") {
-    // Every address that ends on the cards reads #/ (an unknown one like #/map/nonsense or #/lab too).
-    if (hash !== "" && hash !== "#/") replaceHash("#/");
-    if (top !== "choose") await showChoose();
-    return;
+  // The Worker starts in the background for every page but the Measured_Page, which never needs it.
+  if (r.scene !== "measured") {
+    startWorker();
+    ensureFlow();
   }
-  if (!isListed(r.map)) {
-    // Not a map of the Choose_Scene (yet): back to the cards.
-    replaceRoute({ scene: "choose" });
-    if (top !== "choose") await showChoose();
+  mountApp();
+  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "measured") {
+    if (resolved.canonical !== null) replaceHash(resolved.canonical);
+    const id: PageId = r.scene === "choose" ? "maps" : r.scene;
+    if (top === "page") {
+      // Content to content: the Page_Transition (also for back and forward). The latest request wins.
+      host.request(id);
+    } else {
+      await showPage(id);
+    }
     return;
   }
   const f = ensureFlow();
@@ -392,6 +390,7 @@ async function showCode(itemId: string | null): Promise<void> {
   await stage.swap({
     exit: topEls(),
     apply: () => {
+      host.clear();
       stage.slot.replaceChildren(area.el);
       top = "code";
       stage.setStep(null);

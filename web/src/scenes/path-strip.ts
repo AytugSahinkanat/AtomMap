@@ -14,7 +14,7 @@ export interface StripCard {
   text: string;
   complete: boolean;
   /** The quiet "continue" link: only on the first card that is not complete. */
-  link: { label: "continue"; href: string | null } | null;
+  link: { label: "continue"; href: string } | null;
 }
 
 /** The cards, from the counts. The third is left out while the code area is off. */
@@ -49,8 +49,8 @@ export function stripCards(c: PathCounts, labHref: string): StripCard[] {
   }
   for (const card of cards) {
     if (card.step === c.next) {
-      // Step 1 scrolls to the maps section (a button, like "Start with a map"): no address.
-      card.link = { label: "continue", href: card.step === 1 ? null : card.step === 2 ? labHref : "#/code" };
+      // Step 1 goes to the Maps_Page (pages spec, Requirement 5.4).
+      card.link = { label: "continue", href: card.step === 1 ? "#/maps" : card.step === 2 ? labHref : "#/code" };
     }
   }
   return cards;
@@ -59,8 +59,6 @@ export function stripCards(c: PathCounts, labHref: string): StripCard[] {
 export interface PathStripOptions {
   /** The slugs of the Released_Maps. */
   listed: () => string[];
-  /** Scroll to the maps section and focus it. */
-  toMaps: () => void;
   codeArea?: boolean;
 }
 
@@ -108,20 +106,11 @@ export function createPathStrip(opts: PathStripOptions): PathStrip {
         text.textContent = c.text;
         li.append(eyebrow, title, text);
         if (c.link !== null) {
-          if (c.link.href === null) {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "path-link";
-            b.textContent = c.link.label;
-            b.addEventListener("click", () => opts.toMaps());
-            li.append(b);
-          } else {
-            const a = document.createElement("a");
-            a.className = "path-link";
-            a.href = c.link.href;
-            a.textContent = c.link.label;
-            li.append(a);
-          }
+          const a = document.createElement("a");
+          a.className = "path-link";
+          a.href = c.link.href;
+          a.textContent = c.link.label;
+          li.append(a);
         }
         return li;
       }),

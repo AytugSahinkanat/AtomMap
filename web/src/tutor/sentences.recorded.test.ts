@@ -114,9 +114,9 @@ describe.each(["rules_only", "place_rules_only"] as const)("Sentences of %s (ato
     for (const k of ["groups", "group", "pick", "after"]) expect(keys).not.toContain(k);
   });
 
-  it_("says the atoms weren't needed and shows 0%", () => {
+  it_("says the rules finished before the atoms got a turn and shows 0%", () => {
     const text = textOf(stepsOf(name));
-    expect(text).toContain("The atoms weren't needed on this map.");
+    expect(text).toContain("The rules finished before the atoms got a turn.");
     expect(text).toContain("Quantum share: 0%");
   });
 

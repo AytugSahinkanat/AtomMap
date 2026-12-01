@@ -33,7 +33,7 @@ export interface CardView {
   rows: { label: string; value: string }[];
   /** Ready cards: quantum share, always present. */
   share: { text: string; detail: string; percent: number } | null;
-  /** Short lines: "atoms weren't needed on this map" (hybrid only),
+  /** Short lines: "the rules finished before the atoms got a turn" (hybrid only),
    *  "This method doesn't use atoms." (annealing, coin flip), "tie". */
   notes: string[];
   /** "simulation" or "real hardware" for ready cards. */

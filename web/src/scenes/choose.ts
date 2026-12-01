@@ -1,4 +1,5 @@
-// Choose_Scene (experience spec, Requirement 2): the title, the question every map asks, and one
+// The Maps_Page, the Choose_Scene of the older specs (experience spec, Requirement 2; pages spec,
+// Requirement 7): the eyebrow, the title, the question every map asks, and one
 // card per map with a live preview, a one-line description and its chips. A click on the card
 // (outside its chips) opens the map. Text is set with textContent only.
 
@@ -12,9 +13,8 @@ import { effectiveTab, GROUPS, scrollLeftFor, shownGroups, tabKeyTarget } from "
 import { prefersReducedMotion } from "./transitions";
 import type { MapSlug } from "./router";
 import { readToday } from "../daily/today";
-import { createHero, startWithMap, type Hero } from "./hero";
-import { createPathStrip } from "./path-strip";
-import { createHowItWorks } from "./how-it-works";
+import type { ContentPage } from "./content-page";
+import { sectionsFor, type Section } from "./page-model";
 
 /** Space kept beside the selected tab inside the pill, in px. */
 const TAB_MARGIN = 6;
@@ -28,13 +28,8 @@ export interface ChooseDeps {
   onOpen(slug: MapSlug, preview: HTMLCanvasElement): void;
 }
 
-export interface ChooseScene {
-  el: HTMLElement;
+export interface ChooseScene extends ContentPage {
   heading: HTMLElement;
-  /** The hero (its Plate has the mount point for the Hero_Ring). */
-  hero: Hero;
-  /** Parts that come in one after another when the scene opens. */
-  enterParts(): HTMLElement[];
   /** Redraw every card (its data may have changed, for example Your map's points). */
   refresh(): void;
 }
@@ -86,7 +81,7 @@ function radioChip(
 
 export function createChooseScene(deps: ChooseDeps): ChooseScene {
   const el = document.createElement("main");
-  el.className = "scene choose ground-col";
+  el.className = "scene scene-maps choose";
   el.setAttribute("aria-labelledby", "choose-title");
   const heading = document.createElement("h1");
   heading.id = "choose-title";
@@ -123,24 +118,11 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     tablist.append(tab);
   }
   const grids = [...panels.values()];
-  // The maps section: its id is the target of the Nav link and of "Start with a map".
   const maps = document.createElement("section");
   maps.id = "maps";
   maps.className = "choose-maps ground-line";
   maps.append(eyebrow, heading, question, tablist, ...grids);
-  const hero = createHero({
-    isListed: (s) => MAPS.some((m) => m.slug === s),
-    parkTreesReleased: MAPS.some((m) => (m.slug as string) === "park-trees"),
-    mapsSection: () => maps,
-  });
-  // The Path_Strip (Requirement 31): under the hero, above the maps.
-  const strip = createPathStrip({
-    listed: () => MAPS.map((m) => m.slug),
-    toMaps: () => startWithMap(maps, typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches),
-  });
-  // How_It_Works (Requirement 32): under the Path_Strip, above the maps.
-  const how = createHowItWorks();
-  el.append(hero.el, strip.el, how.el, maps);
+  el.append(maps);
 
   // MEASURED comes from the map names of results.json, read once. Without the file there is no tag.
   // Declared before the cards: buildCard draws the tags at once.
@@ -164,6 +146,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     if (typeof tablist.scrollTo === "function") tablist.scrollTo({ left: to, behavior: calm ? "smooth" : "auto" });
     else tablist.scrollLeft = to;
   }
+  const activeCbs: ((id: string) => void)[] = [];
   function select(id: HomeTab, focus: boolean, save: boolean, smooth = true): void {
     selected = id;
     for (const [k, tab] of tabs) {
@@ -176,6 +159,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     revealTab(smooth);
     if (save) saveHome(browserHome(), { ...loadHome(browserHome()), tab: id });
     for (const c of cards) if (c.entry.group === id) void draw(c);
+    for (const cb of activeCbs) cb(id);
   }
   const order = [...tabs.keys()];
   for (const [id, tab] of tabs) {
@@ -361,20 +345,31 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   for (const t of tabs.values()) pillRo.observe(t);
   void document.fonts?.ready.then(() => revealTab(false));
 
+  function refresh(): void {
+    void readMeasured();
+    revealTab(false); // the page is attached now, so the layout is known
+    readToday(); // "today" is read once each time the Maps_Page opens
+    for (const c of cards) if (selected === null || c.entry.group === selected) void draw(c);
+  }
+
   return {
+    id: "maps",
     el,
     heading,
-    hero,
-    enterParts: () => [hero.el, strip.el, how.el, eyebrow, heading, question, tablist, ...cards.map((c) => c.el)],
-    refresh() {
-      void readMeasured();
-      revealTab(false); // the scene is attached now, so the layout is known
-      hero.refresh();
-      strip.refresh();
-      void how.load();
-      readToday(); // "today" is read once each time the Choose_Scene opens
-      for (const c of cards) if (selected === null || c.entry.group === selected) void draw(c);
+    h1: () => heading,
+    sections: () => sectionsFor("maps", { shownGroups: shown, steps: [], measured: null }),
+    onSections: () => {},
+    onActive: (cb) => void activeCbs.push(cb),
+    goTo(s: Section) {
+      const id = s.id as HomeTab;
+      if (!tabs.has(id)) return;
+      select(id, false, true);
+      tablist.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+      tabs.get(id)?.focus({ preventScroll: true });
     },
+    show: refresh,
+    hide() {},
+    enterParts: () => [eyebrow, heading, question, tablist, ...cards.map((c) => c.el)],
+    refresh,
   };
 }
-

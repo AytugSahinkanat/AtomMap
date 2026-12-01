@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import { currentPart, labTarget, navItems } from "./top-bar";
 import { HOME_KEY, emptyHome, loadHome, recordRun, saveHome } from "../home/store";
 import { parseRoute } from "./router";
@@ -18,21 +19,49 @@ describe("labTarget", () => {
 describe("Nav", () => {
   it("has no Code link while CODE_AREA is off", () => {
     const items = navItems(emptyHome(), listed, false);
-    expect(items.map((i) => i.label)).toEqual(["Maps", "Lab", "What we measured"]);
+    expect(items.map((i) => i.label)).toEqual(["Maps", "How it works", "Lab", "What we measured"]);
     expect(items.some((i) => i.href.startsWith("#/code"))).toBe(false);
   });
   it("has Code between Lab and What we measured while it is on, and Lab follows the last map", () => {
     const items = navItems({ ...emptyHome(), lastMap: "kadikoy" }, listed, true);
-    expect(items.map((i) => i.label)).toEqual(["Maps", "Lab", "Code", "What we measured"]);
-    expect(items[1].href).toBe("#/map/kadikoy/lab");
-    expect(items[3].href).toBe("#/results");
+    expect(items.map((i) => i.label)).toEqual(["Maps", "How it works", "Lab", "Code", "What we measured"]);
+    expect(items[2].href).toBe("#/map/kadikoy/lab");
+    expect(items[4].href).toBe("#/results");
+    expect(items[0].href).toBe("#/maps");
+    expect(items[1].href).toBe("#/how");
   });
   it("marks the part that holds the route", () => {
-    expect(currentPart(parseRoute("#/", true))).toBe("maps");
+    expect(currentPart(parseRoute("#/", true))).toBeNull();
+    expect(currentPart(parseRoute("#/maps", true))).toBe("maps");
+    expect(currentPart(parseRoute("#/how", true))).toBe("how");
+    expect(currentPart(parseRoute("#/map/hall", true))).toBe("maps");
+    expect(currentPart(parseRoute("#/map/hall/results", true))).toBe("maps");
     expect(currentPart(parseRoute("#/map/hall/run", true))).toBe("maps");
     expect(currentPart(parseRoute("#/map/hall/lab", true))).toBe("lab");
     expect(currentPart(parseRoute("#/code/ring", true))).toBe("code");
     expect(currentPart(parseRoute("#/results", true))).toBe("measured");
+  });
+});
+
+// Feature: pages, Property 3: At most one Nav item is current
+describe("Property 3: at most one Nav item is current", () => {
+  const hashes = fc.oneof(
+    fc.constantFrom("", "#/", "#/maps", "#/how", "#/results", "#/code", "#/code/ring", "#/map/hall", "#/map/hall/run", "#/map/hall/results", "#/map/kadikoy/lab"),
+    fc.string(),
+  );
+  it("holds for any route and CODE_AREA setting; map Scenes mark Maps; Code only with CODE_AREA", () => {
+    fc.assert(
+      fc.property(hashes, fc.boolean(), (hash, codeArea) => {
+        const route = parseRoute(hash, codeArea);
+        const items = navItems(emptyHome(), listed, codeArea);
+        const cur = currentPart(route);
+        expect(items.filter((i) => i.part === cur).length).toBeLessThanOrEqual(1);
+        if (route.scene === "home") expect(cur).toBeNull();
+        if (["map", "run", "results", "choose"].includes(route.scene)) expect(cur).toBe("maps");
+        expect(items.some((i) => i.part === "code")).toBe(codeArea);
+      }),
+      { numRuns: 200 },
+    );
   });
 });
 

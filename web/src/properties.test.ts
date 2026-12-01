@@ -2,7 +2,7 @@
 // each with fast-check on random inputs, in the words of the design.
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { MAP_SLUGS, formatRoute, parseRoute, type Route } from "./scenes/router";
+import { MAP_SLUGS, formatRoute, parseRoute, resolveRoute, type Route } from "./scenes/router";
 import { handPickStats } from "./hand-pick";
 import { foldGlow } from "./render/shot-replay";
 import { createPlayer, initialState, lastShotsView, type PlaybackEvent } from "./render/playback";
@@ -25,6 +25,8 @@ import {
 // Property 9: Routes round-trip (task 15.1; Requirements 1.2, 1.4)
 
 const routeArb: fc.Arbitrary<Route> = fc.oneof(
+  fc.constant<Route>({ scene: "home" }),
+  fc.constant<Route>({ scene: "how" }),
   fc.constant<Route>({ scene: "choose" }),
   fc.constant<Route>({ scene: "measured" }),
   fc.record({
@@ -33,18 +35,35 @@ const routeArb: fc.Arbitrary<Route> = fc.oneof(
   }).map((r): Route => ({ scene: r.scene, map: r.map })), // a plain object (fast-check records have no prototype)
 );
 
+// Feature: pages, Property 1: Routes round trip (Validates: Requirements 4.1, 4.2, 4.6)
 describe("Property 9: routes round-trip", () => {
   it("parseRoute(formatRoute(route)) equals the route, for any valid route", () => {
     fc.assert(fc.property(routeArb, (r) => { expect(parseRoute(formatRoute(r))).toEqual(r); }));
   });
-  it("for any string, parseRoute gives a valid route, and unknown input gives the Choose_Scene", () => {
+  // Feature: pages, Property 2: Every hash gives a route, and unknown ones give home (Validates: Requirements 4.3, 4.4)
+  it("for any string, parseRoute gives a valid route, and unknown input gives the Home_Page", () => {
     fc.assert(
       fc.property(fc.oneof(fc.string(), fc.string().map((s) => `#/map/${s}`), fc.string().map((s) => `#/${s}`)), (s) => {
         const r = parseRoute(s);
         expect(parseRoute(formatRoute(r))).toEqual(r); // valid: it formats and parses back
-        if (r.scene !== "choose") expect(formatRoute(r).replace(/\/$/, "")).toBe(s.replace(/^#?/, "#").replace(/\/$/, ""));
+        if (r.scene !== "home" && r.scene !== "how" && r.scene !== "choose") expect(formatRoute(r).replace(/\/$/, "")).toBe(s.replace(/^#?/, "#").replace(/\/$/, ""));
       }),
       { numRuns: 500 },
+    );
+  });
+});
+
+describe("Property 2 (pages): an unlisted slug gives the Maps_Page, any other unknown hash gives home", () => {
+  it("through resolveRoute, the function main.ts uses", () => {
+    fc.assert(
+      fc.property(fc.string(), fc.constantFrom(...MAP_SLUGS), (s, slug) => {
+        const known = ["", "#", "#/", "#/how", "#/maps", "#/results"];
+        const r = resolveRoute(`#/${s}`, () => true, false);
+        expect(r.route).toEqual(parseRoute(`#/${s}`, false));
+        if (r.route.scene === "home" && !known.includes(`#/${s}`)) expect(r.canonical).toBe("#/");
+        const unlisted = resolveRoute(`#/map/${slug}`, () => false, false);
+        expect(unlisted).toEqual({ route: { scene: "choose" }, canonical: "#/maps" });
+      }),
     );
   });
 });

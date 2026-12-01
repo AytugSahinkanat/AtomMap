@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { flashLevel, pauseLabel, STEP_MS, HERO_EYEBROW, HERO_NOTE, HERO_TEAL, HERO_TITLE, heroButtons, heroMuted, mapsFocusTarget, startWithMap } from "./hero";
+import { describe, expect, it } from "vitest";
+import { flashLevel, pauseLabel, STEP_MS, HERO_EYEBROW, HERO_NOTE, HERO_TEAL, HERO_TITLE, heroButtons, heroMuted } from "./hero";
 
 describe("hero texts (Requirement 29.2, 29.3)", () => {
   it("has the exact eyebrow, title, teal line and note", () => {
@@ -17,7 +17,10 @@ describe("hero texts (Requirement 29.2, 29.3)", () => {
   });
 });
 
-describe("hero buttons (Requirement 29.3)", () => {
+describe("hero buttons (Requirement 29.3; pages spec 5.3)", () => {
+  it("Start with a map is a link to #/maps", () => {
+    expect(heroButtons("hall", false)[0]).toMatchObject({ id: "start", href: "#/maps" });
+  });
   it("has no code link while CODE_AREA is off", () => {
     const b = heroButtons("hall", false);
     expect(b.map((x) => x.label)).toEqual(["Start with a map", "Open the lab"]);
@@ -29,38 +32,6 @@ describe("hero buttons (Requirement 29.3)", () => {
     expect(b[0].kind).toBe("primary");
     expect(b[1].href).toBe("#/map/kadikoy/lab");
     expect(b[2].href).toBe("#/code");
-  });
-});
-
-function fakeSection(found: Record<string, object | null>) {
-  const calls: unknown[] = [];
-  return {
-    calls,
-    scrollIntoView: (o?: unknown) => void calls.push(o),
-    querySelector: (s: string) => (found[s] ?? null) as { focus(o?: FocusOptions): void } | null,
-  };
-}
-
-describe("start with a map (Requirement 29.4)", () => {
-  it("scrolls smoothly, then focuses the selected tab without scrolling", () => {
-    const tab = { focus: vi.fn() };
-    const card = { focus: vi.fn() };
-    const s = fakeSection({ '[role="tab"][aria-selected="true"]': tab, ".map-card-open:not(:disabled)": card });
-    startWithMap(s, false);
-    expect(s.calls).toEqual([{ behavior: "smooth", block: "start" }]);
-    expect(tab.focus).toHaveBeenCalledWith({ preventScroll: true });
-    expect(card.focus).not.toHaveBeenCalled();
-  });
-  it("is instant with reduced motion and falls back to the first Map_Card button", () => {
-    const card = { focus: vi.fn() };
-    const s = fakeSection({ ".map-card-open:not(:disabled)": card });
-    startWithMap(s, true);
-    expect(s.calls).toEqual([{ behavior: "auto", block: "start" }]);
-    expect(card.focus).toHaveBeenCalledWith({ preventScroll: true });
-    expect(mapsFocusTarget(fakeSection({}))).toBeNull();
-  });
-  it("does nothing without a maps section", () => {
-    expect(() => startWithMap(null, false)).not.toThrow();
   });
 });
 

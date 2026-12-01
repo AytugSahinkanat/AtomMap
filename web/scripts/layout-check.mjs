@@ -87,6 +87,10 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 const problems = [];
 const lines = [];
+/** The Home_Page's measured heights per viewport, printed at the end (pages spec, Requirement 5.6). */
+const HOME_HEIGHTS = {};
+const TRANSITION_SAMPLES = [];
+const PAGE_ROWS = [];
 const VIEWPORTS = [
   { name: "1366x768", width: 1366, height: 768 },
   { name: "375x667", width: 375, height: 667 },
@@ -147,8 +151,8 @@ try {
   for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     page.on("pageerror", (e) => problems.push(`${vp.name}: page error: ${e.message}`));
-    await page.goto(origin + "/", { timeout: 30_000 });
-    // The scene flow (experience spec): the Choose_Scene, then the Your map card.
+    await page.goto(origin + "/#/maps", { timeout: 30_000 });
+    // The scene flow (experience spec): the Maps_Page, then the Your map card.
     await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
     // Your map is in the "Your own" Map_Group (Requirement 33); its panel shows once that tab is selected.
     await page.getByRole("tab", { name: "Your own" }).click();
@@ -220,6 +224,7 @@ const FIXED_RUN_NUMBER = () => {
     return real(a);
   };
 };
+const HOW_STEPS = [1, 2, 3, 4];
 const NARROW = VIEWPORTS[1];
 const WIDE = VIEWPORTS[0];
 
@@ -243,26 +248,158 @@ async function checkFlow(page, vp, state, { scrolls = false } = {}) {
         if (r.left < -0.5 || r.right > innerWidth + 0.5) outside.push(`${c.tagName.toLowerCase()} "${(c.textContent || c.getAttribute("aria-label") || "").trim().slice(0, 30)}"`);
       }
     }
-    // Requirement 29.11: the first screen shows the Top_Bar, the hero and the top of the Path_Strip.
+    // Pages spec 5.6: the Home_Page's first screen shows the Top_Bar, the hero and the titles of the Path_Strip cards.
     const top = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top + scrollY : null; };
+    const titles = [...document.querySelectorAll(".path-title")].map((e) => e.getBoundingClientRect().bottom + scrollY);
     const firstScreen = { bar: top(".app-bar"), hero: top(".hero"), strip: top(".path-strip") };
-    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside, firstScreen };
+    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside, firstScreen, titleBottom: titles.length ? Math.max(...titles) : null };
   });
   const bad = [];
-  // The Choose_Scene scrolls at 1366 x 768 (Requirement 29.11 replaces 21.1 for it); every other Scene must fit.
-  const choose = state.startsWith("Choose_Scene");
-  if (vp.width === 1366 && !choose && !scrolls && m.sh > m.ih) bad.push(`page scrolls: scrollHeight ${m.sh} > innerHeight ${m.ih}`);
-  if (vp.width === 1366 && choose) {
+  // The Content_Pages may scroll at 1366 x 768 (the Home_Page is reported); every other Scene must fit.
+  const home = state.startsWith("Home_Page");
+  const content = /^(Home_Page|How_Page|Maps_Page|Results_Page)/.test(state);
+  if (vp.width === 1366 && !content && !scrolls && m.sh > m.ih) bad.push(`page scrolls: scrollHeight ${m.sh} > innerHeight ${m.ih}`);
+  if (vp.width === 1366 && home) {
     for (const [name, y] of Object.entries(m.firstScreen)) {
-      if (y === null) bad.push(`no ${name} on the Choose_Scene`);
+      if (y === null) bad.push(`no ${name} on the Home_Page`);
       else if (y >= m.ih) bad.push(`the ${name} starts at ${y.toFixed(0)} px, below the first screen (${m.ih} px)`);
     }
+    if (m.titleBottom === null) bad.push("no Path_Strip card titles on the Home_Page");
+    else if (m.titleBottom > m.ih) bad.push(`the Path_Strip card titles end at ${m.titleBottom.toFixed(0)} px, below the first screen (${m.ih} px)`);
+    HOME_HEIGHTS[vp.name] = { sh: m.sh, titleBottom: m.titleBottom };
   }
+  if (home && vp.width === 375) HOME_HEIGHTS[vp.name] = { sh: m.sh, titleBottom: m.titleBottom };
   if (vp.width === 375 && m.sw > m.iw) bad.push(`page scrolls sideways: scrollWidth ${m.sw} > innerWidth ${m.iw}`);
   for (const o of m.outside) bad.push(`${o} is outside the width`);
   const verdict = bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`;
   lines.push(`${vp.name}  ${state.padEnd(34)} height ${String(m.sh).padStart(4)}/${m.ih}  width ${String(m.sw).padStart(4)}/${m.iw}  ${verdict}`);
   for (const b of bad) problems.push(`${vp.name}, ${state}: ${b}`);
+}
+
+/**
+ * The Side_Panel and the On_This_Page of the page on screen (pages spec, Requirements 10.4, 10.5, 11.1, 11.3).
+ * At 1366: the panel is shown, nothing of the page lies under it and the page fits beside it; the On_This_Page is not shown.
+ * At 375: the panel is not shown; the On_This_Page is shown (closed) when `hasSections`, and absent when not.
+ */
+async function checkPanel(page, vp, state, { hasSections }) {
+  const r = await page.evaluate(() => {
+    const shown = (e) => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0;
+    const panel = document.querySelector(".side-panel");
+    const otp = document.querySelector(".on-this-page");
+    const slot = document.querySelector(".page-slot");
+    const pr = shown(panel) ? panel.getBoundingClientRect() : null;
+    let overlap = null;
+    let beyond = null;
+    if (pr && slot) {
+      const sr = slot.getBoundingClientRect();
+      if (sr.left < pr.right - 0.5) overlap = `the page slot starts at ${sr.left.toFixed(0)} px, the panel ends at ${pr.right.toFixed(0)} px`;
+      for (const e of slot.querySelectorAll("*")) {
+        if (e.closest(".visually-hidden, [hidden], [inert]") || getComputedStyle(e).display === "none") continue;
+        const b = e.getBoundingClientRect();
+        if (b.width === 0 || b.height === 0) continue;
+        if (b.left < pr.right - 0.5 && b.right > pr.left + 0.5 && b.top < pr.bottom - 0.5 && b.bottom > pr.top + 0.5) {
+          overlap ??= `<${e.tagName.toLowerCase()} class="${String(e.className).slice(0, 30)}"> lies under the panel`;
+        }
+        if (b.right > innerWidth + 0.5 && !e.closest("table, .table-scroll, pre, [data-scroll]")) beyond ??= `<${e.tagName.toLowerCase()} class="${String(e.className).slice(0, 30)}"> ends at ${b.right.toFixed(0)} px`;
+      }
+    }
+    const links = panel ? [...panel.querySelectorAll("a")].map((a) => a.getAttribute("aria-current") ?? "") : [];
+    return {
+      panel: shown(panel), otp: shown(otp), otpOpen: otp ? otp.open : null, otpPresent: !!otp,
+      panelRect: pr ? { l: pr.left, r: pr.right, w: pr.width } : null,
+      overlap, beyond, current: links.filter((c) => c === "page").length,
+    };
+  });
+  const bad = [];
+  if (vp.width === 1366) {
+    if (!r.panel) bad.push("the Side_Panel is not shown");
+    if (r.panel && r.current !== 1) bad.push(`the Side_Panel marks ${r.current} current pages, expected 1`);
+    if (r.overlap) bad.push(`the Side_Panel overlaps the content: ${r.overlap}`);
+    if (r.beyond) bad.push(`content past the right edge: ${r.beyond}`);
+    if (r.otp) bad.push("the On_This_Page is shown on a wide screen");
+  } else {
+    if (r.panel) bad.push("the Side_Panel is shown on a narrow screen");
+    if (hasSections && !r.otp) bad.push("the On_This_Page is not shown");
+    if (hasSections && r.otpOpen) bad.push("the On_This_Page is open by default");
+    if (!hasSections && r.otpPresent) bad.push("the On_This_Page is present on a page without sections");
+  }
+  const what = vp.width === 1366 ? `panel ${r.panel ? `${Math.round(r.panelRect.w)} px wide, ${r.overlap ? "OVERLAP" : "no overlap"}` : "absent"}, disclosure ${r.otp ? "shown" : "absent"}` : `panel ${r.panel ? "shown" : "absent"}, disclosure ${r.otp ? "shown, closed" : r.otpPresent ? "hidden" : "absent"}`;
+  PAGE_ROWS.push(`${vp.name}  ${state.padEnd(24)} ${what}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+  for (const b of bad) problems.push(`${vp.name}, ${state}: ${b}`);
+}
+
+/**
+ * The four Content_Pages at both sizes (pages spec task 5.2): no sideways scroll, the panel and the disclosure,
+ * the Home_Page's first screen and height, each How_Page step, the Measured_Page after its data loads, and one
+ * state in the middle of a Page_Transition.
+ */
+async function contentPages(page) {
+  for (const vp of VIEWPORTS) {
+    await atSize(page, vp);
+    // Home_Page
+    await page.goto(`${origin}/#/`);
+    await page.waitForFunction(() => document.querySelector(".page-slot .hero-title"), undefined, { timeout: LOAD });
+    await page.evaluate(() => document.fonts?.ready);
+    await page.waitForTimeout(600);
+    await checkFlow(page, vp, "Home_Page");
+    await checkPanel(page, vp, "Home_Page", { hasSections: false });
+    // How_Page, each step
+    await page.goto(`${origin}/#/how`);
+    await page.getByRole("heading", { name: "Four steps on a real map" }).waitFor({ state: "visible", timeout: LOAD });
+    for (const n of HOW_STEPS) {
+      await page.locator(`#how-tab-${n}`).click();
+      await page.waitForTimeout(500);
+      await checkFlow(page, vp, `How_Page step ${n}`);
+      await checkPanel(page, vp, `How_Page step ${n}`, { hasSections: true });
+    }
+    // Maps_Page
+    await page.goto(`${origin}/#/maps`);
+    await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
+    await page.waitForTimeout(600);
+    await checkFlow(page, vp, "Maps_Page (panel)");
+    await checkPanel(page, vp, "Maps_Page", { hasSections: true });
+    // Measured_Page
+    await page.goto(`${origin}/#/results`);
+    await page.getByRole("heading", { name: "What we measured" }).waitFor({ state: "visible", timeout: LOAD });
+    await page.locator("#measured-summary").waitFor({ state: "attached", timeout: LOAD });
+    await page.waitForTimeout(500);
+    await checkFlow(page, vp, "Results_Page (panel)", { scrolls: true });
+    await checkPanel(page, vp, "Results_Page", { hasSections: true });
+  }
+  await atSize(page, WIDE);
+  // The middle of a Page_Transition: a Nav click, then 110 ms.
+  for (const [from, partTo, label] of [["#/", "how", "Home -> How it works"], ["#/maps", "measured", "Maps -> What we measured"]]) {
+    await page.goto(`${origin}/${from}`);
+    await page.waitForFunction(() => document.querySelectorAll(".page-slot > *").length === 1, undefined, { timeout: LOAD });
+    await page.waitForTimeout(900);
+    const s = await page.evaluate(async (part) => {
+      const rect = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2); };
+      const snap = () => ({ bar: rect(".app-bar"), panel: rect(".side-panel"), marker: rect(".page-marker") });
+      const before = snap();
+      const roots = () => document.querySelectorAll(".page-slot > *").length;
+      const link = document.querySelector(`.main-nav a[data-part="${part}"]`);
+      if (!link) return { error: `no Nav link for ${part}` };
+      link.click();
+      await new Promise((ok) => setTimeout(ok, 110));
+      const slotRoot = document.querySelector(".page-slot > *");
+      const during = snap();
+      const mid = { roots: roots(), h1: document.querySelector(".page-slot h1")?.textContent ?? null, opacity: slotRoot ? getComputedStyle(slotRoot).opacity : null, hash: location.hash };
+      await new Promise((ok) => setTimeout(ok, 700));
+      return { before, during, mid, after: { roots: roots(), h1: document.querySelector(".page-slot h1")?.textContent ?? null } };
+    }, partTo);
+    const bad = [];
+    if (s.error) bad.push(s.error);
+    else {
+      if (s.mid.roots !== 1) bad.push(`${s.mid.roots} page roots in .page-slot at 110 ms, expected 1`);
+      if (JSON.stringify(s.before.bar) !== JSON.stringify(s.during.bar)) bad.push(`the Top_Bar moved: ${JSON.stringify(s.before.bar)} -> ${JSON.stringify(s.during.bar)}`);
+      // The panel's place is its left, top and width; its height follows the sections list of the new page (rebuilt at the swap).
+      if (JSON.stringify(s.before.panel?.slice(0, 3)) !== JSON.stringify(s.during.panel?.slice(0, 3))) bad.push(`the Side_Panel moved: ${JSON.stringify(s.before.panel)} -> ${JSON.stringify(s.during.panel)}`);
+      if (s.after.roots !== 1) bad.push(`${s.after.roots} page roots after the transition`);
+    }
+    TRANSITION_SAMPLES.push(`Page_Transition ${label}  at 110 ms: ${s.error ? "-" : `${s.mid.roots} page root, h1 "${s.mid.h1}", opacity ${s.mid.opacity}, hash ${s.mid.hash}; Top_Bar and panel ${bad.length === 0 ? "unmoved" : "CHECK"}; after: "${s.after?.h1}"`}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+    for (const b of bad) problems.push(`1366x768, ${label} mid-transition: ${b}`);
+  }
+  console.log(`layout-check: the Content_Pages done at ${secs()}`);
 }
 
 async function atSize(page, vp) {
@@ -309,14 +446,15 @@ try {
   await ctx.addInitScript(FIXED_RUN_NUMBER);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => problems.push(`scene flow: page error: ${e.message}`));
-  await page.goto(origin + "/", { timeout: 30_000 });
+  await page.goto(origin + "/#/maps", { timeout: 30_000 });
   await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
   await page.locator(".map-card-status").last().waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
   await page.waitForTimeout(800);
-  await checkFlow(page, WIDE, "Choose_Scene");
+  await checkFlow(page, WIDE, "Maps_Page");
   await atSize(page, NARROW);
-  await checkFlow(page, NARROW, "Choose_Scene");
+  await checkFlow(page, NARROW, "Maps_Page");
   await atSize(page, WIDE);
+  await contentPages(page);
 
   for (const [slug, name] of FLOW_MAPS) {
     await page.goto(`${origin}/#/map/${slug}`);
@@ -622,16 +760,26 @@ async function contrast(page, vp, label, selector, { dark = false, scroll = true
 const p95of = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length === 0 ? 0 : s[Math.min(s.length - 1, Math.ceil(0.95 * s.length) - 1)]; };
 const mean = (xs) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 
-/** A fresh context on the Choose_Scene with the Kadıköy preview loaded. */
-async function chooseContext(vp, base, { throttle = 1, init } = {}) {
+/**
+ * A fresh context on one Content_Page. `at`: "maps" (the Maps_Page with the Kadıköy preview loaded, the
+ * default), "home" (the Home_Page with the hero replay started) or "how" (the How_Page).
+ */
+async function chooseContext(vp, base, { throttle = 1, init, at = "maps" } = {}) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => problems.push(`${vp.name}: page error: ${e.message}`));
-  await page.goto(base + "/", { timeout: 30_000 });
-  await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
-  await page.locator('.map-card[data-slug="kadikoy"] .map-card-status').waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
-  await page.waitForFunction(() => /(Shot \d+ of \d+\.|All 100 shots\.)/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: LOAD });
+  if (at === "home") {
+    await page.goto(base + "/#/", { timeout: 30_000 });
+    await page.waitForFunction(() => /(Shot \d+ of \d+\.|All 100 shots\.)/.test(document.querySelector(".ring-caption")?.textContent ?? ""), undefined, { timeout: LOAD });
+  } else if (at === "how") {
+    await page.goto(base + "/#/how", { timeout: 30_000 });
+    await page.getByRole("heading", { name: "Four steps on a real map" }).waitFor({ state: "visible", timeout: LOAD });
+  } else {
+    await page.goto(base + "/#/maps", { timeout: 30_000 });
+    await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: LOAD });
+    await page.locator('.map-card[data-slug="kadikoy"] .map-card-status').waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
+  }
   await page.evaluate(() => document.fonts?.ready);
   await page.waitForTimeout(600);
   let cdp = null;
@@ -672,34 +820,39 @@ async function noCodeVariant() {
   return { srv, base: `http://127.0.0.1:${srv.address().port}` };
 }
 
-const HOW_STEPS = [1, 2, 3, 4];
 try {
   // 1. The Choose_Scene without the code links (and, in the normal build, with them present).
   const variant = await noCodeVariant();
   for (const vp of VIEWPORTS) {
-    const { ctx, page } = await chooseContext(vp, origin);
-    const withCode = await page.evaluate(() => ({
-      nav: document.querySelectorAll('.main-nav a[data-part="code"]').length,
-      hero: [...document.querySelectorAll(".hero-btn")].filter((b) => /Write your own code/.test(b.textContent ?? "")).length,
+    // The Nav is on every page; the hero (with "Write your own code") is on the Home_Page. Both are counted
+    // on the Maps_Page and then on the Home_Page of the same context.
+    const counts = (page) => page.evaluate(() => ({
+      nav: document.querySelectorAll('.main-nav a[data-part="code"], a[href="#/code"]').length,
+      hero: [...document.querySelectorAll("a, button")].filter((b) => /Write your own code/.test(b.textContent ?? "")).length,
     }));
-    if (process.env.VITE_CODE_AREA !== "0" && (withCode.nav !== 1 || withCode.hero !== 1)) problems.push(`${vp.name}, Choose_Scene with the code links: nav link ${withCode.nav}, hero button ${withCode.hero}, expected 1 and 1`);
-    await checkFlow(page, vp, "Choose_Scene (code links on)");
+    const { ctx, page } = await chooseContext(vp, origin);
+    await checkFlow(page, vp, "Maps_Page (code links on)");
+    const navOn = (await counts(page)).nav;
+    await page.goto(`${origin}/#/`);
+    await page.waitForFunction(() => document.querySelector(".page-slot .hero-title"), undefined, { timeout: LOAD });
+    const heroOn = (await counts(page)).hero;
+    const homeOn = (await page.evaluate(() => document.querySelectorAll('.main-nav a[data-part="code"]').length));
+    if (process.env.VITE_CODE_AREA !== "0" && (homeOn !== 1 || heroOn !== 1 || navOn < 1)) problems.push(`${vp.name}, code links on: Nav link on the Home_Page ${homeOn}, hero button ${heroOn}, links to #/code on the Maps_Page ${navOn}; expected 1, 1 and at least 1`);
     await ctx.close();
     if (variant) {
       const v = await chooseContext(vp, variant.base);
-      const off = await v.page.evaluate(() => ({
-        nav: document.querySelectorAll('.main-nav a[data-part="code"], a[href="#/code"]').length,
-        hero: [...document.querySelectorAll("a, button")].filter((b) => /Write your own code/.test(b.textContent ?? "")).length,
-        hint: /code/i.test(document.querySelector(".path-strip")?.textContent ?? ""),
-      }));
-      if (off.nav !== 0 || off.hero !== 0) problems.push(`${vp.name}, Choose_Scene without the code links: still ${off.nav} link(s) to #/code and ${off.hero} "Write your own code" button(s)`);
-      await checkFlow(v.page, vp, "Choose_Scene (code links off)");
+      await checkFlow(v.page, vp, "Maps_Page (code links off)");
+      const offMaps = await counts(v.page);
+      await v.page.goto(`${variant.base}/#/`);
+      await v.page.waitForFunction(() => document.querySelector(".page-slot .hero-title"), undefined, { timeout: LOAD });
+      const offHome = await counts(v.page);
+      if (offMaps.nav !== 0 || offMaps.hero !== 0 || offHome.nav !== 0 || offHome.hero !== 0) problems.push(`${vp.name}, without the code links: still ${offMaps.nav + offHome.nav} link(s) to #/code and ${offMaps.hero + offHome.hero} "Write your own code" button(s)`);
       await v.ctx.close();
     }
   }
   if (variant) variant.srv.close();
-  else if (process.env.VITE_CODE_AREA !== "0") problems.push("the Choose_Scene without the code links was not checked (the variant build failed)");
-  console.log(`layout-check: the Choose_Scene with and without the code links done at ${secs()}`);
+  else if (process.env.VITE_CODE_AREA !== "0") problems.push("the Maps_Page without the code links was not checked (the variant build failed)");
+  console.log(`layout-check: the Maps_Page with and without the code links done at ${secs()}`);
 
   // 1b. At 375 px the selected Map_Group tab is whole inside the pill: after ArrowRight twice, and when
   // the Home_Store holds "own" at page open. The page itself must not move.
@@ -737,7 +890,7 @@ try {
 
   // 2. How_It_Works on each step, with the contrast of a caption (each step) and of a dim tab.
   for (const vp of VIEWPORTS) {
-    const { ctx, page } = await chooseContext(vp, origin);
+    const { ctx, page } = await chooseContext(vp, origin, { at: "how" });
     for (const n of HOW_STEPS) {
       const state = `How_It_Works step ${n}`;
       await page.locator(`#how-tab-${n}`).scrollIntoViewIfNeeded();
@@ -781,11 +934,13 @@ try {
 
   // 3. Contrast on the Choose_Scene: the hero caption, a muted line on a Surface (two), the primary button.
   for (const vp of VIEWPORTS) {
-    const { ctx, page } = await chooseContext(vp, origin);
+    const { ctx, page } = await chooseContext(vp, origin, { at: "home" });
     await contrast(page, vp, "hero caption", ".ring-caption");
     await contrast(page, vp, "muted line on a Surface (Path_Strip card)", ".path-count");
-    await contrast(page, vp, "muted line on a Surface (Map_Card line)", ".map-card-desc");
     await contrast(page, vp, "primary button", ".hero-btn.btn-primary", { dark: true });
+    await page.goto(`${origin}/#/maps`);
+    await page.locator('.map-card[data-slug="kadikoy"] .map-card-desc').waitFor({ state: "visible", timeout: LOAD });
+    await contrast(page, vp, "muted line on a Surface (Map_Card line)", ".map-card-desc");
     await ctx.close();
   }
 
@@ -841,7 +996,7 @@ try {
 
   // 5. The hero replay: frame times, reported (the phone rule for blur and Grain is measured by measure-glass.mjs).
   for (const [vp, throttle] of [[WIDE, 1], [NARROW, 4]]) {
-    const { ctx, page, cdp } = await chooseContext(vp, origin, { throttle });
+    const { ctx, page, cdp } = await chooseContext(vp, origin, { throttle, at: "home" });
     const before = await page.locator(".ring-caption").textContent();
     const frames = await page.evaluate((ms) => new Promise((done) => {
       const out = [];
@@ -1027,13 +1182,13 @@ try {
         if (g.wide) bad.push("the card's content is wider than the card");
         for (const k of ["title", "desc", "note"]) if (g[k] && (!g[k].in || g[k].clipped)) bad.push(`the ${k} is ${!g[k].in ? "outside" : "clipped in"} the card`);
         if (g.drawn < 200) bad.push(`the card preview is blank (${g.drawn} drawn pixels)`);
-        if (slug === "billboards" && !(g.note && /the atoms were not needed/.test(g.note.text))) bad.push(`the Billboards card shows no "atoms were not needed" note (${g.note ? `"${g.note.text}"` : "hidden"})`);
+        if (slug === "billboards" && !(g.note && /made every pick here before the atoms got a turn/.test(g.note.text) && /open the wifi hall/.test(g.note.text))) bad.push(`the Billboards card shows no "before the atoms got a turn" note (${g.note ? `"${g.note.text}"` : "hidden"})`);
         const shot = join(SHOTS_DIR, `rules-card-${slug}-${vp.name}.png`);
         await card.screenshot({ path: shot });
         lines.push(`${vp.name}  card ${slug.padEnd(28)} preview px ${g.drawn}  note ${g.note ? `"${g.note.text.slice(0, 40)}..."` : "none"}  screenshot ${shot}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
         for (const b of bad) problems.push(`${vp.name}, card ${slug}: ${b}`);
       }
-      await checkFlow(page, vp, "Choose_Scene: Rules from real life");
+      await checkFlow(page, vp, "Maps_Page: Rules from real life");
       await ctx.close();
     }
     console.log(`layout-check: the rule map cards done at ${secs()}`);
@@ -1107,6 +1262,9 @@ for (const c of CONTRAST) {
   lines.push(`contrast  ${c.vp.padEnd(8)} ${c.label.padEnd(58)} ${c.ratio.toFixed(2).padStart(5)}:1 (needs ${c.need}:1)  text ${c.text} on rgb ${c.bg}, ${c.size}px  ${c.ratio >= c.need ? "ok" : "FAIL"}`);
 }
 console.log(lines.join("\n"));
+console.log(["Content_Pages: Side_Panel and On_This_Page", ...PAGE_ROWS, ...TRANSITION_SAMPLES].join("\n"));
+for (const [name, h] of Object.entries(HOME_HEIGHTS)) console.log(`Home_Page height at ${name}: ${h.sh} px (Path_Strip titles end at ${h.titleBottom === null ? "-" : Math.round(h.titleBottom)} px)`);
+console.log(`screenshots: ${SHOTS_DIR}`);
 if (problems.length > 0) {
   console.error(`LAYOUT CHECK FAILED (after ${secs()}):\n- ${problems.join("\n- ")}`);
   process.exit(1);

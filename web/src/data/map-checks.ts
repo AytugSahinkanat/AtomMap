@@ -3,7 +3,7 @@
 //
 // A US map is listed only when its Map_Check exists, has an ok run of 60 s or less for each of
 // seeds 1, 2 and 3, and was made on the same fixture (data timestamp, point and edge counts, r).
-// The "atoms were not needed" note is shown only when the Hybrid's quantum share is 0 in all three.
+// The "rules made every pick" note is shown only when the Hybrid's quantum share is 0 in all three.
 // These rules were fixed before measuring.
 
 import checksFile from "./map-checks.json";
@@ -79,18 +79,19 @@ export function atomsNotNeeded(check: MapCheck | undefined): boolean {
 }
 
 /**
- * Why the atoms were not needed on a map, for `atomsNotNeededNote`: the two US maps (their points
+ * Why the rules made every pick on a map, for `atomsNotNeededNote`: the two US maps (their points
  * line up along streets), Billboards (the sites line up along each carriageway) and Park_Trees,
  * for which the design knows no reason.
  */
 export type NotNeededReason = "stops" | "stations" | "billboards" | "park";
 
-/** The note of Requirement 13.4 and 8.4, in plain words, as a contrast with the hall and Kadıköy. */
+/** The note of a map where the rules made every pick (pages spec, Texts): what happened, then an invitation. */
 export function atomsNotNeededNote(reason: NotNeededReason): string {
-  const first = "In our runs on this map the rules made every pick, so the atoms were not needed.";
-  if (reason === "park") return first;
-  if (reason === "billboards") return `${first} The sites line up along each carriageway, and the rules solve such chains on their own.`;
-  return `${first} The ${reason} line up along the streets, and the rules solve such chains on their own.`;
+  const first = "In our runs the safe rules made every pick here before the atoms got a turn.";
+  const invite = "To watch the atoms work, open the wifi hall.";
+  if (reason === "park") return `${first} ${invite}`;
+  if (reason === "billboards") return `${first} The sites line up along each carriageway, and the rules solve such chains on their own. ${invite}`;
+  return `${first} The ${reason} line up along the streets, and the rules solve such chains on their own. ${invite}`;
 }
 
 const committed = checksFile as ChecksFile;

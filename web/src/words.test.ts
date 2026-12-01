@@ -5,11 +5,16 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { CLICK_HINT, HONESTY_LINE, SHOW_LIST_LABEL, SHOW_ON_MAP_LABEL, buildAnswer, whichLine, type AnswerInput } from "./answer";
 import { atomsNotNeededNote } from "./data/map-checks";
+import { ATOMS_NOT_NEEDED_TEXT } from "./scoreboard-model";
+import { RESULT_AND_COMPARE } from "./tutor/sentences";
+import type { Facts } from "./tutor/facts";
 import { handPickReadout, handPickStats, youLine } from "./hand-pick";
 import { HOW_TO_READ, LOADING_HINT, YOUR_MAP_HINT, YOUR_PICK_HINT } from "./screens/map";
 import { PROTOCOL_SCOPE } from "./screens/results";
 import { REPEAT_LABEL, RUN_AGAIN_LABEL, runNumberText } from "./screens/scoreboard";
 import { PLACES } from "./settings";
+import { STEPS } from "./howitworks/data";
+import { ON_THIS_PAGE, PAGES, PANEL_NAV_LABEL, pageList, sectionsFor } from "./scenes/page-model";
 import * as LAB from "./lab/lab-model";
 import { EXPERIMENTS } from "./lab/experiments";
 import { HISTORY_CAPTION, HISTORY_EMPTY, TOTALS_KEY } from "./lab/history";
@@ -18,6 +23,16 @@ import { HISTORY_CAPTION, HISTORY_EMPTY, TOTALS_KEY } from "./lab/history";
 const BANNED = ["faster", "speed", "wins", "winner", "beats", "beat", "win", "won", "lose", "lost", "better", "worse", "best"];
 const PHRASES = ["the atoms chose", "the atoms decided", "the atoms decide everything", "quantum computer"];
 const BRANDS = [/\bciti\s*bike\b/i, /\blyft\b/i, /\bmuni\b/i, /\bsfmta\b/i, /\bbay\s*wheels\b/i, /\bmotivate\b/i];
+
+/** The Tutor's Step 7 sentence when the rules finished alone, made from a 0% run. */
+const NOT_NEEDED_SENTENCE = RESULT_AND_COMPARE.find((d) => d.step === 7 && d.when?.({ result: { atomsNotNeeded: true } } as unknown as Facts) === true)!.make({
+  result: { quantumShare: 0, atomsNotNeeded: true },
+} as unknown as Facts) as string;
+
+// Every source text under web/src except tests (Vite glob, no Node types needed).
+const SOURCES = import.meta.glob(["./**/*.{ts,css,json}", "!./**/*.test.ts", "!./**/results.json"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+const OLD_PHRASES = ["the atoms were not needed", "atoms weren't needed"];
 
 function problems(text: string): string[] {
   const words = text.toLowerCase().split(/[^a-z]+/);
@@ -38,6 +53,10 @@ describe("the new texts use neutral words and no brand name", () => {
       YOUR_PICK_HINT,
       atomsNotNeededNote("stops"),
       atomsNotNeededNote("stations"),
+      atomsNotNeededNote("billboards"),
+      atomsNotNeededNote("park"),
+      ATOMS_NOT_NEEDED_TEXT,
+      NOT_NEEDED_SENTENCE,
       REPEAT_LABEL,
       RUN_AGAIN_LABEL,
       runNumberText(20261204),
@@ -113,6 +132,45 @@ describe("the new texts use neutral words and no brand name", () => {
       ),
       { numRuns: 300 },
     );
+  });
+
+  // Feature: pages, Property 8: No banned word in any text of this spec
+  it("Property 8: no banned word or old phrase in the atoms texts, whatever the reason", () => {
+    fc.assert(
+      fc.property(fc.constantFrom("stops", "stations", "billboards", "park" as const), (reason) => {
+        const t = atomsNotNeededNote(reason as "stops");
+        expect(problems(t), t).toEqual([]);
+        for (const p of OLD_PHRASES) expect(t.toLowerCase()).not.toContain(p);
+        expect(t).toContain("the atoms got a turn");
+      }),
+    );
+    for (const t of [ATOMS_NOT_NEEDED_TEXT, NOT_NEEDED_SENTENCE]) {
+      expect(problems(t), t).toEqual([]);
+      for (const p of OLD_PHRASES) expect(t.toLowerCase()).not.toContain(p);
+    }
+    expect(NOT_NEEDED_SENTENCE).toBe("Quantum share: 0%. The rules finished before the atoms got a turn.");
+  });
+
+  it("the page titles, panel labels and section labels of the page model use neutral words", () => {
+    const measured = { firstRuns: 30, addedBlockIds: ["a", "b"] };
+    const sections = (["how", "maps", "measured"] as const).flatMap((p) =>
+      sectionsFor(p, { shownGroups: ["places", "rules", "own"], steps: STEPS, measured }).map((s) => s.label),
+    );
+    const texts = [
+      ...PAGES.flatMap((p) => [p.label, p.h1, p.announce]),
+      PANEL_NAV_LABEL,
+      ON_THIS_PAGE,
+      ...pageList("home", { lastMap: null }, () => true, true).map((l) => l.label),
+      ...sections,
+    ];
+    for (const t of texts) expect(problems(t), t).toEqual([]);
+  });
+
+  it("no source file outside tests and results.json says the atoms were not needed", () => {
+    const files = Object.entries(SOURCES);
+    expect(files.length).toBeGreaterThan(50);
+    const hits = files.filter(([, s]) => /the atoms were not needed|atoms weren't needed/i.test(s)).map(([k]) => k);
+    expect(hits).toEqual([]);
   });
 
   it("the checker itself finds a banned word and a brand", () => {

@@ -17,6 +17,10 @@ export interface HowItWorks {
   data(): HowData | null;
   /** Called after a step is selected or the data arrives. */
   onChange(cb: (step: 1 | 2 | 3 | 4, data: HowData | null) => void): void;
+  /** Called each time a step is selected (a click, a key or `select`). */
+  onActive(cb: (step: 1 | 2 | 3 | 4) => void): void;
+  /** The four tab buttons, in order. */
+  tabs(): HTMLButtonElement[];
   /** Load and check the files once. Safe to call again. */
   load(): Promise<void>;
 }
@@ -25,15 +29,6 @@ export function createHowItWorks(opts: { loader?: typeof loadHowData } = {}): Ho
   const loader = opts.loader ?? loadHowData;
   const el = document.createElement("section");
   el.className = "how ground-line";
-  el.setAttribute("aria-labelledby", "how-title");
-
-  const eyebrow = document.createElement("p");
-  eyebrow.className = "eyebrow how-eyebrow";
-  eyebrow.textContent = "HOW IT WORKS";
-  const heading = document.createElement("h2");
-  heading.id = "how-title";
-  heading.className = "visually-hidden";
-  heading.textContent = "How it works";
 
   const grid = document.createElement("div");
   grid.className = "how-grid";
@@ -84,12 +79,13 @@ export function createHowItWorks(opts: { loader?: typeof loadHowData } = {}): Ho
   });
 
   grid.append(list, plate);
-  el.append(eyebrow, heading, grid);
+  el.append(grid);
 
   let current: 1 | 2 | 3 | 4 = 1;
   let data: HowData | null = null;
   let failure: string | null = null;
   let started: Promise<void> | null = null;
+  const activeListeners: ((step: 1 | 2 | 3 | 4) => void)[] = [];
   const listeners: ((step: 1 | 2 | 3 | 4, d: HowData | null) => void)[] = [];
 
   function paint(): void {
@@ -112,6 +108,7 @@ export function createHowItWorks(opts: { loader?: typeof loadHowData } = {}): Ho
     paint();
     if (focus) tabs[step - 1].focus();
     for (const cb of listeners) cb(current, data);
+    for (const cb of activeListeners) cb(current);
   }
 
   tabs.forEach((b, i) => {
@@ -199,6 +196,8 @@ export function createHowItWorks(opts: { loader?: typeof loadHowData } = {}): Ho
     select,
     data: () => data,
     onChange: (cb) => void listeners.push(cb),
+    onActive: (cb) => void activeListeners.push(cb),
+    tabs: () => tabs,
     load() {
       if (started === null) {
         started = loader().then((r) => {

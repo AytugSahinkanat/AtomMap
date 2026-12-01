@@ -236,11 +236,11 @@ describe("the code routes", () => {
     expect(parseRoute("#/code/two-atoms", true)).toEqual({ scene: "code", item: "two-atoms" });
     expect(formatRoute({ scene: "code", item: "ring" })).toBe("#/code/ring");
     expect(formatRoute({ scene: "code", item: null })).toBe("#/code");
-    for (const h of ["#/code/<script>", "#/code/a/b", "#/codex", "#/code/RING"]) expect(parseRoute(h, true), h).toEqual({ scene: "choose" });
+    for (const h of ["#/code/<script>", "#/code/a/b", "#/codex", "#/code/RING"]) expect(parseRoute(h, true), h).toEqual({ scene: "home" });
   });
-  it("is the Choose_Scene while the code area is off", () => {
-    expect(parseRoute("#/code", false)).toEqual({ scene: "choose" });
-    expect(parseRoute("#/code/ring", false)).toEqual({ scene: "choose" });
+  it("is the Home_Page while the code area is off", () => {
+    expect(parseRoute("#/code", false)).toEqual({ scene: "home" });
+    expect(parseRoute("#/code/ring", false)).toEqual({ scene: "home" });
   });
 });
 

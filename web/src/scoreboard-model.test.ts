@@ -87,7 +87,7 @@ describe("buildCards", () => {
     expect(cards.map((c) => c.noAtomsText)).toEqual([null, null, NO_ATOMS_TEXT, NO_ATOMS_TEXT]);
     for (const c of cards) {
       expect(c.quantumShareText).toBeTruthy();
-      if (c.key !== "Hybrid") expect(cardTexts(c).join(" ")).not.toContain("weren't needed");
+      if (c.key !== "Hybrid") expect(cardTexts(c).join(" ")).not.toContain("before the atoms got a turn");
     }
     const hy = buildCards({ Hybrid: comp([4], 2) })[1] as ReadyCard;
     expect(hy.atomsNotNeededText).toBeNull();

@@ -94,7 +94,7 @@ export function createCodeArea(): CodeArea {
   pillLight.setAttribute("aria-hidden", "true");
   pill.append(pillLight, make("span", undefined, POWER.on));
   const leaveLink = make("a", "code-back", "Back to the maps");
-  leaveLink.href = "#/";
+  leaveLink.href = "#/maps";
   bar.append(title, barNote, pill, leaveLink);
 
   // left: the Items, the words, the limits

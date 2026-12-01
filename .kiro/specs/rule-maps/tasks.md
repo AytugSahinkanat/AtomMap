@@ -31,7 +31,7 @@ npm run record-results -- --check                     # in web/, all 50 runs, at
     - `park-trees` and `billboards` in `scenes/maps.ts` (Map_Group "rules", noun, short name, NEW), the router slugs, the loaders, the background layers (outline, paths, water, faint Existing_Trees; carriageways and ramps; the facing tick), the cards and the source line, the Lab's r note on Billboards
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 8.1, 8.2, 8.3, 8.5_
   - [x] 3.2 The release gate
-    - `RULE_MAPS` in `settings.ts`, `ruleListed`, `fixtureMatches` with `edges`, no card, route or Results_Page block while off; `atomsNotNeededNote` with its reason (US texts unchanged)
+    - `RULE_MAPS` in `settings.ts`, `ruleListed`, `fixtureMatches` with `edges`, no card, route or Results_Page block while off; `atomsNotNeededNote` with its reason (US texts unchanged when this task was done; the wording "the atoms were not needed" was changed by the pages spec to "the safe rules made every pick here before the atoms got a turn", with an invitation to open the wifi hall)
     - _Requirements: 8.4, 9.1, 9.2, 9.3, 9.4_
   - [x] 3.3 Test the app side
     - vitest: the loaders, the card counts from the fixtures, the Map_Caption numbers, the gate with the setting off and on and the check missing, stale or slow, the US notes word for word, the word tests

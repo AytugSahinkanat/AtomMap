@@ -27,9 +27,9 @@ describe("with CODE_AREA off no link goes to #/code", () => {
       expect(strip).toHaveLength(2);
     }
   });
-  it("#/code and #/code/<id> are unknown routes, so they show the Choose_Scene", () => {
-    expect(parseRoute("#/code", false)).toEqual({ scene: "choose" });
-    expect(parseRoute("#/code/ring", false)).toEqual({ scene: "choose" });
+  it("#/code and #/code/<id> are unknown routes, so they show the Home_Page", () => {
+    expect(parseRoute("#/code", false)).toEqual({ scene: "home" });
+    expect(parseRoute("#/code/ring", false)).toEqual({ scene: "home" });
   });
 });
 

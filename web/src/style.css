@@ -140,6 +140,9 @@ h1 { font-weight: 500; }
 /* Phone: the title wraps instead of running under the absolute "simulation" label */
 .finished-panel .score-card .score-title { padding-right: 4.6rem; }
 .finished-panel .score-card:not(:has(.score-label)) .score-title { padding-right: 0; }
+/* The Hybrid's note ("the rules finished before the atoms got a turn", pages spec) wraps to two lines in the narrow card; tighter lines keep the Results_Scene inside 1366 x 768. Layout only. */
+.finished-panel .score-card .score-note { line-height: 1.2; }
+.finished-panel .score-card .score-title { line-height: 1.2; }
 .run-status:focus { outline: none; }
 
 /* One column up to 60rem. Last in the file so it beats the flex-basis rules above. */
@@ -423,6 +426,8 @@ h1 { font-weight: 500; }
 .screen.map .answer-box p { margin: 0.1rem 0; }
 .screen.map .answer-box .answer-headline { font-weight: 500; font-size: 0.95rem; }
 .screen.map .answer-box .answer-body, .screen.map .answer-box .answer-problems, .screen.map .answer-box .answer-which { font-size: 0.8rem; line-height: 1.35; }
+/* The rule maps' note is three sentences (pages spec) and takes four lines; a tighter line keeps the Results_Scene with "Show the list" open inside 1366 x 768. Layout only. */
+.screen.map .answer-box .answer-note { line-height: 1.2; }
 .screen.map .answer-box .answer-lab { font-size: 0.78rem; color: var(--text); border-left: 2px solid var(--accent); padding-left: 0.45rem; }
 .answer-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.3rem 0.75rem; margin-top: 0.2rem; }
 .screen.map .answer-row button { padding: 0.3rem 0.7rem; }
@@ -931,15 +936,24 @@ html.ground .ground-line::after { right: -5px; }
 /* Hero of the Choose_Scene (experience task 22.1). Two columns above 60 rem, one at 60 rem or narrower. */
 .scene.choose { padding: 0; }
 .scene.choose > section { padding: 0 1rem 1rem; }
+/* Home_Page (pages spec task 2.2): the hero and the Path_Strip, laid out as they were on the first page. */
+.scene.scene-home { box-sizing: border-box; max-width: 72rem; margin: 0 auto; padding: 0.25rem 0 1rem; }
+.scene.scene-home > section { padding: 0 1rem 1rem; }
+.scene.scene-home h1:focus { outline: none; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; padding-top: 1.25rem; padding-bottom: 1.25rem; }
 .hero-left, .hero-right { min-width: 0; }
 .hero-eyebrow { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
-.hero-title { margin: 0; font: 400 clamp(32px, 4.2vw, 56px)/1.04 var(--font-display); letter-spacing: -0.035em; overflow-wrap: break-word; }
+/* An h1 now: the extra selector keeps the old look against ".scene.choose h1" and "h1 { font-weight }". */
+.hero h1.hero-title { margin: 0; font: 400 clamp(32px, 4.2vw, 56px)/1.04 var(--font-display); letter-spacing: -0.035em; overflow-wrap: break-word; }
+.hero h1.hero-title:focus { outline: none; }
 .hero-teal { margin: 0.6rem 0 0; color: var(--teal); font: 400 clamp(18px, 1.8vw, 24px)/1.25 var(--font-display); letter-spacing: -0.02em; }
 .hero-muted { margin: 0.75rem 0 0; color: var(--muted); max-width: 36rem; }
 .hero-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.1rem; }
 .hero-btn { display: inline-block; text-decoration: none; text-align: center; }
-.hero-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.8rem; max-width: 36rem; }
+.hero-fine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; margin-top: 0.8rem; max-width: 36rem; }
+.hero-note { margin: 0; color: var(--muted); font-size: 0.8rem; max-width: 36rem; }
+.hero-how { font: 500 12px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-text, #b3adf2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.hero-how:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hero-plate { min-height: 26rem; aspect-ratio: 1 / 0.8; width: 100%; box-sizing: border-box; overflow: hidden; }
 .hero-mount { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 3rem 0.9rem 0.9rem; box-sizing: border-box; }
 .ring-area { position: relative; flex: 1 1 auto; min-height: 9rem; }
@@ -1006,4 +1020,54 @@ html.ground .ground-line::after { right: -5px; }
 .how-caption { position: relative; z-index: 2; margin: 0.75rem; padding: 0.55rem 0.75rem; font-size: 0.9rem; line-height: 1.4; color: var(--text); font-variant-numeric: tabular-nums; }
 @media (max-width: 60rem) {
   .how-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+}
+
+/* Measured_Page: Summary, details, h3 (pages spec, task 1.2) */
+.summary-lines { margin: 0.5rem 0 0.75rem; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.results-summary h2, .results-first h2, .results-added h2 { font-size: 1.1rem; font-weight: 500; margin: 0.25rem 0; }
+.summary-why { margin: 0.35rem 0; }
+.results-summary, .results-first, .results-added { margin: 0.75rem 0; }
+.results-how h3 { font-size: 1rem; font-weight: 500; margin: 0.5rem 0 0.25rem; }
+.results-details { margin: 0.5rem 0; }
+.results-details > summary { cursor: pointer; padding: 0.4rem 0; }
+.results-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* How_Page and Maps_Page (pages spec task 2.3): one h1 each, then the body that used to sit lower on the first page. */
+.scene.scene-how { box-sizing: border-box; max-width: 72rem; margin: 0 auto; padding: 0.25rem 0 1rem; }
+.how-head { padding: 0.5rem 1rem 0; }
+.how-head h1 { font-size: 1.6rem; margin: 0.5rem 0 0; }
+.how-head h1:focus { outline: none; }
+.scene.scene-maps > section { padding-top: 0.5rem; }
+.scene-how .how { padding-top: 1.25rem; }
+
+/* Page_Host (pages spec 2.4): the one layout that holds the Content_Pages. Rails come from .ground-col on it. */
+.page-layout { display: block; min-width: 0; }
+.page-slot { min-width: 0; }
+
+/* Side_Panel and On_This_Page (pages spec 3.3). Wide: a 12.5rem sticky Surface beside the page. Narrow: only the details. */
+.side-panel { display: none; box-sizing: border-box; width: 12.5rem; padding: 0.75rem 0.6rem; }
+.side-panel nav { position: relative; }
+.side-panel ul, .on-this-page ul { list-style: none; margin: 0; padding: 0; }
+.side-panel a, .on-this-page a { display: block; padding: 0.3rem 0.5rem 0.3rem 0.75rem; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+.side-panel a:hover, .on-this-page a:hover { color: var(--text); background: rgba(232,230,245,.05); }
+.side-panel a:focus-visible, .on-this-page a:focus-visible, .on-this-page summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.side-panel a[aria-current="page"] { color: var(--text); font-weight: 500; }
+.panel-sub { margin: 0.4rem 0 0.1rem 0.75rem; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.panel-sections { margin-left: 0.5rem; border-left: 1px solid var(--surface-border); }
+.panel-sections a { font-size: 0.85rem; position: relative; }
+.panel-sections a[aria-current="location"], .on-this-page a[aria-current="location"] { color: var(--text); font-weight: 500; }
+.panel-sections a[aria-current="location"]::before, .on-this-page a[aria-current="location"]::before { content: ""; position: absolute; left: -2px; top: 0.3rem; bottom: 0.3rem; width: 3px; border-radius: 2px; background: var(--teal); }
+.page-marker { position: absolute; left: 0; top: 0; width: 3px; height: 0; border-radius: 2px; background: var(--accent); transition: transform 220ms ease-out, height 220ms ease-out; pointer-events: none; }
+.page-end { height: 1px; }
+.on-this-page { margin: 0.75rem 1rem; padding: 0.4rem 0.75rem; }
+.on-this-page summary { cursor: pointer; font: 500 12px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3rem 0; }
+.on-this-page a { position: relative; padding-left: 0.6rem; }
+.results h2, .results-protocol h2 { scroll-margin-top: 0.75rem; }
+@media (min-width: 60.0625rem) {
+  .page-layout { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 1rem; align-items: start; padding-left: 0.75rem; }
+  .side-panel { display: block; position: sticky; top: 0.75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; margin-top: 0.75rem; }
+  .on-this-page { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-marker { transition: none; }
 }
