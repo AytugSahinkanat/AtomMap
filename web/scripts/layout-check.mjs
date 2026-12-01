@@ -91,10 +91,15 @@ const lines = [];
 const HOME_HEIGHTS = {};
 const TRANSITION_SAMPLES = [];
 const PAGE_ROWS = [];
+const FRAME_ROWS = [];
 const VIEWPORTS = [
   { name: "1366x768", width: 1366, height: 768 },
   { name: "375x667", width: 375, height: 667 },
 ];
+/** The Content_Pages are also checked on a big screen (look spec, Requirement 9.3). */
+const CONTENT_VIEWPORTS = [VIEWPORTS[0], { name: "1920x1080", width: 1920, height: 1080 }, VIEWPORTS[1]];
+const CP_SHOTS = join(tmpdir(), "atommap-layout");
+mkdirSync(CP_SHOTS, { recursive: true });
 
 /** The controls of Your map that must be reachable. Each is [label, locator factory]. */
 const controls = (page) => [
@@ -252,23 +257,28 @@ async function checkFlow(page, vp, state, { scrolls = false } = {}) {
     const top = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top + scrollY : null; };
     const titles = [...document.querySelectorAll(".path-title")].map((e) => e.getBoundingClientRect().bottom + scrollY);
     const firstScreen = { bar: top(".app-bar"), hero: top(".hero"), strip: top(".path-strip") };
-    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside, firstScreen, titleBottom: titles.length ? Math.max(...titles) : null };
+    const heroEl = document.querySelector(".hero");
+    const cards = document.querySelector(".path-cards");
+    const heroBottom = heroEl ? heroEl.getBoundingClientRect().bottom + scrollY : null;
+    const cardsTop = cards ? cards.getBoundingClientRect().top + scrollY : null;
+    return { sh: el.scrollHeight, ih: innerHeight, sw: el.scrollWidth, iw: innerWidth, outside, firstScreen, heroBottom, cardsTop, titleBottom: titles.length ? Math.max(...titles) : null };
   });
   const bad = [];
   // The Content_Pages may scroll at 1366 x 768 (the Home_Page is reported); every other Scene must fit.
   const home = state.startsWith("Home_Page");
   const content = /^(Home_Page|How_Page|Maps_Page|Results_Page)/.test(state);
   if (vp.width === 1366 && !content && !scrolls && m.sh > m.ih) bad.push(`page scrolls: scrollHeight ${m.sh} > innerHeight ${m.ih}`);
-  if (vp.width === 1366 && home) {
-    for (const [name, y] of Object.entries(m.firstScreen)) {
-      if (y === null) bad.push(`no ${name} on the Home_Page`);
-      else if (y >= m.ih) bad.push(`the ${name} starts at ${y.toFixed(0)} px, below the first screen (${m.ih} px)`);
-    }
-    if (m.titleBottom === null) bad.push("no Path_Strip card titles on the Home_Page");
-    else if (m.titleBottom > m.ih) bad.push(`the Path_Strip card titles end at ${m.titleBottom.toFixed(0)} px, below the first screen (${m.ih} px)`);
-    HOME_HEIGHTS[vp.name] = { sh: m.sh, titleBottom: m.titleBottom };
+  // Look spec 3.3: at 1366 x 768 the whole hero is inside the first 768 px; at 1920 x 1080 the Your path cards start above 1080 px.
+  if (home && vp.width === 1366) {
+    if (m.heroBottom === null) bad.push("no hero on the Home_Page");
+    else if (m.heroBottom > m.ih + 0.5) bad.push(`the hero ends at ${m.heroBottom.toFixed(0)} px, below the first screen (${m.ih} px)`);
   }
-  if (home && vp.width === 375) HOME_HEIGHTS[vp.name] = { sh: m.sh, titleBottom: m.titleBottom };
+  if (home && vp.width === 1920) {
+    if (m.cardsTop === null) bad.push("no Your path cards on the Home_Page");
+    else if (!(m.cardsTop < m.ih)) bad.push(`the Your path cards start at ${m.cardsTop.toFixed(0)} px, not above the first screen (${m.ih} px)`);
+  }
+  if (home) HOME_HEIGHTS[vp.name] = { sh: m.sh, titleBottom: m.titleBottom, heroBottom: m.heroBottom, cardsTop: m.cardsTop };
+  if (content && vp.width !== 375 && m.sw > m.iw) bad.push(`page scrolls sideways: scrollWidth ${m.sw} > innerWidth ${m.iw}`);
   if (vp.width === 375 && m.sw > m.iw) bad.push(`page scrolls sideways: scrollWidth ${m.sw} > innerWidth ${m.iw}`);
   for (const o of m.outside) bad.push(`${o} is outside the width`);
   const verdict = bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`;
@@ -307,13 +317,17 @@ async function checkPanel(page, vp, state, { hasSections }) {
     return {
       panel: shown(panel), otp: shown(otp), otpOpen: otp ? otp.open : null, otpPresent: !!otp,
       panelRect: pr ? { l: pr.left, r: pr.right, w: pr.width } : null,
-      overlap, beyond, current: links.filter((c) => c === "page").length,
+      overlap, beyond, current: links.filter((c) => c === "page").length, pageList: !!panel?.querySelector(".panel-pages"),
     };
   });
   const bad = [];
-  if (vp.width === 1366) {
-    if (!r.panel) bad.push("the Side_Panel is not shown");
-    if (r.panel && r.current !== 1) bad.push(`the Side_Panel marks ${r.current} current pages, expected 1`);
+  if (vp.width >= 1366) {
+    // Look spec 7: the panel shows "On this page" only, 210 px wide; no panel on a page without sections (Home).
+    if (hasSections && !r.panel) bad.push("the Side_Panel is not shown");
+    if (!hasSections && r.panel) bad.push("the Side_Panel is shown on a page without sections");
+    if (r.panel && r.current !== 0) bad.push(`the Side_Panel lists the pages (${r.current} marked current)`);
+    if (r.panel && r.pageList) bad.push("the Side_Panel has a page list");
+    if (r.panel && Math.abs(r.panelRect.w - 210) > 1) bad.push(`the Side_Panel is ${r.panelRect.w.toFixed(1)} px wide, expected 210`);
     if (r.overlap) bad.push(`the Side_Panel overlaps the content: ${r.overlap}`);
     if (r.beyond) bad.push(`content past the right edge: ${r.beyond}`);
     if (r.otp) bad.push("the On_This_Page is shown on a wide screen");
@@ -323,7 +337,7 @@ async function checkPanel(page, vp, state, { hasSections }) {
     if (hasSections && r.otpOpen) bad.push("the On_This_Page is open by default");
     if (!hasSections && r.otpPresent) bad.push("the On_This_Page is present on a page without sections");
   }
-  const what = vp.width === 1366 ? `panel ${r.panel ? `${Math.round(r.panelRect.w)} px wide, ${r.overlap ? "OVERLAP" : "no overlap"}` : "absent"}, disclosure ${r.otp ? "shown" : "absent"}` : `panel ${r.panel ? "shown" : "absent"}, disclosure ${r.otp ? "shown, closed" : r.otpPresent ? "hidden" : "absent"}`;
+  const what = vp.width >= 1366 ? `panel ${r.panel ? `${Math.round(r.panelRect.w)} px wide, ${r.overlap ? "OVERLAP" : "no overlap"}` : "absent"}, disclosure ${r.otp ? "shown" : "absent"}` : `panel ${r.panel ? "shown" : "absent"}, disclosure ${r.otp ? "shown, closed" : r.otpPresent ? "hidden" : "absent"}`;
   PAGE_ROWS.push(`${vp.name}  ${state.padEnd(24)} ${what}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
   for (const b of bad) problems.push(`${vp.name}, ${state}: ${b}`);
 }
@@ -334,7 +348,7 @@ async function checkPanel(page, vp, state, { hasSections }) {
  * state in the middle of a Page_Transition.
  */
 async function contentPages(page) {
-  for (const vp of VIEWPORTS) {
+  for (const vp of CONTENT_VIEWPORTS) {
     await atSize(page, vp);
     // Home_Page
     await page.goto(`${origin}/#/`);
@@ -343,6 +357,7 @@ async function contentPages(page) {
     await page.waitForTimeout(600);
     await checkFlow(page, vp, "Home_Page");
     await checkPanel(page, vp, "Home_Page", { hasSections: false });
+    await checkFrame(page, vp, "Home_Page");
     // How_Page, each step
     await page.goto(`${origin}/#/how`);
     await page.getByRole("heading", { name: "Four steps on a real map" }).waitFor({ state: "visible", timeout: LOAD });
@@ -351,6 +366,7 @@ async function contentPages(page) {
       await page.waitForTimeout(500);
       await checkFlow(page, vp, `How_Page step ${n}`);
       await checkPanel(page, vp, `How_Page step ${n}`, { hasSections: true });
+      if (n === 1) await checkFrame(page, vp, "How_Page");
     }
     // Maps_Page
     await page.goto(`${origin}/#/maps`);
@@ -358,6 +374,7 @@ async function contentPages(page) {
     await page.waitForTimeout(600);
     await checkFlow(page, vp, "Maps_Page (panel)");
     await checkPanel(page, vp, "Maps_Page", { hasSections: true });
+    await checkFrame(page, vp, "Maps_Page");
     // Measured_Page
     await page.goto(`${origin}/#/results`);
     await page.getByRole("heading", { name: "What we measured" }).waitFor({ state: "visible", timeout: LOAD });
@@ -365,6 +382,7 @@ async function contentPages(page) {
     await page.waitForTimeout(500);
     await checkFlow(page, vp, "Results_Page (panel)", { scrolls: true });
     await checkPanel(page, vp, "Results_Page", { hasSections: true });
+    await checkFrame(page, vp, "Results_Page");
   }
   await atSize(page, WIDE);
   // The middle of a Page_Transition: a Nav click, then 110 ms.
@@ -374,7 +392,7 @@ async function contentPages(page) {
     await page.waitForTimeout(900);
     const s = await page.evaluate(async (part) => {
       const rect = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2); };
-      const snap = () => ({ bar: rect(".app-bar"), panel: rect(".side-panel"), marker: rect(".page-marker") });
+      const snap = () => ({ bar: rect(".app-bar"), panel: (() => { const p = document.querySelector(".side-panel"); return p && !p.hidden ? rect(".side-panel") : null; })() });
       const before = snap();
       const roots = () => document.querySelectorAll(".page-slot > *").length;
       const link = document.querySelector(`.main-nav a[data-part="${part}"]`);
@@ -393,13 +411,72 @@ async function contentPages(page) {
       if (s.mid.roots !== 1) bad.push(`${s.mid.roots} page roots in .page-slot at 110 ms, expected 1`);
       if (JSON.stringify(s.before.bar) !== JSON.stringify(s.during.bar)) bad.push(`the Top_Bar moved: ${JSON.stringify(s.before.bar)} -> ${JSON.stringify(s.during.bar)}`);
       // The panel's place is its left, top and width; its height follows the sections list of the new page (rebuilt at the swap).
-      if (JSON.stringify(s.before.panel?.slice(0, 3)) !== JSON.stringify(s.during.panel?.slice(0, 3))) bad.push(`the Side_Panel moved: ${JSON.stringify(s.before.panel)} -> ${JSON.stringify(s.during.panel)}`);
+      if (s.before.panel && s.during.panel && JSON.stringify(s.before.panel.slice(0, 3)) !== JSON.stringify(s.during.panel.slice(0, 3))) bad.push(`the Side_Panel moved: ${JSON.stringify(s.before.panel)} -> ${JSON.stringify(s.during.panel)}`);
       if (s.after.roots !== 1) bad.push(`${s.after.roots} page roots after the transition`);
     }
     TRANSITION_SAMPLES.push(`Page_Transition ${label}  at 110 ms: ${s.error ? "-" : `${s.mid.roots} page root, h1 "${s.mid.h1}", opacity ${s.mid.opacity}, hash ${s.mid.hash}; Top_Bar and panel ${bad.length === 0 ? "unmoved" : "CHECK"}; after: "${s.after?.h1}"`}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
     for (const b of bad) problems.push(`1366x768, ${label} mid-transition: ${b}`);
   }
   console.log(`layout-check: the Content_Pages done at ${secs()}`);
+}
+
+/**
+ * The frame of a Content_Page (look spec, Requirements 1, 2, 5; task 9): no sideways scroll, the Top_Bar full width with its
+ * height, the announcement 36 px, the rails on the Content_Box edges from the Top_Bar to the footer, the footer last (at the
+ * bottom of the window when the page is short) and a screenshot.
+ */
+async function checkFrame(page, vp, state) {
+  const f = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s);
+    const shown = (e) => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0;
+    const frame = q(".frame");
+    const fr = frame.getBoundingClientRect();
+    const footer = q(".site-footer");
+    const bar = q(".app-bar").getBoundingClientRect();
+    const ann = q(".announce");
+    const box = q(".page-layout").getBoundingClientRect();
+    const b = getComputedStyle(frame, "::before");
+    const a = getComputedStyle(frame, "::after");
+    const ft = footer ? footer.getBoundingClientRect() : null;
+    const cols = footer ? getComputedStyle(footer.querySelector(".footer-in")).gridTemplateColumns.split(" ").length : 0;
+    return {
+      sw: document.scrollingElement.scrollWidth, sh: document.scrollingElement.scrollHeight, iw: innerWidth, ih: innerHeight,
+      frameTop: fr.top + scrollY, frameBottom: fr.bottom + scrollY, frameW: fr.width,
+      footer: shown(footer), footerTop: ft ? ft.top + scrollY : null, footerBottom: ft ? ft.bottom + scrollY : null, cols,
+      barW: bar.width, barH: bar.height, announce: shown(ann) ? ann.getBoundingClientRect().height : null,
+      railOn: getComputedStyle(frame, "::before").display !== "none",
+      railL: parseFloat(b.left), railR: parseFloat(a.right), railW: parseFloat(b.width), railH: parseFloat(b.height), railTop: parseFloat(b.top),
+      boxL: box.left, boxR: box.right,
+      bg: getComputedStyle(document.body).backgroundImage.split("radial-gradient").length - 1,
+    };
+  });
+  const bad = [];
+  if (f.sw > f.iw) bad.push(`page scrolls sideways: scrollWidth ${f.sw} > innerWidth ${f.iw}`);
+  if (!f.footer) bad.push("no footer");
+  if (f.announce !== 36) bad.push(`the announcement is ${f.announce} px tall, expected 36`);
+  if (Math.abs(f.barW - f.frameW) > 1) bad.push(`the Top_Bar is ${f.barW} px wide, the window ${f.frameW}`);
+  if (vp.width > 640) {
+    const want = vp.width > 1440 ? 72 : 64;
+    if (Math.abs(f.barH - want) > 1) bad.push(`the Top_Bar is ${f.barH.toFixed(1)} px tall, expected ${want}`);
+  }
+  if (f.bg < 2) bad.push("the page ground has no two glows");
+  if (f.footer && Math.abs(f.footerTop - f.frameBottom) > 1) bad.push(`the frame ends at ${f.frameBottom.toFixed(0)} px, the footer starts at ${f.footerTop.toFixed(0)}`);
+  if (f.footer && Math.abs(f.footerBottom - f.sh) > 1) bad.push(`the footer ends at ${f.footerBottom.toFixed(0)} px, the page at ${f.sh}: an empty band`);
+  if (f.footer && f.footerBottom < f.ih - 1) bad.push(`the footer ends at ${f.footerBottom.toFixed(0)} px, above the bottom of the window (${f.ih})`);
+  if (vp.width > 640) {
+    if (!f.railOn) bad.push("no rails");
+    else {
+      if (f.railW !== 1) bad.push(`the rails are ${f.railW} px wide`);
+      if (Math.abs(f.railTop) > 0.5 || Math.abs(f.railH - (f.frameBottom - f.frameTop)) > 1) bad.push(`the rails run ${f.railTop}..${f.railTop + f.railH}, the frame is ${(f.frameBottom - f.frameTop).toFixed(0)} px tall: not from the Top_Bar to the footer`);
+      if (Math.abs(f.railL - f.boxL) > 1) bad.push(`the left rail is at ${f.railL.toFixed(0)} px, the Content_Box at ${f.boxL.toFixed(0)}`);
+      if (Math.abs(f.frameW - f.railR - f.boxR) > 1.5) bad.push(`the right rail is at ${(f.frameW - f.railR).toFixed(0)} px, the Content_Box ends at ${f.boxR.toFixed(0)}`);
+    }
+  } else if (f.railOn) bad.push("rails on a phone");
+  const wantCols = vp.width > 980 ? 4 : vp.width > 640 ? 3 : 2;
+  if (f.footer && f.cols !== wantCols) bad.push(`the footer has ${f.cols} columns, expected ${wantCols}`);
+  await page.screenshot({ path: join(CP_SHOTS, `content-${state}-${vp.name}.png`) });
+  FRAME_ROWS.push(`${vp.name}  ${state.padEnd(14)} rails ${f.railOn ? "on" : "off"}, bar ${Math.round(f.barH)} px, announcement ${f.announce} px, footer ${f.cols} columns, page ${f.sh} px  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
+  for (const x of bad) problems.push(`${vp.name}, ${state} frame: ${x}`);
 }
 
 async function atSize(page, vp) {
@@ -938,9 +1015,18 @@ try {
     await contrast(page, vp, "hero caption", ".ring-caption");
     await contrast(page, vp, "muted line on a Surface (Path_Strip card)", ".path-count");
     await contrast(page, vp, "primary button", ".hero-btn.btn-primary", { dark: true });
+    await contrast(page, vp, "Nav link", ".nav-link");
+    await contrast(page, vp, "announcement text", ".announce-text");
+    await contrast(page, vp, "footer link", ".footer-link");
+    await contrast(page, vp, "footer column title", ".footer-title");
+    await contrast(page, vp, "footer bottom line", ".footer-note");
+    await contrast(page, vp, "footer copyright line", ".footer-credit");
     await page.goto(`${origin}/#/maps`);
     await page.locator('.map-card[data-slug="kadikoy"] .map-card-desc').waitFor({ state: "visible", timeout: LOAD });
     await contrast(page, vp, "muted line on a Surface (Map_Card line)", ".map-card-desc");
+    await page.locator('.map-card[data-slug="kadikoy"] .map-card-count-label').waitFor({ state: "visible", timeout: LOAD });
+    await contrast(page, vp, "card count label", ".map-card-count-label");
+    await contrast(page, vp, "Nav link (current page)", '.nav-link[aria-current="page"]');
     await ctx.close();
   }
 
@@ -1263,6 +1349,7 @@ for (const c of CONTRAST) {
 }
 console.log(lines.join("\n"));
 console.log(["Content_Pages: Side_Panel and On_This_Page", ...PAGE_ROWS, ...TRANSITION_SAMPLES].join("\n"));
+console.log(["Content_Pages: frame (rails, Top_Bar, announcement, footer)", ...FRAME_ROWS].join("\n"));
 for (const [name, h] of Object.entries(HOME_HEIGHTS)) console.log(`Home_Page height at ${name}: ${h.sh} px (Path_Strip titles end at ${h.titleBottom === null ? "-" : Math.round(h.titleBottom)} px)`);
 console.log(`screenshots: ${SHOTS_DIR}`);
 if (problems.length > 0) {

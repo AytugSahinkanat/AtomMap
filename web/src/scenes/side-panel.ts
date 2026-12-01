@@ -1,14 +1,13 @@
-// The Side_Panel and the On_This_Page (pages spec, Requirements 10 to 12; design "Side panel and
-// On_This_Page (DOM)" and "Active section rule"). The aside lists the site's pages with the current one
-// marked and, under it, the Page_Sections. The `details` holds the same sections for narrow screens and is
+// The Side_Panel and the On_This_Page (pages spec, Requirements 10 to 12, changed by the look spec, Requirement 7;
+// design "Side panel and On_This_Page (DOM)" and "Active section rule"). The aside shows only "On this page":
+// the Page_Sections with the current one marked (the Top_Bar has the page list). It is hidden when the page has
+// no sections. The `details` holds the same sections for narrow screens and is
 // put under the Page_Heading. Anchor sections follow the scroll (IntersectionObserver, then a recompute from
 // the real positions); tab sections follow the selected tab of the page. A section link keeps the address.
 
-import { CODE_AREA } from "../settings";
-import { browserHome, loadHome, type HomeStore } from "../home/store";
 import type { ContentPage } from "./content-page";
 import type { PagePanel } from "./page-host";
-import { ON_THIS_PAGE, PAGES, PANEL_NAV_LABEL, pageList, pickActiveSection, type Section } from "./page-model";
+import { ON_THIS_PAGE, PANEL_NAV_LABEL, pickActiveSection, type Section } from "./page-model";
 import type { PageId } from "./router";
 import { prefersReducedMotion } from "./transitions";
 
@@ -17,10 +16,10 @@ export const PIN_MS = 600;
 /** The line of the Active_Section rule, as a share of the viewport height. */
 export const ACTIVE_LINE = 0.3;
 
+/** Kept for the callers; the panel no longer lists the pages, so it needs nothing from them. */
 export interface SidePanelDeps {
-  isListed: (slug: string) => boolean;
+  isListed?: (slug: string) => boolean;
   codeArea?: boolean;
-  home?: () => Pick<HomeStore, "lastMap">;
 }
 
 export interface SidePanel extends PagePanel {
@@ -30,23 +29,22 @@ export interface SidePanel extends PagePanel {
   active(): string | null;
 }
 
+import { PAGES } from "./page-model";
 function hrefOf(id: PageId): string {
   return PAGES.find((p) => p.id === id)!.href;
 }
 
-export function createSidePanel(deps: SidePanelDeps): SidePanel {
-  const codeArea = deps.codeArea ?? CODE_AREA;
-  const home = deps.home ?? ((): Pick<HomeStore, "lastMap"> => loadHome(browserHome()));
-
+export function createSidePanel(_deps: SidePanelDeps = {}): SidePanel {
   const el = document.createElement("aside");
   el.className = "side-panel surface";
   const nav = document.createElement("nav");
   nav.setAttribute("aria-label", PANEL_NAV_LABEL);
-  const marker = document.createElement("span");
-  marker.className = "page-marker";
-  marker.setAttribute("aria-hidden", "true");
-  let pagesUl = document.createElement("ul");
-  nav.append(marker, pagesUl);
+  el.hidden = true;
+  const sub = document.createElement("p");
+  sub.className = "panel-sub";
+  sub.textContent = ON_THIS_PAGE;
+  let sectionsUl = document.createElement("ul");
+  nav.append(sub, sectionsUl);
   el.append(nav);
 
   let current: { id: PageId; page: ContentPage } | null = null;
@@ -170,24 +168,6 @@ export function createSidePanel(deps: SidePanelDeps): SidePanel {
   }
 
   // --- building -------------------------------------------------------------------------------------
-  let placed = false;
-  function placeMarker(): void {
-    const a = pagesUl.querySelector<HTMLElement>('a[aria-current="page"]');
-    if (!a) {
-      marker.style.opacity = "0";
-      return;
-    }
-    marker.style.opacity = "1";
-    if (!placed) marker.style.transition = "none";
-    marker.style.height = `${a.offsetHeight}px`;
-    marker.style.transform = `translateY(${a.offsetTop}px)`;
-    if (!placed) {
-      void marker.offsetWidth;
-      marker.style.transition = "";
-      placed = a.offsetHeight > 0;
-    }
-  }
-
   function rebuild(): void {
     if (!current) return;
     const { id, page } = current;
@@ -195,29 +175,10 @@ export function createSidePanel(deps: SidePanelDeps): SidePanel {
     const anchor = sections.length > 0 && sections[0].kind === "anchor";
     activeId = anchor ? activeId && sections.some((s) => s.id === activeId) ? activeId : null : selectedTabSection(page, sections);
 
-    const ul = document.createElement("ul");
-    ul.className = "panel-pages";
-    for (const link of pageList(id, home(), deps.isListed, codeArea)) {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = link.href;
-      a.textContent = link.label;
-      if (link.current) a.setAttribute("aria-current", "page");
-      li.append(a);
-      if (link.current && sections.length > 0) {
-        const sub = document.createElement("p");
-        sub.className = "panel-sub";
-        sub.textContent = ON_THIS_PAGE;
-        const group = document.createElement("div");
-        group.setAttribute("role", "group");
-        group.setAttribute("aria-label", ON_THIS_PAGE);
-        group.append(sub, sectionList(id, sections, "panel-sections"));
-        li.append(group);
-      }
-      ul.append(li);
-    }
-    pagesUl.replaceWith(ul);
-    pagesUl = ul;
+    const ul = sectionList(id, sections, "panel-sections");
+    sectionsUl.replaceWith(ul);
+    sectionsUl = ul;
+    el.hidden = sections.length === 0;
 
     detailsEl?.remove();
     detailsEl = null;
@@ -238,11 +199,7 @@ export function createSidePanel(deps: SidePanelDeps): SidePanel {
     if (anchor) startWatch(page, sections);
     else stopWatch();
     paintActive();
-    placeMarker();
   }
-
-  window.addEventListener("resize", placeMarker);
-  void document.fonts?.ready.then(placeMarker);
 
   return {
     el,
@@ -267,6 +224,7 @@ export function createSidePanel(deps: SidePanelDeps): SidePanel {
     clear() {
       stopWatch();
       current = null;
+      el.hidden = true;
       detailsEl?.remove();
       detailsEl = null;
     },

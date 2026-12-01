@@ -1,4 +1,4 @@
-"""Hook test runner. Usage: python scripts/hook_tests.py engine|tutor
+"""Hook test runner. Usage: python scripts/hook_tests.py engine|tutor|web
 
 Reads the Kiro hook event JSON from STDIN (optional, may be empty or invalid),
 runs the tests, prints one summary line, appends a line to
@@ -26,6 +26,14 @@ TARGETS = {
         "name": "atommap-tutor-tests",
         "cwd": os.path.join(ROOT, "web"),
         "cmd": "npx vitest run src/tutor",
+        "shell": True,
+        "passed": re.compile(r"Tests\s+(\d+ passed)"),
+    },
+    # After each spec task (Post Task Execution): the whole web vitest suite.
+    "web": {
+        "name": "atommap-web-tests",
+        "cwd": os.path.join(ROOT, "web"),
+        "cmd": "npx vitest run",
         "shell": True,
         "passed": re.compile(r"Tests\s+(\d+ passed)"),
     },
@@ -63,7 +71,7 @@ def read_event():
 
 def main():
     if len(sys.argv) != 2 or sys.argv[1] not in TARGETS:
-        print("usage: hook_tests.py engine|tutor", file=sys.stderr)
+        print("usage: hook_tests.py engine|tutor|web", file=sys.stderr)
         return 2
     t = TARGETS[sys.argv[1]]
     saved = read_event() or "unknown"

@@ -13,10 +13,16 @@ export interface StripCard {
   title: string;
   text: string;
   complete: boolean;
+  /** The share done, 0 to 1, from the same two numbers as `text` (0 when nothing is done or the total is 0). */
+  progress: number;
   /** The quiet "continue" link: only on the first card that is not complete. */
   link: { label: "continue"; href: string } | null;
 }
 
+/** done / total as a share between 0 and 1; 0 when the total is 0. */
+export function share(done: number, total: number): number {
+  return total > 0 && done > 0 ? Math.min(1, done / total) : 0;
+}
 /** The cards, from the counts. The third is left out while the code area is off. */
 export function stripCards(c: PathCounts, labHref: string): StripCard[] {
   const cards: StripCard[] = [
@@ -26,6 +32,7 @@ export function stripCards(c: PathCounts, labHref: string): StripCard[] {
       title: "Explore the maps",
       text: `${c.maps[0]} of ${c.maps[1]} maps run`,
       complete: c.maps[0] >= c.maps[1],
+      progress: share(c.maps[0], c.maps[1]),
       link: null,
     },
     {
@@ -34,6 +41,7 @@ export function stripCards(c: PathCounts, labHref: string): StripCard[] {
       title: "Experiment in the lab",
       text: `${c.experiments[0]} of ${c.experiments[1]} experiments`,
       complete: c.experiments[0] >= c.experiments[1],
+      progress: share(c.experiments[0], c.experiments[1]),
       link: null,
     },
   ];
@@ -44,6 +52,7 @@ export function stripCards(c: PathCounts, labHref: string): StripCard[] {
       title: "Write your own code",
       text: `${c.challenges[0]} of ${c.challenges[1]} challenges solved`,
       complete: c.challenges[0] >= c.challenges[1],
+      progress: share(c.challenges[0], c.challenges[1]),
       link: null,
     });
   }
@@ -73,9 +82,12 @@ export function createPathStrip(opts: PathStripOptions): PathStrip {
   const el = document.createElement("section");
   el.className = "path-strip";
   el.setAttribute("aria-label", "Your path");
+  const head = document.createElement("p");
+  head.className = "eyebrow path-eyebrow";
+  head.textContent = "Your path";
   const list = document.createElement("ol");
   list.className = "path-cards";
-  el.append(list);
+  el.append(head, list);
 
   function refresh(): void {
     const home = loadHome(browserHome());
@@ -104,7 +116,14 @@ export function createPathStrip(opts: PathStripOptions): PathStrip {
         const text = document.createElement("p");
         text.className = "path-count";
         text.textContent = c.text;
-        li.append(eyebrow, title, text);
+        const bar = document.createElement("div");
+        bar.className = "path-bar";
+        bar.setAttribute("aria-hidden", "true");
+        const fill = document.createElement("span");
+        fill.className = "path-bar-fill";
+        fill.style.width = `${Math.round(c.progress * 1000) / 10}%`;
+        bar.append(fill);
+        li.append(eyebrow, title, text, bar);
         if (c.link !== null) {
           const a = document.createElement("a");
           a.className = "path-link";

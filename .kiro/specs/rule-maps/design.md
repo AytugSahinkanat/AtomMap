@@ -31,6 +31,21 @@ graph TD
 | `web/src/data/map-checks.ts` | The gate, extended to fixtures with explicit `edges`. |
 | `web/scripts/check-maps.mjs`, `record-results.mjs`, `record-lib.mjs` | `--only` and `--add rule-maps`. |
 | `web/scripts/build-site.mjs` | Copies the two map fixtures, not the Ground_Files; prints "rule maps: on/off". |
+## Components and Interfaces
+The scripts and files of the Architecture table meet the app in a few small interfaces. Each one is a function or a constant that exists in the code, so a reader can follow a map from its fixture to its card.
+| Interface | Where | What it does |
+|---|---|---|
+| `RULE_MAPS: boolean` | `web/src/settings.ts` | `import.meta.env.VITE_RULE_MAPS !== "0"`. On unless the build is made with `VITE_RULE_MAPS=0`. |
+| `ruleListed(name, on?, file?)` | `web/src/scenes/maps.ts` | True when `RULE_MAPS` is on and the committed Rule_Map_Check of `park_trees` or `billboards` has no `runsProblem` (three ok seeds, 60 s or less each). `on` and `file` are for tests. |
+| `fixtureMatches(check, fixture)` | `web/src/data/map-checks.ts` | The check must be made on this version of the fixture, now also for fixtures with explicit `edges`. A mismatch makes the loader throw `MapGateError`, and the card is hidden. |
+| `MapEntry.load(state)` | `web/src/scenes/maps.ts` | Returns `CardData`: the points, the edges (`f.edges ?? []`, because the rule maps carry their own), the count, the description and, for Park_Trees, `countLabel` ("241 spots"). |
+| `parkCardText(park, r)`, `billboardsCardText(freeways, r)`, `BILLBOARDS_SOURCE` | `web/src/scenes/maps.ts` | The card texts. The park name, the freeway names and r come from the fixture, never from a typed number. |
+| `freewayNames(refs)` | `web/src/scenes/maps.ts` | "I-94, I-35W, MN 55 and MN 65": the refs of the Carriageways, once each, in the design's order. |
+| `mapCheck(name)`, `atomsNotNeeded(check)`, `atomsNotNeededNote(noun)` | `web/src/data/map-checks.ts` | The Map_Check lookup and the "the safe rules made every pick here before the atoms got a turn" note, shown when the check says the atoms were not needed. |
+| `fetch_ground.py park\|freeway` | `scripts/` | One Overpass request, written as a Ground_File. Network, run by hand. |
+| `generate_park_trees.py`, `generate_billboards.py` | `fixtures/` | Offline and seeded: the same Ground_File gives the same bytes. |
+| `check-maps --only`, `record-results --add rule-maps` | `web/scripts/` | The Rule_Map_Checks and the 20 measured runs; `--add` refuses to run if the first 30 runs would change. |
+The data flows one way: Ground_File to fixture to `MapEntry.load` to card, scene and Results_Page. Nothing in the app writes to a fixture.
 ## Park_Trees
 ### The rule and its sources
 Two trees closer than 10 m can't both be planted, in a straight line (the rule is measured in every direction). 10 m is our choice. It falls inside two sources checked in the documents themselves: the City of Los Angeles, Bureau of Street Services, "Tree Spacing Guidelines" (street trees, by species, 25 to 40 feet; 10 m is about 33 ft), and the South Australian Department for Infrastructure and Transport, "Street Tree Species Suitable for Adelaide Streetscapes" (OI19.8, Adelaide streetscapes, 8 to 15 m for large trees, by species). Vancouver's guideline could not be read and is not cited. The README names both with title, publisher and link (Requirement 1.2).

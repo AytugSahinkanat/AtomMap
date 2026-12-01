@@ -259,6 +259,7 @@ function showPage(id: PageId): Promise<void> {
       stage.slot.replaceChildren(host.el);
       top = "page";
       stage.setStep(null);
+      stage.setChrome(true);
       host.showNow(id, false);
     },
     enter: () => pages[id].enterParts(),
@@ -285,6 +286,7 @@ async function openMap(slug: MapSlug): Promise<void> {
       stage.slot.replaceChildren(f.el);
       top = "flow";
       stage.setStep("map");
+      stage.setChrome(false);
     },
     afterApply: () => f.relayout(),
     // With the container transform the map box grows from the card; otherwise it comes in too.
@@ -394,6 +396,7 @@ async function showCode(itemId: string | null): Promise<void> {
       stage.slot.replaceChildren(area.el);
       top = "code";
       stage.setStep(null);
+      stage.setChrome(false);
       document.documentElement.classList.add("code-open");
     },
     enter: () => [area.el],

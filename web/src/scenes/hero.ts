@@ -14,6 +14,8 @@ import { applyKey, createFollowState, nearestAtom, playsOnSelect, tapTarget, TAP
 
 export const HERO_EYEBROW = "AMAZON BRAKET LOCAL SIMULATOR · IN YOUR BROWSER";
 export const HERO_TITLE = "Pick as many points as you can on a real map.";
+/** The words of the title that carry the gradient. */
+export const HERO_TITLE_GRADIENT = "real map.";
 export const HERO_TEAL = "Watch simulated atoms help with the hard part.";
 export const HERO_NOTE = "A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere.";
 export const HERO_HOW_LABEL = "How it works";
@@ -535,7 +537,15 @@ export function createHero(opts: HeroOptions): Hero {
   const title = document.createElement("h1");
   title.className = "hero-title";
   title.tabIndex = -1;
-  title.textContent = HERO_TITLE;
+  // The last words get the teal to violet gradient (look spec, Requirement 3.5); the text of the h1 is unchanged.
+  if (HERO_TITLE.endsWith(HERO_TITLE_GRADIENT)) {
+    const g = document.createElement("span");
+    g.className = "hero-gradient";
+    g.textContent = HERO_TITLE_GRADIENT;
+    title.append(HERO_TITLE.slice(0, HERO_TITLE.length - HERO_TITLE_GRADIENT.length), g);
+  } else {
+    title.textContent = HERO_TITLE;
+  }
   const teal = document.createElement("p");
   teal.className = "hero-teal";
   teal.textContent = HERO_TEAL;

@@ -6,6 +6,7 @@
 import { YOUR_R_MAX, YOUR_R_MIN } from "../settings";
 import { parseR } from "../your-map/editor";
 import { drawPreview } from "./card-preview";
+import { cardCountLabel } from "./card-count";
 import { getChips, MAPS, MapGateError, mapTags, measuredMaps, onChips, setChips, type ChipState, type MapEntry } from "./maps";
 import { browserHome, loadHome, saveHome, type HomeTab } from "../home/store";
 import { loadResults } from "../data/results";
@@ -16,6 +17,8 @@ import { readToday } from "../daily/today";
 import type { ContentPage } from "./content-page";
 import { sectionsFor, type Section } from "./page-model";
 
+/** Space kept under the points of a preview for the count label, in px. */
+export const PREVIEW_RESERVE_PX = 34;
 /** Space kept beside the selected tab inside the pill, in px. */
 const TAB_MARGIN = 6;
 
@@ -40,6 +43,8 @@ interface Card {
   open: HTMLButtonElement;
   desc: HTMLElement;
   canvas: HTMLCanvasElement;
+  /** The small label on the preview's lower left: "323 cafés · 2,096 pairs". */
+  label: HTMLElement;
   status: HTMLElement;
   /** The note line (Local_Progress on Today's map), hidden when empty. */
   note: HTMLElement;
@@ -217,7 +222,10 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     const status = document.createElement("span");
     status.className = "map-card-status";
     status.textContent = "Loading the map…";
-    box.append(canvas, status);
+    const label = document.createElement("span");
+    label.className = "glass map-card-count-label";
+    label.hidden = true;
+    box.append(canvas, status, label);
     const chipBox = document.createElement("div");
     chipBox.className = "map-card-chips";
     const s0 = getChips(entry.slug);
@@ -268,14 +276,18 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     const tags = document.createElement("ul");
     tags.className = "map-tags";
     tags.setAttribute("aria-label", "Tags");
-    art.append(title, tags, desc, box, chipBox, note);
+    // The preview on top, then the title with its tag, the description, the chips, the note and the credit (look spec, 6.1).
+    const head = document.createElement("div");
+    head.className = "map-card-head";
+    head.append(title, tags);
+    art.append(box, head, desc, chipBox, note);
     if (entry.credit) {
       const credit = document.createElement("p");
       credit.className = "map-card-credit";
       credit.textContent = entry.credit;
       art.append(credit);
     }
-    const card: Card = { entry, el: art, open, desc, canvas, status, note, tags, setChipValue, token: 0 };
+    const card: Card = { entry, el: art, open, desc, canvas, label, status, note, tags, setChipValue, token: 0 };
     tags.replaceChildren(...tagItems(entry));
     open.addEventListener("click", () => {
       if (!open.disabled) deps.onOpen(entry.slug, canvas);
@@ -313,7 +325,10 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
       card.open.setAttribute("aria-label", `Open ${card.entry.name}, ${data.count} points`);
       card.open.disabled = false;
       card.status.hidden = true;
-      drawPreview(card.canvas, data);
+      card.label.textContent = cardCountLabel(card.entry.slug, data.points.length, data.edges.length);
+      card.label.hidden = false;
+      // Room under the points for the label, so it covers none of them.
+      drawPreview(card.canvas, data, window.devicePixelRatio || 1, PREVIEW_RESERVE_PX);
     } catch (e) {
       if (token !== card.token) return;
       // A US map whose Map_Check is for another version of its data is not offered (Requirement 13.5).
@@ -324,6 +339,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
       }
       // The map cannot be opened without its data. The other cards are not touched.
       card.status.hidden = false;
+      card.label.hidden = true;
       card.status.textContent = `This map could not be loaded. ${e instanceof Error ? e.message : String(e)}`;
       card.open.disabled = true;
     }

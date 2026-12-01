@@ -25,8 +25,9 @@ export const PAGES: readonly PageDef[] = [
   { id: "measured", label: "What we measured", href: "#/results", h1: "What we measured", announce: "What we measured" },
 ];
 
-export const PANEL_NAV_LABEL = "This site";
 export const ON_THIS_PAGE = "On this page";
+/** The accessible name of the Side_Panel's nav: it holds only the sections (look spec, Requirement 7). */
+export const PANEL_NAV_LABEL = ON_THIS_PAGE;
 
 export type Section =
   | { kind: "anchor"; id: string; label: string; target: string }

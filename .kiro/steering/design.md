@@ -12,9 +12,10 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 - Background `#0b0d17`
 - Panels `#11142a`
 - Borders `#262a4d`, thin (0.5 to 1 px)
-- Text `#e8e6f5`
-- Muted text `#8f8cb8`
-- Accent `#7f77dd` for buttons and focus
+- Text `#f1effb`
+- Muted text `#a19ec9`
+- Accent `#9b8cff` for buttons and focus
+- Teal `#52e0b4` for eyebrows, links on hover and the page title gradient. The map keeps its own data palette (atoms `#5dcaa5`, plan and channel colours), with shapes.
 - Text contrast at least AA on the dark background
 
 ## Colours and surfaces
@@ -26,7 +27,19 @@ Look: "night lab". Dark, calm, science not horror. Kiroween dark mode, but serio
 - These gradients are allowed. Still no heavy drop shadows.
 - A glowing atom only ever shows real data. Nothing glows as decoration.
 - Text on glass, plates, surfaces and buttons keeps at least 4.5:1, large text (24 px or more) at least 3:1.
-- The primary button: the dark label `#0b0d17` on a gradient from `#8c85ea` to `#7770dc`.
+- The primary button: the dark label `#0b0d17` on a gradient from `#ab9fff` to `#8576f5`.
+
+## Frame (the four content pages, big screens)
+
+- One content box for the top bar, the pages and the footer: `min(100% - 2 x gutter, 100rem)`, gutter `clamp(16px, 4vw, 72px)`. Inside the rails the content has `clamp(16px, 2.2vw, 44px)` padding. Phones (640 px or less): no rails, the gutter alone.
+- The page ground spans the whole window: the hatch outside the rails and two soft glows over `#0b0d17` (violet at the top left, `rgba(155,140,255,.20)`; teal at the top right, `rgba(82,224,180,.10)`). The 1 px rails sit on the content box edges and run from the top bar to the footer, whatever the page height. A short page puts the footer at the bottom of the window.
+- Top bar: full width with a bottom line, 72 px above 1440 px of window width and 64 px at or below. Brand, nav pill, "Source ↗". The tagline hides at 1180 px or less, the source link on phones. On the map scenes the bar keeps its compact height so those scenes fit 1366 x 768; only its inner width differs.
+- Type scale: home title Space Grotesk 500, `clamp(40px, 5vw, 96px)`, line height .98, letter spacing -0.045em; page titles of how, maps and measured `clamp(36px, 3.4vw, 62px)`; lead lines `clamp(16px, 1.1vw, 19px)`; hero body `clamp(16px, 1.05vw, 19px)`, line height 1.6, at most 58ch; buttons 13 px mono capitals, padding 16px 22px.
+- Footer and top bar: only real links, and every outside link comes from one list in the code (`web/src/scenes/links.ts`). Outside links open in a new tab with `rel="noopener noreferrer"` and are plain links: the page makes 0 requests to another origin.
+- Announcement bar: above the top bar, 36 px, on the content pages only (it would cost the map scenes their 768), shown only when both rule maps are listed (computed, the rule of their cards). Every number in it is computed.
+- Side panel: on how, maps and measured it shows only "On this page" (210 px, sticky). No page list (the top nav has it), no panel on home.
+- The footer is on the four content pages and nowhere else: not on a map scene, the lab or the code area. It carries no name.
+- Map cards: the preview on top (16:10) with a count label ("323 cafés · 2,096 pairs") computed from the loaded map; three per row above 980 px, two at 980 px or less, one on phones.
 
 ## Map
 

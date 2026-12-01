@@ -442,6 +442,54 @@ async function codeFlow() {
 }
 
 /**
+ * The frame (look spec, Requirement 9.2): the footer (and, with both rule maps listed, the announcement) is on the four
+ * Content_Pages and not on a map Scene, the Lab or the Code_Area. Every link to another origin opens in a new tab with
+ * rel="noopener noreferrer" and is a plain link: the request count at the end shows none to another origin.
+ */
+async function frameFlow() {
+  const name = "frame";
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  page.on("request", (r) => urls.push(r.url()));
+  page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+  const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const ruleOn = process.env.VITE_RULE_MAPS !== "0";
+  const state = () => page.evaluate(() => {
+    const shown = (s) => { const e = document.querySelector(s); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== "none" && r.width > 0 && r.height > 0; };
+    const outside = [...document.querySelectorAll(".site-footer a[href^='http'], .app-bar a[href^='http']")].map((a) => ({ href: a.href, target: a.target, rel: a.rel }));
+    return { footer: shown(".site-footer"), announce: shown(".announce"), outside };
+  });
+  try {
+    for (const [hash, label, wait] of [["#/", "Home", ".hero-title"], ["#/how", "How it works", "#how-page-title"], ["#/maps", "Maps", "#choose-title"], ["#/results", "What we measured", ".screen.results h1"]]) {
+      await page.goto(`${origin}/${hash}`, { timeout: 30_000 });
+      await page.locator(wait).first().waitFor({ state: "visible", timeout: LOAD });
+      await page.waitForTimeout(500);
+      const s = await state();
+      say(`${label}: footer ${s.footer}, announcement ${s.announce}, ${s.outside.length} outside links`);
+      if (!s.footer) bad(`no footer on ${label}`);
+      if (s.announce !== ruleOn) bad(`the announcement is ${s.announce ? "shown" : "hidden"} on ${label}, the build has the rule maps ${ruleOn ? "on" : "off"}`);
+      if (s.outside.length < 8) bad(`${label}: ${s.outside.length} outside links, expected 8 (the Top_Bar link and seven in the footer)`);
+      for (const o of s.outside) if (o.target !== "_blank" || o.rel !== "noopener noreferrer") bad(`${label}: the link to ${o.href} has target "${o.target}" and rel "${o.rel}"`);
+    }
+    for (const [hash, label, wait] of [["#/map/hall", "the map Scene", "main.mapflow"], ["#/map/hall/lab", "the Lab", "html.lab-open"], ["#/code", "the Code_Area", "html.code-open"]]) {
+      await page.goto(`${origin}/${hash}`, { timeout: 30_000 });
+      await page.reload();
+      await page.locator(wait).first().waitFor({ state: "attached", timeout: LOAD });
+      await page.waitForTimeout(label === "the Lab" ? 3500 : 1500);
+      const s = await state();
+      say(`${label}: footer ${s.footer}, announcement ${s.announce}`);
+      if (s.footer) bad(`a footer on ${label}`);
+      if (s.announce) bad(`an announcement on ${label}`);
+    }
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx.close();
+  }
+}
+
+/**
  * The two Rule_Maps (rule-maps spec, Requirement 11.5). Whether the build lists them is told by
  * VITE_RULE_MAPS=0 in this process (on unless it is "0", the same rule the build uses), and the page must agree with it.
  * With the switch on (the default): each map opens from its card in the "Rules from real life" tab, its Map_Caption
@@ -562,6 +610,7 @@ try {
   await openingFlow(false);
   await openingFlow(true);
   await ruleFlow();
+  await frameFlow();
   await codeFlow();
 } finally {
   await browser.close();

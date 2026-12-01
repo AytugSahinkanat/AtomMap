@@ -8,6 +8,7 @@ import { browserHome, loadHome, type HomeStore } from "../home/store";
 import { scrollLeftFor } from "./map-tabs";
 import { isMapSlug, parseRoute, type MapSlug, type Route } from "./router";
 import { prefersReducedMotion } from "./transitions";
+import { outsideAnchor, outsideLink, TOP_SOURCE_LABEL } from "./links";
 
 const PILL_MARGIN = 6;
 
@@ -125,9 +126,11 @@ export function createTopBar(opts: TopBarOptions): TopBar {
   nav.className = "main-nav glass";
   nav.setAttribute("aria-label", "Main");
 
+  const source = outsideAnchor(outsideLink("source"), TOP_SOURCE_LABEL);
+  source.className = "app-source";
   el.append(brandBox);
   if (opts.steps) el.append(opts.steps);
-  el.append(nav);
+  el.append(nav, source);
 
   function build(): void {
     const home = loadHome(browserHome());

@@ -52,3 +52,19 @@ npm run record-results -- --check                     # in web/, all 50 runs, at
 - No new dependencies: the generators use the standard library, like `generate_wifi_hall.py`.
 - The other six maps don't change: their fixtures, requests, Map_Checks and the first 30 measured runs stay byte for byte.
 - Honesty: the quantum share is always shown, also 0%; the cards say what is real (the park, the freeway, the rule) and what is placed by a script (the candidates).
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2", "1.3"] },
+    { "id": 2, "tasks": ["1.4", "2"] },
+    { "id": 3, "tasks": ["3.1"] },
+    { "id": 4, "tasks": ["3.2"] },
+    { "id": 5, "tasks": ["3.3", "4.1"] },
+    { "id": 6, "tasks": ["4.2"] },
+    { "id": 7, "tasks": ["5"] },
+    { "id": 8, "tasks": ["6"] }
+  ]
+}
+```

@@ -73,7 +73,7 @@ window.__fake = () => {
 const wait = (p: Page, ms: number) => p.waitForTimeout(ms);
 
 describe("Side_Panel and On_This_Page (real Chromium)", () => {
-  it("lists the pages with the current one marked, the sections under it, and the details after the h1", async (ctx) => {
+  it("shows only the sections (no page list), 210 px wide, and the details after the h1", async (ctx) => {
     const p = need(ctx);
     await p.evaluate(FAKE);
     const r = await p.evaluate(() => {
@@ -92,12 +92,15 @@ describe("Side_Panel and On_This_Page (real Chromium)", () => {
       document.body.append(host.el);
       host.showNow("measured");
       const aside = host.el.querySelector("aside.side-panel") as HTMLElement;
-      const pageLinks = [...aside.querySelectorAll("ul.panel-pages > li > a")].map((a) => [a.textContent, a.getAttribute("aria-current")]);
+      const pageLinks = [...aside.querySelectorAll("ul.panel-pages a, a[aria-current=page]")].map((a) => [a.textContent, a.getAttribute("aria-current")]);
+      const hiddenWithoutSections = (() => { const empty = { ...pg, sections: () => [] }; panel.setPage("home", empty); const hid = aside.hidden; panel.setPage("measured", pg); return hid; })();
       const sectionLinks = [...aside.querySelectorAll("ul.panel-sections a")].map((a) => [a.textContent, (a as HTMLAnchorElement).getAttribute("href")]);
       const d = pg.el.querySelector("details.on-this-page") as HTMLDetailsElement;
       return {
         navName: aside.querySelector("nav")!.getAttribute("aria-label"),
         pageLinks,
+        hiddenWithoutSections,
+        panelShown: !aside.hidden,
         sectionLinks,
         sub: aside.querySelector(".panel-sub")?.textContent,
         detailsAfterH1: pg.el.querySelector("h1")!.nextElementSibling === d,
@@ -110,8 +113,11 @@ describe("Side_Panel and On_This_Page (real Chromium)", () => {
         width: aside.getBoundingClientRect().width,
       };
     });
-    expect(r.navName).toBe("This site");
-    expect(r.pageLinks).toEqual([["Home", null], ["Maps", null], ["How it works", null], ["Lab", null], ["Code", null], ["What we measured", "page"]]);
+    expect(r.navName).toBe("On this page");
+    // The page list left the panel (look spec, Requirement 7): the Top_Bar has it.
+    expect(r.pageLinks).toEqual([]);
+    expect(r.hiddenWithoutSections).toBe(true);
+    expect(r.panelShown).toBe(true);
     expect(r.sectionLinks).toEqual([["Summary", "#/results"], ["Protocol", "#/results"], ["First 30 runs", "#/results"]]);
     expect(r.sub).toBe("On this page");
     expect(r.detailsAfterH1).toBe(true);
@@ -121,7 +127,7 @@ describe("Side_Panel and On_This_Page (real Chromium)", () => {
     expect(r.detailsLinks).toBe(3);
     expect(r.asideDisplay).toBe("block");
     expect(r.detailsDisplay).toBe("none");
-    expect(r.width).toBe(200);
+    expect(r.width).toBe(210);
   });
 
   it("follows the scroll with the real observer, and a click scrolls, focuses and keeps the address", async (ctx) => {

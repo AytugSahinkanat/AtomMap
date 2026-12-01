@@ -98,12 +98,12 @@ Out of scope: the Map_Scene, Run_Scene, Results_Scene, Lab and Code_Area (apart 
 
 #### Acceptance Criteria
 
-1. THE Home_Page SHALL show the Top_Bar, the hero (its texts, its buttons, the Hero_Ring and following an atom) and the Path_Strip, and nothing else.
+1. THE Home_Page SHALL show the Top_Bar, the hero (its texts, its buttons, the Hero_Ring and following an atom) and the Path_Strip, and nothing else. Changed by the look spec (Requirement 3): the Home_Page also has the footer, the announcement bar and no Side_Panel.
 2. THE hero title SHALL be the Page_Heading of the Home_Page.
 3. THE hero's "Start with a map" button SHALL be a link to `#/maps`.
 4. THE Path_Strip's "continue" link of step 1 SHALL be a link to `#/maps`.
 5. THE hero SHALL show a quiet link "How it works" to `#/how` next to its small line "A simulation, no quantum hardware. Everything runs on your device and nothing is sent anywhere."
-6. AT 1366 x 768 THE Home_Page SHALL show the Top_Bar, the hero and the titles of the Path_Strip cards in the first screen, and WHEN the page is taller than the viewport, THE layout check SHALL report its height.
+6. AT 1366 x 768 THE Home_Page SHALL show the Top_Bar, the hero and the titles of the Path_Strip cards in the first screen, and WHEN the page is taller than the viewport, THE layout check SHALL report its height. Changed by the look spec (Requirement 3.3): at 1366 x 768 the whole hero is inside the first 768 px, and at 1920 x 1080 the "Your path" cards start above 1080 px; the Path_Strip titles are no longer required in the first screen at 1366 x 768.
 7. AT 375 px wide THE Home_Page SHALL not scroll sideways.
 
 ### Requirement 6: The How_Page
@@ -137,7 +137,7 @@ Out of scope: the Map_Scene, Run_Scene, Results_Scene, Lab and Code_Area (apart 
 
 1. EACH Content_Page SHALL have exactly one `h1`: the hero title on the Home_Page, "Four steps on a real map" on the How_Page, "Choose a map" on the Maps_Page and "What we measured" on the Measured_Page.
 2. WHEN a Content_Page is shown, THE UI SHALL scroll the window to its top at once, move the keyboard focus to its Page_Heading without scrolling, and announce the page in the polite live region.
-3. THE Page_Ground (rails, section lines with + ticks, hatch) SHALL be shown on every Content_Page and on no other Scene.
+3. THE Page_Ground (rails, section lines with + ticks, hatch) SHALL be shown on every Content_Page and on no other Scene. Changed by the look spec (Requirement 1): the ground spans the whole window and the rails sit on the edges of the Content_Box (`min(100% - 2 x gutter, 100rem)`), from the Top_Bar to the footer; no rails at 640 px or narrower.
 4. WHILE a Content_Page is shown, THE Top_Bar SHALL show the full Wordmark and the Tag_Line.
 5. WHEN the Measured_Page finishes loading its data, THE UI SHALL move the focus to its Page_Heading again only when the focus is on the document body or inside the page.
 
@@ -159,10 +159,10 @@ Out of scope: the Map_Scene, Run_Scene, Results_Scene, Lab and Code_Area (apart 
 
 #### Acceptance Criteria
 
-1. WHILE the viewport is Wide, THE Side_Panel SHALL be shown beside the content of each Content_Page, sticky near the top of the window, as a Surface from the Look_Tokens, 12.5rem wide.
-2. THE Side_Panel SHALL be one `nav` with an accessible name, with real links: the site's pages in the order of the Nav with "Home" first, the current page marked with `aria-current="page"`, and under the current page its Page_Sections in a list labelled "On this page".
+1. WHILE the viewport is Wide, THE Side_Panel SHALL be shown beside the content of each Content_Page, sticky near the top of the window, as a Surface from the Look_Tokens, 12.5rem wide. Changed by the look spec (Requirement 7): 210 px wide, and shown only on a page that has Page_Sections (not on the Home_Page).
+2. THE Side_Panel SHALL be one `nav` with an accessible name, with real links: the site's pages in the order of the Nav with "Home" first, the current page marked with `aria-current="page"`, and under the current page its Page_Sections in a list labelled "On this page". Changed by the look spec (Requirement 7): the panel shows only "On this page" (the Page_Sections, the current one marked); the page list is gone because the Top_Bar has it. Its accessible name is "On this page".
 3. THE Page_Sections SHALL be: on the Home_Page none; on the How_Page the four steps, labelled with the number and title of each step; on the Maps_Page the Map_Groups that are shown, labelled as their tabs; on the Measured_Page "Summary", "Protocol", "First <n> runs" (n counted from the file) and, for each shown block of added runs, "Runs added later".
-4. AT 1366 x 768 THE content of every Content_Page SHALL fit beside the Side_Panel without sideways scroll.
+4. AT 1366 x 768 THE content of every Content_Page SHALL fit beside the Side_Panel without sideways scroll. Changed by the look spec: also at 1920 x 1080.
 5. THE Side_Panel SHALL NOT be shown on the map Scenes, the Run_Scene, the Results_Scene, the Lab or the Code_Area, and SHALL NOT be shown while the viewport is Narrow.
 6. EVERY link of the Side_Panel SHALL have a visible focus ring, and the Side_Panel SHALL NOT trap the focus.
 7. THE current-page marking and the Active_Section marking SHALL use shape or weight as well as colour.
@@ -199,7 +199,7 @@ Out of scope: the Map_Scene, Run_Scene, Results_Scene, Lab and Code_Area (apart 
 #### Acceptance Criteria
 
 1. WHEN the visitor moves from one Content_Page to another, THE old page SHALL fade out in 100 ms and THE new page SHALL fade in over 180 ms while it rises 8 px, so the transition takes 280 ms at most.
-2. THE Top_Bar and the Side_Panel SHALL NOT move or fade during the Page_Transition, and THE Page_Marker SHALL glide to the new current page in 220 ms.
+2. THE Top_Bar and the Side_Panel SHALL NOT move or fade during the Page_Transition, and THE Page_Marker SHALL glide to the new current page in 220 ms. Changed by the look spec (Requirement 7): the Page_Marker is removed together with the page list; the Nav marks the current page.
 3. THE browser's back and forward buttons SHALL play the same Page_Transition.
 4. WHEN a new route arrives while a Page_Transition runs, THE Page_Host SHALL show the page of the latest route only, never two pages at once, and SHALL finish on the page of the last route requested.
 5. WHEN the old page is leaving, THE Page_Host SHALL make it inert, and WHEN the new page is mounted, THE Page_Host SHALL move the focus to the new page's Page_Heading, so the focus is never left in a page that is gone.
@@ -241,7 +241,7 @@ Out of scope: the Map_Scene, Run_Scene, Results_Scene, Lab and Code_Area (apart 
 
 1. vitest SHALL test: `parseRoute` and `formatRoute` for every route in the routes table including unknown and unlisted ones; the links of Requirement 5 and 7; the Nav items with CODE_AREA on and off and their `aria-current`; the Page_Sections of every Content_Page; the Active_Section rule as a property test; the Page_Transition state machine as a property test; the Summary against `results.json` for every map; and the word test over every new or changed text.
 2. THE smoke test SHALL check: the Wordmark and the hero on `#/`; a page change to `#/maps` and to `#/how` by the Nav; a map opened from `#/maps` with its Map_Opening; both Rule_Maps; 0 requests to another origin; no page error.
-3. THE layout check SHALL cover the Home_Page, the How_Page, the Maps_Page and the Measured_Page at 1366 x 768 and 375 px, with no sideways scroll, the Side_Panel on wide screens, the On_This_Page on narrow screens, one state in the middle of a Page_Transition, and the map Scenes at 1366 x 768 as before.
+3. THE layout check SHALL cover the Home_Page, the How_Page, the Maps_Page and the Measured_Page at 1366 x 768 and 375 px, with no sideways scroll, the Side_Panel on wide screens, the On_This_Page on narrow screens, one state in the middle of a Page_Transition, and the map Scenes at 1366 x 768 as before. Changed by the look spec (Requirement 9.3): also at 1920 x 1080, with the frame, the rails and the footer.
 4. WHEN the work is done, THE agent SHALL run `npm test`, `npm run check` in `web/` and in `worker/`, the default build (the Rule_Maps are on by default), the smoke test and the layout check, and report every result.
 
 ### Requirement 17: The specs stay true

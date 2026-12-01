@@ -14,7 +14,8 @@ const POINT_COLOUR = "#8f8cb8"; // muted text colour, the same as idle points on
 const EDGE_COLOUR = STATIC_COLOURS.edgeDrawing;
 
 /** Draw `data` into `canvas` at its CSS size. Returns the number of points drawn. */
-export function drawPreview(canvas: HTMLCanvasElement, data: PreviewData, dpr = window.devicePixelRatio || 1): number {
+/** `reserveBottom` px at the bottom stay free of points (room for the count label on a card). */
+export function drawPreview(canvas: HTMLCanvasElement, data: PreviewData, dpr = window.devicePixelRatio || 1, reserveBottom = 0): number {
   const w = Math.max(1, Math.round(canvas.clientWidth || Number(canvas.dataset.w) || 280));
   const h = Math.max(1, Math.round(canvas.clientHeight || Number(canvas.dataset.h) || 140));
   canvas.width = Math.round(w * dpr);
@@ -23,7 +24,7 @@ export function drawPreview(canvas: HTMLCanvasElement, data: PreviewData, dpr = 
   if (!ctx) return 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const view = fitView({ points: data.points, edges: [], bounds: data.bounds }, w, h);
+  const view = fitView({ points: data.points, edges: [], bounds: data.bounds }, w, Math.max(1, h - Math.min(reserveBottom, h / 2)));
   const at = new Map(data.points.map((p) => [p.id, p]));
   if (data.edges.length > 0) {
     ctx.beginPath();

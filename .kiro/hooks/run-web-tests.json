@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run web tests after a spec task",
+      "description": "After each spec task finishes (Post Task Execution), run the whole web vitest suite and log the run to .kiro/hooks/hook-runs.log as atommap-web-tests.",
+      "trigger": "PostTaskExecution",
+      "action": {
+        "type": "command",
+        "command": "engine\\.venv\\Scripts\\python.exe scripts\\hook_tests.py web"
+      },
+      "timeout": 600,
+      "enabled": true
+    }
+  ]
+}

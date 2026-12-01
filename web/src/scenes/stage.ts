@@ -14,6 +14,9 @@ import {
 } from "./transitions";
 import { isListed } from "./maps";
 import { createTopBar } from "./top-bar";
+import { createAnnouncement } from "./announcement";
+import { createFooter } from "./footer";
+import { isMapSlug } from "./router";
 
 export type StepScene = "choose" | "map" | "run" | "results";
 
@@ -66,6 +69,11 @@ export interface Stage {
   focusAndAnnounce(h: HTMLElement | null, text: string): void;
   /** Called once when the current transition has ended (at once when none runs). */
   whenUnlocked(fn: () => void): void;
+  /**
+   * The chrome of the Content_Pages (look spec): the announcement bar and the footer are shown on a
+   * Content_Page and on no other Scene (the map Scenes, the Lab and the Code_Area).
+   */
+  setChrome(content: boolean): void;
   /** Show the Scene_Steps with this step current, or hide them (Choose_Scene). */
   setStep(scene: StepScene | null): void;
   announce(text: string): void;
@@ -102,6 +110,12 @@ export function createStage(): Stage {
 
   const slot = document.createElement("div");
   slot.className = "stage";
+  // The frame holds the Top_Bar and the scene; the rails of the Content_Pages are its edges (look spec, design).
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.append(bar, slot);
+  const announcement = createAnnouncement({ isListed: (s) => isMapSlug(s) && isListed(s) });
+  const footer = createFooter({ isListed: (s) => isMapSlug(s) && isListed(s) });
 
   const live = document.createElement("div");
   live.className = "visually-hidden";
@@ -113,7 +127,7 @@ export function createStage(): Stage {
   shield.className = "stage-shield";
   shield.hidden = true;
 
-  el.append(bar, slot, live, shield);
+  el.append(announcement.el, frame, live, shield, footer.el);
 
   let locked = false;
   // Enter and Space would start another transition or a run: ignored while locked.
@@ -212,6 +226,10 @@ export function createStage(): Stage {
     whenUnlocked(fn) {
       if (locked) waiting.push(fn);
       else fn();
+    },
+    setChrome(content) {
+      announcement.setShown(content);
+      footer.setShown(content);
     },
     setStep(scene) {
       steps.hidden = scene === null || scene === "choose";
