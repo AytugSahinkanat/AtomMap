@@ -212,7 +212,7 @@ function partOf(kind: "chain3" | "chain4" | "ring5" | "ring6" | "square" | "sing
   return { kind: "single", shape: [[0, 0]] };
 }
 const SIZE = { chain3: 3, chain4: 4, ring5: 5, ring6: 6, square: 4, single: 1 } as const;
-type SmallKind = keyof typeof SIZE;
+export type SmallKind = keyof typeof SIZE;
 
 /** A random rotation whose box fits w x h; rotation 0 after 8 tries. */
 function fitRotation(shape: readonly Xy[], w: number, h: number, rnd: () => number): Xy[] {
@@ -256,6 +256,52 @@ export function placedFallback(x0: number, y0: number): Xy[] {
   return FALLBACK_CLUSTER.map(([x, y]) => [r1(x0 + x), r1(y0 + y)] as Xy);
 }
 
+const GROUP: Record<SmallKind, "chain" | "ring" | "single"> = {
+  chain3: "chain", chain4: "chain", ring5: "ring", ring6: "ring", square: "ring", single: "single",
+};
+/** Tie order when two kinds have the same size. */
+const REPAIR_ORDER: readonly SmallKind[] = ["ring6", "ring5", "chain4", "square", "chain3", "single"];
+
+/**
+ * Repair for a part list that ended below DAILY_MIN_POINTS. Pure, no random draws. Changes `kinds`
+ * in place and returns the new total. Each step adds at most the Points still missing, so the
+ * total never goes above DAILY_MIN_POINTS. Step 1: add the largest kind that fits when a slot is
+ * free. Step 2: otherwise grow the last part that can grow inside its own group (chain stays
+ * chain, ring or square stays ring or square, a single may become any kind). kinds[0] stays a
+ * chain and kinds[1] stays a ring or square, so Property 6 still holds. A total at or above
+ * DAILY_MIN_POINTS is returned unchanged.
+ */
+export function repairKinds(kinds: SmallKind[], total: number, slotsFree: number): number {
+  while (total < DAILY_MIN_POINTS) {
+    const left = DAILY_MIN_POINTS - total;
+    if (kinds.length < slotsFree) {
+      const k = REPAIR_ORDER.filter((c) => SIZE[c] <= left).reduce((a, b) => (SIZE[b] > SIZE[a] ? b : a));
+      kinds.push(k);
+      total += SIZE[k];
+      continue;
+    }
+    let grown = false;
+    for (let i = kinds.length - 1; i >= 0 && !grown; i--) {
+      const cur = kinds[i];
+      const options = REPAIR_ORDER.filter(
+        (c) =>
+          SIZE[c] > SIZE[cur] &&
+          SIZE[c] <= SIZE[cur] + left &&
+          (GROUP[cur] === "single" || GROUP[c] === GROUP[cur]) &&
+          (i !== 0 || GROUP[c] === "chain") &&
+          (i !== 1 || GROUP[c] === "ring"),
+      );
+      if (options.length === 0) continue;
+      const next = options.reduce((a, b) => (SIZE[b] > SIZE[a] ? b : a));
+      total += SIZE[next] - SIZE[cur];
+      kinds[i] = next;
+      grown = true;
+    }
+    if (!grown) break;
+  }
+  return total;
+}
+
 /** The Daily_Map of a Daily_Seed (YYYYMMDD). Same seed, same map. */
 export function buildDailyMap(seed: number): DailyMap {
   const rnd = mulberry32(seed);
@@ -289,6 +335,12 @@ export function buildDailyMap(seed: number): DailyMap {
     kinds.push(k);
     total += SIZE[k];
   }
+  // The filter above is one-sided on purpose: it bounds the rest from above only and does not
+  // check that the rest can be made exactly from the sizes 1, 3, 4, 5, 6 with the slots left
+  // (a rest of 2 with one slot left is a dead end). Making it exact would change `options`, and
+  // so the `pick` draws, on every other date. So the repair is a post-step with no random draws:
+  // it runs only when the loop ended short, and every other map stays the same.
+  if (total < DAILY_MIN_POINTS) total = repairKinds(kinds, total, SLOTS_FREE);
 
   // The slots: the cluster has its two; the parts go to the others in a shuffled order.
   const free: number[] = [];
