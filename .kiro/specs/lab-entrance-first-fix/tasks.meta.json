@@ -1,0 +1,131 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test: extend the smoke check and run it on the UNFIXED build": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151519703
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151532224
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152063261
+      }
+    ],
+    "2. Write preservation tests (BEFORE implementing fix)": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151519886
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151532466
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152142886
+      }
+    ],
+    "3.1 Add the `lab-way-in` module and its tests": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151520128
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152143081
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152230334
+      }
+    ],
+    "3.2 Change `route()` and `openLab()` in `web/src/main.ts`": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151520246
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152230600
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152309159
+      }
+    ],
+    "3.3 Verify bug condition exploration check now passes": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151520370
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152310093
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152709784
+      }
+    ],
+    "3.4 Verify preservation tests still pass": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151520562
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152709991
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152784556
+      }
+    ],
+    "4. Checkpoint - final runs and report": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796151520708
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152784880
+      },
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796153255010
+      }
+    ],
+    "3. Fix for the plain map scene showing before the lab entrance": [
+      {
+        "executionId": "5a313a10-4678-428b-b83d-faacb40b6835",
+        "chatSessionId": "sess_aefe45d5-b74f-44cf-b59c-a0d1db84869f",
+        "timestamp": 1796152784709
+      }
+    ]
+  }
+}

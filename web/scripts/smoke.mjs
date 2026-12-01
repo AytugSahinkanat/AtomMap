@@ -604,12 +604,95 @@ async function ruleFlow() {
   }
 }
 
+/**
+ * Page side of labEntranceFlow: samples every frame from t0 (the click, or the start of the page when
+ * `onClick` is false) until the lab panels are in. Test page only.
+ */
+function labSampler(onClick) {
+  const st = (window.__lab = { samples: [], done: false, t0: null });
+  const op = (e) => (e ? parseFloat(getComputedStyle(e).opacity) : 0);
+  const shown = (e) => !!e && getComputedStyle(e).display !== "none" && op(e) > 0;
+  const tick = () => {
+    const now = performance.now();
+    const layerEl = document.querySelector(".lab-entrance");
+    const flow = document.querySelector("main.mapflow");
+    const scene = flow?.getAttribute("data-scene") ?? null;
+    const mapVisible =
+      !!flow && scene !== "lab" &&
+      [".mapflow", ".map-wrap", ".map-side"].some((s) => shown(document.querySelector(s)));
+    const panelsIn =
+      !!document.querySelector('main.mapflow[data-scene="lab"]') &&
+      op(document.querySelector(".lab-col")) === 1 && !layerEl;
+    st.samples.push({ t: now - st.t0, layer: layerEl ? op(layerEl) : 0, mapVisible, scene, panelsIn });
+    if (panelsIn) st.done = true;
+    else requestAnimationFrame(tick);
+  };
+  const start = () => {
+    if (st.t0 !== null) return;
+    st.t0 = performance.now();
+    requestAnimationFrame(tick);
+  };
+  if (onClick) {
+    document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("a")) start(); }, { capture: true });
+  } else start();
+}
+
+/**
+ * The lab's way in (lab-entrance-first-fix spec, task 1): the entrance layer covers the screen before any
+ * plain map scene shows. From home by the "Open the lab" link, and by a fresh load of #/map/hall/lab; with
+ * reduced motion the scene is never "map" or "results" on the way. Prints the click-to-panels time.
+ */
+async function labEntranceFlow(reduced) {
+  const name = reduced ? "lab entrance, reduced motion" : "lab entrance";
+  const say = (m) => console.log(`smoke (${name}): ${m} at ${secs()}`);
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  for (const via of ["click", "fresh load"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+    if (via === "click") await ctx.addInitScript(labSampler, true);
+    else await ctx.addInitScript(labSampler, false);
+    const page = await ctx.newPage();
+    page.on("request", (r) => urls.push(r.url()));
+    page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+    try {
+      if (via === "click") {
+        await page.goto(origin + "/#/", { timeout: 30_000 });
+        await page.locator("h1.hero-title").waitFor({ state: "visible", timeout: 30_000 });
+        await page.waitForTimeout(500);
+        const link = page.locator("a", { hasText: "Open the lab" }).first();
+        if ((await link.count()) === 0) { bad("home has no link with the text \"Open the lab\""); continue; }
+        await link.click({ timeout: 30_000 });
+      } else {
+        await page.goto(origin + "/#/map/hall/lab", { timeout: 30_000 });
+      }
+      const ok = await page.waitForFunction(() => window.__lab?.done === true, undefined, { timeout: 10_000 }).then(() => true, () => false);
+      const samples = await page.evaluate(() => window.__lab?.samples ?? []);
+      if (!ok) { bad(`${via}: the lab panels were not in within 10 s`); continue; }
+      const panelsAt = samples[samples.length - 1].t;
+      const full = samples.find((s) => s.layer >= 1);
+      const visible = samples.filter((s) => s.mapVisible && s.layer < 1);
+      say(`${via}: lab entrance: click to lab panels ${panelsAt.toFixed(0)} ms; layer first opaque at ${full ? full.t.toFixed(0) + " ms" : "never"}`);
+      if (reduced) {
+        const wrong = samples.find((s) => s.scene === "map" || s.scene === "results");
+        if (wrong) bad(`${via}: data-scene was "${wrong.scene}" at ${wrong.t.toFixed(0)} ms with reduced motion`);
+      } else if (visible.length > 0) {
+        bad(`${via}: the map scene was visible from ${visible[0].t.toFixed(0)} ms to ${visible[visible.length - 1].t.toFixed(0)} ms while the entrance layer was not opaque (layer ${visible[0].layer.toFixed(2)} at the first)`);
+      }
+    } catch (e) {
+      bad(`${via}: ${String(e.message).split("\n")[0]}`);
+    } finally {
+      await ctx.close();
+    }
+  }
+}
+
 try {
   await flow("motion", "no-preference");
   await flow("reduced motion", "reduce");
   await openingFlow(false);
   await openingFlow(true);
   await ruleFlow();
+  await labEntranceFlow(false);
+  await labEntranceFlow(true);
   await frameFlow();
   await codeFlow();
 } finally {

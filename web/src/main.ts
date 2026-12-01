@@ -23,6 +23,7 @@ import { PAGES } from "./scenes/page-model";
 import { createSidePanel } from "./scenes/side-panel";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
+import { labWayIn, type LabWayInDeps } from "./lab/lab-way-in";
 import { createCodeArea, type CodeArea } from "./code/code-area";
 import { browserHome, loadHome, recordExperiment, recordRun, saveHome } from "./home/store";
 
@@ -185,14 +186,41 @@ function ensureFlow(): MapScreen {
  * Reduced motion: the lab appears at once.
  */
 let labPushed = false;
-function openLab(f: MapScreen): Promise<void> {
+/** What the entrance does under the cover when the lab is reached from outside the flow. Built once. */
+const labDeps: LabWayInDeps = {
+  leaveCode: () => leaveCode(),
+  selectMap: (slug) => {
+    routing = true;
+    ensureFlow().select(slug);
+    routing = false;
+  },
+  clearHost: () => host.clear(),
+  mount: () => stage.slot.replaceChildren(ensureFlow().el),
+  setTop: (t) => {
+    top = t;
+  },
+  setChrome: (on) => stage.setChrome(on),
+  takeOpenSource: (slug, card) => takeOpenSource(slug, card),
+  enterLab: () => {
+    routing = true;
+    ensureFlow().enterLab();
+    routing = false;
+  },
+  setStep: (step) => stage.setStep(step),
+};
+function openLab(f: MapScreen, outside?: MapSlug): Promise<void> {
+  if (outside) fromCard = null;
   return stage.hold(async () => {
-    await playEntrance(() => {
-      routing = true;
-      f.enterLab();
-      routing = false;
-      stage.setStep(null);
-    });
+    await playEntrance(
+      outside
+        ? labWayIn(labDeps, outside)
+        : () => {
+            routing = true;
+            f.enterLab();
+            routing = false;
+            stage.setStep(null);
+          },
+    );
     stage.focusAndAnnounce(f.heading(), `The lab: ${titleOf(f.slug)}`);
     if (!prefersReducedMotion()) await playEnter(f.parts("lab"));
   }, 2800);
@@ -337,13 +365,14 @@ async function route(): Promise<void> {
   }
   const f = ensureFlow();
   if (top !== "flow" || f.slug !== r.map) {
-    await openMap(r.map);
-    // The lab's own address opens the lab over the map (Requirement 15.1), with no run shown yet.
+    // The lab's own address opens the lab with the entrance first (Requirement 15.1): the map is
+    // chosen under the cover, so the plain map scene is never shown.
     if (r.scene === "lab") {
       labPushed = false;
-      await openLab(f);
+      await openLab(f, r.map);
       return;
     }
+    await openMap(r.map);
     // A run or results address without a run of this visit shows the Map_Scene (Requirement 1.4).
     if (r.scene !== "map") replaceRoute({ scene: "map", map: r.map });
     return;
