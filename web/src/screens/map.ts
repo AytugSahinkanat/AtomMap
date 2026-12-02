@@ -53,6 +53,8 @@ const ZOOM_MS = 200;
 /** Wheel: zoom factor exp(-deltaY * rate), about 1.16x per notch of 100 px. */
 const WHEEL_RATE = 0.0015;
 import { createLabView, type ShownRun } from "../lab/lab-view";
+import { createLookingPicture, lookingVisible } from "./looking-picture";
+import { createLabMapSync } from "../lab/lab-map-sync";
 import { BILLBOARDS_R_NOTE, labFirstLine, labLabel, SHOTS_DEFAULT, TOP_DEFAULT_PERCENT, type LabRun } from "../lab/lab-model";
 import { icon as labIcon } from "../lab/icons";
 import { historyRow, type HistoryRow } from "../lab/history";
@@ -521,7 +523,8 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   loadErrorLine.className = "error run-loading-error";
   loadErrorLine.setAttribute("role", "alert");
   loadErrorLine.hidden = true;
-  loadBox.append(loadBar, loadStageLine, loadHint, loadErrorLine);
+  const looking = createLookingPicture();
+  loadBox.append(looking, loadBar, loadStageLine, loadHint, loadErrorLine);
   let announcedReady = false;
 
   const message = document.createElement("p");
@@ -1456,6 +1459,21 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     return rKeyOf(runLab);
   }
 
+  const ALWAYS_LOADED = {}; // Your map and today's map have no data to wait for
+  /** What the lab shows about the map on screen. Read at call time: the data may arrive after the lab opens. */
+  const labMapSync = createLabMapSync({
+    data: () => (mode === "place" ? state.placeFixture : mode === "channel_plan" ? hero : ALWAYS_LOADED),
+    details: () => ({
+      title: mapEntry(currentSlug)?.title ?? "Map",
+      r: mapR(),
+      readOnly: mode === "place" && walking,
+      ...(mode === "place" && state.placeFixture?.rule?.kind === "billboards" ? { note: BILLBOARDS_R_NOTE } : {}),
+    }),
+    setMap: (d) => labView.setMap(d.title, { value: d.r, readOnly: d.readOnly, ...(d.note !== undefined ? { note: d.note } : {}) }),
+    setR: (r) => labView.setR(r),
+    inLab: () => sceneNow === "lab",
+    mayChangeR: () => runLab === null,
+  });
   // ---- the lab: open and leave (main.ts plays the entrance and the transitions) ----
   function enterLab(): void {
     if (sceneNow === "lab" || sceneNow === "run") return;
@@ -1463,12 +1481,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     sceneNow = "lab";
     setFlowHeading();
     // Billboards' lines follow the law, so r is read-only with its own note; Park_Trees takes a Lab r.
-    const billboards = state.placeFixture?.rule?.kind === "billboards";
-    labView.setMap(mapEntry(currentSlug)?.title ?? "Map", {
-      value: mapR(),
-      readOnly: mode === "place" && walking,
-      ...(billboards ? { note: BILLBOARDS_R_NOTE } : {}),
-    });
+    labMapSync.enter();
     // The instruments start from the run on screen (or the defaults with a new number).
     labView.setControls({
       seed: finishedShown ? runSeed : newRunNumber(),
@@ -1750,13 +1763,17 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       : failed
         ? "The simulator could not load"
         : `Getting the simulator ready… ${pct}%`;
-    loadBox.hidden = ready;
-    loadBar.hidden = failed;
+    // The map's own data (a place fixture, the hall) may still load when the simulator is ready.
+    const dataLoading = mode === "place" ? state.placeFixture === null && state.placeError === null : mode === "channel_plan" ? hero === null && loadError === null : false;
+    const showLooking = lookingVisible({ simulatorReady: ready, mapDataLoading: dataLoading }) && !failed;
+    loadBox.hidden = ready && !dataLoading;
+    looking.style.display = showLooking ? "" : "none";
+    loadBar.hidden = ready || failed;
     loadFill.style.width = `${pct}%`;
     loadBar.setAttribute("aria-valuenow", String(pct));
     loadStageLine.hidden = failed;
-    loadStageLine.textContent = stageSentence(state.loadStage);
-    loadHint.hidden = failed;
+    loadStageLine.textContent = ready ? "Loading the map…" : stageSentence(state.loadStage);
+    loadHint.hidden = failed || ready;
     loadErrorLine.hidden = !failed;
     loadErrorLine.textContent = state.loadError ?? "";
     // The lab's run button follows the same state, and says why it waits.
@@ -1779,6 +1796,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   subscribe(() => {
     if (mode === "place") render();
     else updateRunButton();
+    labMapSync.changed();
   });
 
   // ---- run ----
@@ -2150,6 +2168,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       hero = hf;
       walls = wf.walls;
       render();
+      labMapSync.changed();
     },
     (e: unknown) => {
       loadError = e instanceof Error ? e.message : String(e);

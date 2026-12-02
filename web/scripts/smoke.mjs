@@ -685,6 +685,95 @@ async function labEntranceFlow(reduced) {
   }
 }
 
+/**
+ * The lab from outside the flow shows what it shows from inside (lab-entrance-fix-2 spec): the r note,
+ * the r value and the read-only r. Billboards, Park_Trees and Kadikoy; fresh load, and #/maps then the address.
+ */
+async function labDetailsFlow() {
+  const name = "lab details";
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const read = (page) =>
+    page.evaluate(() => {
+      const r = document.querySelector("#lab-r");
+      return { note: document.querySelector("#lab-r-note")?.textContent ?? "", value: r?.value ?? "", readOnly: !!r?.readOnly };
+    });
+  const labIn = (page) =>
+    page.waitForFunction(() => !document.querySelector(".lab-entrance") && document.querySelector('main.mapflow[data-scene="lab"] .lab-col') && getComputedStyle(document.querySelector(".lab-col")).opacity === "1", undefined, { timeout: 15_000 });
+  for (const slug of ["billboards", "park-trees", "kadikoy"]) {
+    const seen = {};
+    for (const via of ["inside", "fresh load", "maps then address"]) {
+      const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+      const page = await ctx.newPage();
+      page.on("request", (r) => urls.push(r.url()));
+      page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+      try {
+        if (via === "inside") {
+          await page.goto(`${origin}/#/map/${slug}`, { timeout: 30_000 });
+          await page.locator('main.mapflow[data-scene="map"] ul[aria-label="Points"] li').first().waitFor({ state: "attached", timeout: 60_000 });
+          await page.evaluate((s) => { location.hash = `#/map/${s}/lab`; }, slug);
+        } else if (via === "fresh load") {
+          await page.goto(`${origin}/#/map/${slug}/lab`, { timeout: 30_000 });
+        } else {
+          await page.goto(`${origin}/#/maps`, { timeout: 30_000 });
+          await page.locator("#choose-title").waitFor({ timeout: 30_000 });
+          await page.evaluate((s) => { location.hash = `#/map/${s}/lab`; }, slug);
+        }
+        await labIn(page);
+        await page.waitForTimeout(1500); // data that arrives late must have updated the lab by now
+        seen[via] = await read(page);
+      } catch (e) {
+        bad(`${slug}, ${via}: ${String(e.message).split("\n")[0]}`);
+      } finally {
+        await ctx.close();
+      }
+    }
+    const inside = seen.inside;
+    if (!inside) continue;
+    if (slug === "billboards" && (!inside.note.includes("follow the law") || !inside.readOnly)) bad(`billboards inside: note ${JSON.stringify(inside.note)}, read-only ${inside.readOnly}`);
+    for (const via of ["fresh load", "maps then address"]) {
+      const s = seen[via];
+      if (s && JSON.stringify(s) !== JSON.stringify(inside)) bad(`${slug}, ${via}: ${JSON.stringify(s)} differs from inside ${JSON.stringify(inside)}`);
+    }
+    console.log(`smoke (lab details): ${slug}: ${JSON.stringify(inside)} at ${secs()}`);
+  }
+}
+/**
+ * "Looking at the map" (experience spec, getting-ready state): shown while the simulator is getting ready,
+ * 120 x 72, aria-hidden, no layout shift of the Run button; gone when Run is ready. With reduced motion the
+ * glass has no animation, otherwise a 3 s one.
+ */
+async function lookingFlow(reduced) {
+  const name = reduced ? "looking, reduced motion" : "looking";
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+  const page = await ctx.newPage();
+  page.on("request", (r) => urls.push(r.url()));
+  page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+  try {
+    await page.goto(`${origin}/#/map/hall`, { timeout: 30_000 });
+    const picture = page.locator("main.mapflow svg.looking");
+    await picture.waitFor({ state: "attached", timeout: 30_000 });
+    const info = await page.evaluate(() => {
+      const s = document.querySelector("main.mapflow svg.looking");
+      const g = s.querySelector(".looking-glass");
+      const b = s.getBoundingClientRect();
+      const cs = getComputedStyle(g);
+      return { shown: getComputedStyle(s).display !== "none" && b.width > 0, w: Math.round(b.width), h: Math.round(b.height), hidden: s.getAttribute("aria-hidden"), name: cs.animationName, dur: cs.animationDuration, images: document.querySelectorAll("main.mapflow img, main.mapflow svg.looking image").length };
+    });
+    if (!info.shown) bad("the picture is not shown while the simulator loads");
+    if (info.w !== 120 || info.h !== 72) bad(`size ${info.w} x ${info.h}, expected 120 x 72`);
+    if (info.hidden !== "true") bad("not aria-hidden");
+    if (info.images !== 0) bad("an image element is used");
+    if (reduced ? info.name !== "none" : info.dur !== "3s") bad(`glass animation ${info.name} ${info.dur}`);
+    await page.getByRole("button", { name: "Run", exact: true }).waitFor({ state: "visible", timeout: 300_000 });
+    await page.waitForFunction(() => { const s = document.querySelector("main.mapflow svg.looking"); return !s || s.getBoundingClientRect().width === 0; }, undefined, { timeout: 5_000 }).catch(() => bad("the picture is still shown when Run is ready"));
+    console.log(`smoke (${name}): shown while loading ${info.w} x ${info.h}, animation ${info.name} ${info.dur}, gone when ready at ${secs()}`);
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx.close();
+  }
+}
 try {
   await flow("motion", "no-preference");
   await flow("reduced motion", "reduce");
@@ -693,6 +782,9 @@ try {
   await ruleFlow();
   await labEntranceFlow(false);
   await labEntranceFlow(true);
+  await labDetailsFlow();
+  await lookingFlow(false);
+  await lookingFlow(true);
   await frameFlow();
   await codeFlow();
 } finally {

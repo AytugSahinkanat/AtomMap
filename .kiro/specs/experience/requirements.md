@@ -383,6 +383,7 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 4. WHEN Simulator_Ready is reached, THE run button SHALL become enabled and say "Run", and the hint SHALL go away, with a polite announcement for screen readers.
 5. IF loading fails, THEN THE run button SHALL stay disabled and THE Map_Scene SHALL show the error in plain words, as the old Loading_Screen did, and the Choose_Scene, the Map_Cards and the Hand_Pick SHALL keep working.
 6. THE Results_Page SHALL keep working without waiting for the Worker.
+7. WHILE the Simulator is not ready or the map's own data (a place map, the wifi hall) is still loading, THE side panel SHALL show next to the loading line a small decorative picture (about 120 x 72 px, SVG and CSS only): a tiny map in the site's colours with a magnifying glass gliding slowly over it, one loop of about 3 s, nothing flashing. It SHALL have a fixed size, so nothing else in the panel moves, be ria-hidden (the progress text stays the accessible text), go away when the map is ready, and not show when everything is ready at once. WITH reduced motion it SHALL show the same picture standing still.
 
 ### Requirement 24: The answer box
 **User Story:** As a visitor, I want the results to answer the map's question in plain words, so that I do not have to work out the answer from four cards.

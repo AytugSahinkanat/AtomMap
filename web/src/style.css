@@ -1253,3 +1253,21 @@ html.ground .app-wordmark { font-size: 22px; }
 @media (max-width: 640px) {
   .footer-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* "Looking at the map" while a map gets ready: decoration, fixed size, flat colours, no glow. */
+.looking { display: block; width: 120px; height: 72px; flex: none; margin: 0 0 0.4rem; }
+.looking-line { stroke: #a19ec9; stroke-opacity: 0.45; stroke-width: 0.8; }
+.looking-purple { fill: #9b8cff; }
+.looking-amber { fill: #ef9f27; }
+.looking-teal { fill: #5dcaa5; }
+.looking-hollow { fill: none; stroke: #a19ec9; stroke-width: 1.2; }
+.looking-lens { fill: rgba(241, 239, 251, 0.06); stroke: #f1effb; stroke-width: 2; }
+.looking-handle { stroke: #f1effb; stroke-width: 3.5; stroke-linecap: round; }
+.looking-glass { animation: looking-glide 3s ease-in-out infinite; }
+@keyframes looking-glide {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(52px, 6px); }
+  66% { transform: translate(26px, -8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .looking-glass { animation: none; }
+}

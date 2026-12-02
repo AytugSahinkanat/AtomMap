@@ -66,6 +66,8 @@ export interface LabView {
   runSlot: HTMLElement;
   /** The map and its r: read-only on walking maps. */
   setMap(name: string, r: { value: number; readOnly: boolean; /** Replaces the walking note on a read-only r (Billboards). */ note?: string }): void;
+  /** Put a new value into the r field (the map's data arrived after the lab opened). A read-only field takes it too. */
+  setR(value: number): void;
   /** Fill the controls (on opening the lab: the shown run's values). Clears the messages. */
   setControls(v: LabValues): void;
   /** The run button: its state while the simulator loads or a run goes on. */
@@ -421,6 +423,9 @@ export function createLabView(deps: LabViewDeps): LabView {
       r.root.classList.toggle("is-readonly", rInfo.readOnly);
       rNote = rInfo.readOnly ? (rInfo.note ?? walkingRNote(rInfo.value)) : R_NOTE;
       r.note.textContent = rNote;
+    },
+    setR(value) {
+      r.input.value = String(value);
     },
     setControls(v) {
       setUp = null;

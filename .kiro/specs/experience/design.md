@@ -111,6 +111,8 @@ The Loading_Screen of the ui spec is no longer shown in the normal flow. `main.t
 | ready | enabled, "Run" | none; the live region says "The simulator is ready." once |
 | error | disabled, "The simulator could not load" | the plain-words error of the old Loading_Screen |
 
+**Looking at the map.** While the state is loading, or while the map's own data (a place fixture, the hall) still loads, the loading box in the side panel starts with screens/looking-picture.ts: an inline SVG, 120 x 72, ria-hidden, a tiny map (dots in the channel shapes, thin dim lines) and a magnifying glass. The glass moves with one CSS keyframe loop of 3 s (ease-in-out, a translate only, no opacity change, so nothing flashes); with `prefers-reduced-motion` the animation is off and the glass stays at its start. It shows no data and uses no image file. It is hidden when the simulator is ready and the map data is there (`lookingVisible`), and when loading fails. The Run button text stays the accessible progress text. The fixed size keeps the panel's layout; the layout check at 1366 x 768 and 375 covers it. The design steering allows motion only for real data, so this picture is a decision by the owner, kept small, flat (no glow) and calm.
+
 The stage sentences and the error text come from `screens/loading.ts`, which keeps its pure parts (stage to sentence) and loses its screen. Hand_Pick, the Card_Previews, Your_Map editing and the Results_Page work in every state. A run route opened before `ready` shows the Map_Scene (Requirement 1.4).
 
 ### Choose_Scene and Map_Cards
