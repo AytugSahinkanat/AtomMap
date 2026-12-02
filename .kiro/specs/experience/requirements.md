@@ -25,6 +25,7 @@ Out of scope: accounts, a server, sharing results with other people, real hardwa
 - **Card_Chips**: The small setting controls inside a Map_Card (walls on or off, walking or straight line, r).
 - **How_To_Read**: The three short icon items of the Map_Scene that explain a dot, a line and the run.
 - **Container_Transform**: The transition in which the Card_Preview grows into the map box of the Map_Scene.
+- **Map_Entrance**: The short entrance played when a map is opened from outside the map flow without a Map_Card (see Requirement 4.7): a folded paper map draws itself with a magnifying glass and a map pin on it, and "OPENING " and the map's name settle in under it.
 - **Run_Number**: The Seed of a run as the visitor sees it, for example "Run #4821".
 - **Group**: A Tile part that one Simulator call runs, as in the engine spec (at most 10 Points).
 - **Shots_Event**: A new progress event with the repaired shots of one Simulator call: for each shot, the Points of the Group that are kept after repair.
@@ -132,10 +133,12 @@ Out of scope: accounts, a server, sharing results with other people, real hardwa
 
 1. WHEN a Scene changes, THE outgoing Scene SHALL fade out while it scales down slightly and blurs, in about 260 ms.
 2. WHEN a Scene opens, ITS parts SHALL come in one after another, each fading in while it rises about 14 px, in about 460 ms each, 60 ms apart, with an ease-out curve and no overshoot or bounce.
-3. WHEN a Map_Card opens its Map_Scene, THE Card_Preview SHALL grow smoothly into the map box of the Map_Scene (Container_Transform, about 520 ms), and the map SHALL appear inside it.
+3. WHEN a Map_Card opens its Map_Scene, THE Card_Preview SHALL grow smoothly into the map box of the Map_Scene (Container_Transform, about 520 ms), and the map SHALL appear inside it. This holds for every card, also for a place map whose data is still loading (its box is on screen as an empty plate meanwhile).
 4. WHILE a transition runs, THE UI SHALL ignore clicks, taps and key presses that would start another transition or a run.
 5. WHERE the visitor's system sets `prefers-reduced-motion: reduce`, THE UI SHALL switch Scenes at once, with no fade, scale, blur, rise or Container_Transform.
 6. EVERY transition SHALL end in the same final layout as a switch without motion.
+7. WHEN a map is opened from outside the map flow with no Map_Card under the click (the home page buttons and the Path_Strip, the Nav, the address bar or a fresh load of `#/map/<slug>`, Your map and Today's map included), THE UI SHALL first play the Map_Entrance: the screen fades to the map ground in about 200 ms, a folded paper map draws itself (its outline and fold lines draw on in violet, teal land shapes fill in, a magnifying glass glides over it and an amber map pin drops in where it stops) with "OPENING " and the map's name in upper case under it, the Map_Scene is put in place under that cover, and the layer fades out in about 240 ms while the map comes in, about 1 s in all, calm, with no bounce. The layer SHALL be `aria-hidden`, focus and the announcement SHALL be as for any Map_Scene, and the Map_Scene SHALL NOT be visible before the layer is fully opaque.
+8. THE Map_Entrance SHALL NOT play for a click on a Map_Card (its Container_Transform stays as it is), for a move inside the map flow (Map, Run and Results Scenes, and the Map_Switcher), for a lab address (the lab entrance plays alone), or WHERE the visitor's system sets `prefers-reduced-motion: reduce` (the map appears at once). The Map_Opening plays after it for the same ways in as before.
 
 ### Requirement 5: Run numbers instead of seeds
 
@@ -383,7 +386,6 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 4. WHEN Simulator_Ready is reached, THE run button SHALL become enabled and say "Run", and the hint SHALL go away, with a polite announcement for screen readers.
 5. IF loading fails, THEN THE run button SHALL stay disabled and THE Map_Scene SHALL show the error in plain words, as the old Loading_Screen did, and the Choose_Scene, the Map_Cards and the Hand_Pick SHALL keep working.
 6. THE Results_Page SHALL keep working without waiting for the Worker.
-7. WHILE the Simulator is not ready or the map's own data (a place map, the wifi hall) is still loading, THE side panel SHALL show next to the loading line a small decorative picture (about 120 x 72 px, SVG and CSS only): a tiny map in the site's colours with a magnifying glass gliding slowly over it, one loop of about 3 s, nothing flashing. It SHALL have a fixed size, so nothing else in the panel moves, be ria-hidden (the progress text stays the accessible text), go away when the map is ready, and not show when everything is ready at once. WITH reduced motion it SHALL show the same picture standing still.
 
 ### Requirement 24: The answer box
 **User Story:** As a visitor, I want the results to answer the map's question in plain words, so that I do not have to work out the answer from four cards.

@@ -738,38 +738,113 @@ async function labDetailsFlow() {
   }
 }
 /**
- * "Looking at the map" (experience spec, getting-ready state): shown while the simulator is getting ready,
- * 120 x 72, aria-hidden, no layout shift of the Run button; gone when Run is ready. With reduced motion the
- * glass has no animation, otherwise a 3 s one.
+ * Page side of mapEntranceFlow: samples every frame from t0 until the entrance layer (or, for a card, the
+ * container copy) has come and gone. Test page only. `start` is "load" (from the page start), "click"
+ * (the first click on a link or a map card).
  */
-async function lookingFlow(reduced) {
-  const name = reduced ? "looking, reduced motion" : "looking";
+function mapSampler(start) {
+  const st = (window.__mapIn = { samples: [], done: false, t0: null, sawLayer: false, sawCopy: false, full: false });
+  const op = (e) => (e ? parseFloat(getComputedStyle(e).opacity) : 0);
+  const shown = (e) => !!e && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden" && op(e) > 0;
+  const tick = () => {
+    const now = performance.now();
+    const layerEl = document.querySelector(".map-entrance");
+    const copyEl = document.querySelector(".container-copy");
+    const flow = document.querySelector("main.mapflow");
+    const scene = flow?.getAttribute("data-scene") ?? null;
+    if (layerEl) st.sawLayer = true;
+    if (copyEl) st.sawCopy = true;
+    const layer = layerEl ? op(layerEl) : 0;
+    if (layerEl && layer >= 1) st.full = true;
+    const mapVisible = !!flow && [".mapflow", ".map-wrap", ".map-side"].some((s) => shown(document.querySelector(s)));
+    st.samples.push({ t: now - st.t0, layer, mapVisible, full: st.full, scene, text: layerEl?.querySelector(".map-entrance-text")?.textContent ?? null, hidden: layerEl?.getAttribute("aria-hidden") ?? null });
+    if (scene === "map" && ((st.sawLayer && !layerEl) || (st.sawCopy && !copyEl))) st.done = true;
+    else requestAnimationFrame(tick);
+  };
+  const go = () => {
+    if (st.t0 !== null) return;
+    st.t0 = performance.now();
+    requestAnimationFrame(tick);
+  };
+  if (start === "click") document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("a, button")) go(); }, { capture: true });
+  else go();
+}
+/**
+ * The map entrance (experience spec, the way into a map): a fresh load of #/map/your-map and #/map/park-trees,
+ * and a link click from the home page, play the entrance first: the map scene is never visible before the
+ * layer is fully opaque, the layer says "OPENING ..." and is aria-hidden. A map card on the maps page keeps its
+ * container transform and plays no entrance. Prints the time until the layer is gone.
+ */
+async function mapEntranceFlow() {
+  const name = "map entrance";
   const bad = (m) => problems.push(`${name}: ${m}`);
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+  const cases = [
+    ["fresh load your-map", "load", "#/map/your-map", "OPENING YOUR MAP"],
+    ["fresh load park-trees", "load", "#/map/park-trees", "OPENING PARK TREES"],
+    ["link from home", "click", "#/map/park-trees", "OPENING PARK TREES"],
+    ["card on the maps page: wifi hall", "card", "#/maps", null, "hall", true],
+    ["card on the maps page: park trees", "card", "#/maps", null, "park-trees", true],
+    ["card on the maps page: kadikoy", "card", "#/maps", null, "kadikoy", false],
+  ];
+  for (const [via, kind, hash, words, cardSlug, rulesTab] of cases) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await ctx.addInitScript(mapSampler, kind === "load" ? "load" : "click");
+    const page = await ctx.newPage();
+    page.on("request", (r) => urls.push(r.url()));
+    page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+    try {
+      if (kind === "load") {
+        await page.goto(origin + "/" + hash, { timeout: 30_000 });
+      } else if (kind === "click") {
+        await page.goto(origin + "/#/", { timeout: 30_000 });
+        await page.locator("h1.hero-title").waitFor({ state: "visible", timeout: 30_000 });
+        await page.waitForTimeout(500);
+        await page.evaluate((h) => { const a = document.createElement("a"); a.href = h; a.id = "smoke-link"; a.textContent = "map"; document.body.append(a); }, hash);
+        await page.locator("#smoke-link").click({ timeout: 30_000 });
+      } else {
+        await page.goto(origin + "/" + hash, { timeout: 30_000 });
+        if (rulesTab) await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
+        const card = page.locator(`.map-card[data-slug="${cardSlug}"] .map-card-open`);
+        await card.waitFor({ state: "visible", timeout: 30_000 });
+        await page.locator(`.map-card[data-slug="${cardSlug}"] .map-card-status`).waitFor({ state: "hidden", timeout: 60_000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        await card.click({ timeout: 30_000 });
+      }
+      const ok = await page.waitForFunction(() => window.__mapIn?.done === true, undefined, { timeout: 10_000 }).then(() => true, () => false);
+      const st = await page.evaluate(() => window.__mapIn);
+      if (!ok) { bad(`${via}: the map was not in within 10 s (layer seen ${st?.sawLayer}, copy seen ${st?.sawCopy}, address ${await page.evaluate(() => location.hash)})`); continue; }
+      const last = st.samples[st.samples.length - 1];
+      if (kind === "card") {
+        if (!st.sawCopy) bad(`${via}: no container transform copy was seen`);
+        if (st.sawLayer) bad(`${via}: the map entrance played after a card click`);
+        console.log(`smoke (${name}): ${via}: container transform, no entrance, map in at ${last.t.toFixed(0)} ms at ${secs()}`);
+        continue;
+      }
+      const shownEarly = st.samples.filter((s) => s.mapVisible && !s.full);
+      const text = st.samples.find((s) => s.text)?.text;
+      console.log(`smoke (${name}): ${via}: ${JSON.stringify(text)}, layer gone at ${last.t.toFixed(0)} ms, ${st.samples.length} frames at ${secs()}`);
+      if (shownEarly.length > 0) bad(`${via}: the map scene was visible from ${shownEarly[0].t.toFixed(0)} ms before the layer was fully opaque (layer ${shownEarly[0].layer.toFixed(2)})`);
+      if (st.sawCopy) bad(`${via}: a container transform played with the entrance`);
+      if (!text || !text.startsWith(words)) bad(`${via}: the layer says ${JSON.stringify(text)}, expected it to start with ${JSON.stringify(words)}`);
+      if (st.samples.some((s) => s.hidden !== null && s.hidden !== "true")) bad(`${via}: the layer is not aria-hidden`);
+    } catch (e) {
+      bad(`${via}: ${String(e.message).split("\n")[0]}`);
+    } finally {
+      await ctx.close();
+    }
+  }
+  // Reduced motion: no entrance at all.
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
+  await ctx.addInitScript(() => { window.__layers = 0; new MutationObserver(() => { if (document.querySelector(".map-entrance")) window.__layers++; }).observe(document, { childList: true, subtree: true }); });
   const page = await ctx.newPage();
-  page.on("request", (r) => urls.push(r.url()));
-  page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
   try {
-    await page.goto(`${origin}/#/map/hall`, { timeout: 30_000 });
-    const picture = page.locator("main.mapflow svg.looking");
-    await picture.waitFor({ state: "attached", timeout: 30_000 });
-    const info = await page.evaluate(() => {
-      const s = document.querySelector("main.mapflow svg.looking");
-      const g = s.querySelector(".looking-glass");
-      const b = s.getBoundingClientRect();
-      const cs = getComputedStyle(g);
-      return { shown: getComputedStyle(s).display !== "none" && b.width > 0, w: Math.round(b.width), h: Math.round(b.height), hidden: s.getAttribute("aria-hidden"), name: cs.animationName, dur: cs.animationDuration, images: document.querySelectorAll("main.mapflow img, main.mapflow svg.looking image").length };
-    });
-    if (!info.shown) bad("the picture is not shown while the simulator loads");
-    if (info.w !== 120 || info.h !== 72) bad(`size ${info.w} x ${info.h}, expected 120 x 72`);
-    if (info.hidden !== "true") bad("not aria-hidden");
-    if (info.images !== 0) bad("an image element is used");
-    if (reduced ? info.name !== "none" : info.dur !== "3s") bad(`glass animation ${info.name} ${info.dur}`);
-    await page.getByRole("button", { name: "Run", exact: true }).waitFor({ state: "visible", timeout: 300_000 });
-    await page.waitForFunction(() => { const s = document.querySelector("main.mapflow svg.looking"); return !s || s.getBoundingClientRect().width === 0; }, undefined, { timeout: 5_000 }).catch(() => bad("the picture is still shown when Run is ready"));
-    console.log(`smoke (${name}): shown while loading ${info.w} x ${info.h}, animation ${info.name} ${info.dur}, gone when ready at ${secs()}`);
+    await page.goto(origin + "/#/map/your-map", { timeout: 30_000 });
+    await page.locator("main.mapflow").waitFor({ state: "attached", timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    const n = await page.evaluate(() => window.__layers);
+    if (n !== 0) bad(`reduced motion: the entrance layer was in the page ${n} time(s)`);
   } catch (e) {
-    bad(String(e.message).split("\n")[0]);
+    bad(`reduced motion: ${String(e.message).split("\n")[0]}`);
   } finally {
     await ctx.close();
   }
@@ -783,8 +858,7 @@ try {
   await labEntranceFlow(false);
   await labEntranceFlow(true);
   await labDetailsFlow();
-  await lookingFlow(false);
-  await lookingFlow(true);
+  await mapEntranceFlow();
   await frameFlow();
   await codeFlow();
 } finally {

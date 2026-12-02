@@ -53,7 +53,6 @@ const ZOOM_MS = 200;
 /** Wheel: zoom factor exp(-deltaY * rate), about 1.16x per notch of 100 px. */
 const WHEEL_RATE = 0.0015;
 import { createLabView, type ShownRun } from "../lab/lab-view";
-import { createLookingPicture, lookingVisible } from "./looking-picture";
 import { createLabMapSync } from "../lab/lab-map-sync";
 import { BILLBOARDS_R_NOTE, labFirstLine, labLabel, SHOTS_DEFAULT, TOP_DEFAULT_PERCENT, type LabRun } from "../lab/lab-model";
 import { icon as labIcon } from "../lab/icons";
@@ -523,8 +522,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
   loadErrorLine.className = "error run-loading-error";
   loadErrorLine.setAttribute("role", "alert");
   loadErrorLine.hidden = true;
-  const looking = createLookingPicture();
-  loadBox.append(looking, loadBar, loadStageLine, loadHint, loadErrorLine);
+  loadBox.append(loadBar, loadStageLine, loadHint, loadErrorLine);
   let announcedReady = false;
 
   const message = document.createElement("p");
@@ -1625,9 +1623,21 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
     a11y.announce(`The map shows the plan: ${CARD_LABELS[plan]}.`);
   }
 
+  /**
+   * A place map whose data is still loading keeps its box on screen as an empty plate, at the height a
+   * map normally gets, so a Map_Card's Container_Transform has a box to grow into. The data draws into it
+   * when it arrives. (The canvases stay hidden meanwhile, so nothing of an earlier map shows.)
+   */
+  function sizeLoadingBox(): void {
+    const top = wrap.getBoundingClientRect().top;
+    const h = top > 0 ? window.innerHeight - top - 40 - under.offsetHeight : window.innerHeight - 250;
+    wrap.style.height = `${Math.round(Math.max(240, Math.min(640, h)))}px`;
+  }
   function layout(): void {
-    if (scene === null) return;
-    const width = Math.max(240, Math.round(wrap.clientWidth || 640));
+    if (scene === null) {
+      if (wrap.classList.contains("is-loading")) sizeLoadingBox();
+      return;
+    }    const width = Math.max(240, Math.round(wrap.clientWidth || 640));
     // Your map fits its bounds (the area and the points), so an empty map still has a size.
     const b = scene.bounds;
     const xs = scene.points.map((p) => p.x);
@@ -1739,11 +1749,14 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
       const view = placeView(state);
       noData.hidden = view.kind === "ready";
       noData.textContent = view.text;
-      wrap.hidden = view.kind !== "ready";
+      wrap.hidden = view.kind !== "ready" && view.kind !== "loading";
+      wrap.classList.toggle("is-loading", view.kind === "loading");
+      if (view.kind === "loading") sizeLoadingBox();
       osmCredit.hidden = view.kind !== "ready";
     } else {
       osmCredit.hidden = true;
       noData.hidden = true;
+      wrap.classList.remove("is-loading");
       wrap.hidden = mode === "your_map" || mode === "daily" ? false : hero === null;
     }
     updateRunButton();
@@ -1765,9 +1778,7 @@ export function createMapScreen(deps: MapScreenDeps): MapScreen {
         : `Getting the simulator ready… ${pct}%`;
     // The map's own data (a place fixture, the hall) may still load when the simulator is ready.
     const dataLoading = mode === "place" ? state.placeFixture === null && state.placeError === null : mode === "channel_plan" ? hero === null && loadError === null : false;
-    const showLooking = lookingVisible({ simulatorReady: ready, mapDataLoading: dataLoading }) && !failed;
     loadBox.hidden = ready && !dataLoading;
-    looking.style.display = showLooking ? "" : "none";
     loadBar.hidden = ready || failed;
     loadFill.style.width = `${pct}%`;
     loadBar.setAttribute("aria-valuenow", String(pct));

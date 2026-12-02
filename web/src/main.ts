@@ -23,6 +23,8 @@ import { PAGES } from "./scenes/page-model";
 import { createSidePanel } from "./scenes/side-panel";
 import { playEnter, prefersReducedMotion } from "./scenes/transitions";
 import { playEntrance } from "./lab/entrance";
+import { playMapEntrance } from "./scenes/map-entrance";
+import { mapWayIn, playsMapEntrance, type MapWayInDeps } from "./scenes/map-way-in";
 import { labWayIn, type LabWayInDeps } from "./lab/lab-way-in";
 import { createCodeArea, type CodeArea } from "./code/code-area";
 import { browserHome, loadHome, recordExperiment, recordRun, saveHome } from "./home/store";
@@ -296,13 +298,43 @@ function showPage(id: PageId): Promise<void> {
   });
 }
 
-async function openMap(slug: MapSlug): Promise<void> {
-  const f = ensureFlow();
+/** What the map entrance does under the cover (see map-way-in.ts). */
+function mapDeps(f: MapScreen): MapWayInDeps {
+  return {
+    leaveCode: () => leaveCode(),
+    selectMap: (slug) => {
+      routing = true;
+      f.select(slug);
+      routing = false;
+    },
+    clearHost: () => host.clear(),
+    mount: () => stage.slot.replaceChildren(f.el),
+    setTop: (t) => {
+      top = t;
+    },
+    setStep: (s) => stage.setStep(s),
+    setChrome: (on) => stage.setChrome(on),
+    toTop: () => window.scrollTo({ top: 0, left: 0, behavior: "instant" }),
+    relayout: () => f.relayout(),
+  };
+}
+async function openMap(slug: MapSlug): Promise<void> {  const f = ensureFlow();
   const card = fromCard && fromCard.slug === slug && top === "page" && host.current() === "maps" ? fromCard : null;
   fromCard = null;
   // Where the map was opened from: a card, the Map_Switcher or an address. The Map_Opening plays
   // after the transition, only for a card or the switcher (Requirement 35.4).
   const source = takeOpenSource(slug, card !== null);
+  // From outside the flow with no card under the click, the map entrance plays first and the map scene is
+  // put in place under its cover. A card keeps its Container_Transform; inside the flow nothing plays.
+  if (playsMapEntrance({ top, card: card !== null, lab: false, reducedMotion: prefersReducedMotion() })) {
+    await stage.hold(async () => {
+      await playMapEntrance(titleOf(slug), mapWayIn(mapDeps(f), slug));
+      stage.focusAndAnnounce(f.heading(), `${ANNOUNCE.map}: ${titleOf(slug)}`);
+      await playEnter([f.mapBox, ...f.parts("map")]);
+    }, 2800);
+    f.playOpening(slug, source);
+    return;
+  }
   await stage.swap({
     exit: topEls(),
     apply: () => {
@@ -315,6 +347,7 @@ async function openMap(slug: MapSlug): Promise<void> {
       top = "flow";
       stage.setStep("map");
       stage.setChrome(false);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" }); // a new scene starts at the top
     },
     afterApply: () => f.relayout(),
     // With the container transform the map box grows from the card; otherwise it comes in too.

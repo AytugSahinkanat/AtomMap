@@ -64,6 +64,8 @@ h1 { font-weight: 500; }
 .place-status, .place-error { display: none; }
 .place-info[hidden] { display: none; }
 .no-data[hidden], .map-wrap[hidden] { display: none; }
+/* A place map still loading: its box shows as an empty plate (the Container_Transform needs it). */
+.map-wrap.is-loading canvas, .map-wrap.is-loading .map-hint { visibility: hidden; }
 @media (max-width: 40rem) { .screen.map { padding: 0.5rem; } .toolbar { gap: 0.4rem; } }
 
 /* Run_Screen */
@@ -550,7 +552,17 @@ html.lab-open .app-bar { display: none; }
 }
 .lab-entrance-text { margin: 0; font: 500 0.78rem var(--font-mono); letter-spacing: 0.32em; color: var(--text); }
 
-/* The Results_Scene's "Open the lab" button, and the Lab_Label of a Lab_Run on the Scoreboard. */
+/* The map entrance: a small map draws itself, a magnifying glass glides over it. Calm, no bounce. */
+.map-entrance {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+  background-color: #0b0d17;
+  background-image:
+    linear-gradient(rgba(143, 140, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 140, 184, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+.map-entrance-text { margin: 0; max-width: 90vw; text-align: center; font: 500 0.78rem var(--font-mono); letter-spacing: 0.32em; color: var(--text); }/* The Results_Scene's "Open the lab" button, and the Lab_Label of a Lab_Run on the Scoreboard. */
 .open-lab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .open-lab .lab-icon { color: currentColor; }
 .screen.map .score-lab { margin: 0.25rem 0; padding: 0.15rem 0 0.15rem 0.5rem; border-left: 2px solid var(--accent); font-size: 0.78rem; line-height: 1.35; color: var(--text); }
@@ -1252,22 +1264,4 @@ html.ground .app-wordmark { font-size: 22px; }
 }
 @media (max-width: 640px) {
   .footer-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* "Looking at the map" while a map gets ready: decoration, fixed size, flat colours, no glow. */
-.looking { display: block; width: 120px; height: 72px; flex: none; margin: 0 0 0.4rem; }
-.looking-line { stroke: #a19ec9; stroke-opacity: 0.45; stroke-width: 0.8; }
-.looking-purple { fill: #9b8cff; }
-.looking-amber { fill: #ef9f27; }
-.looking-teal { fill: #5dcaa5; }
-.looking-hollow { fill: none; stroke: #a19ec9; stroke-width: 1.2; }
-.looking-lens { fill: rgba(241, 239, 251, 0.06); stroke: #f1effb; stroke-width: 2; }
-.looking-handle { stroke: #f1effb; stroke-width: 3.5; stroke-linecap: round; }
-.looking-glass { animation: looking-glide 3s ease-in-out infinite; }
-@keyframes looking-glide {
-  0%, 100% { transform: translate(0, 0); }
-  33% { transform: translate(52px, 6px); }
-  66% { transform: translate(26px, -8px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .looking-glass { animation: none; }
 }
