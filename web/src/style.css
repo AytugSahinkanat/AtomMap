@@ -7,6 +7,14 @@
   --muted: #a19ec9;
   --accent: #9b8cff;
   --teal: #52e0b4;
+  /* The colours of the code in the Editor (code spec, Requirement 4.6). Plain code is --text. */
+  --tok-keyword: #9b8cff;
+  --tok-string: #52e0b4;
+  --tok-number: #ffb86b;
+  --tok-comment: #8f8cb8;
+  --tok-call: #7cc7ff;
+  --tok-class: #f3d98a;
+  --tok-operator: #c9c6e8;
 }
 body {
   margin: 0;
@@ -737,10 +745,24 @@ html.code-open .app > .visually-hidden { top: 0; left: 0; }
 .code-gutter > div > div.is-hl { color: var(--text); border-left-color: var(--accent); }
 .code-edit-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
 .code-mirror, .code-text { box-sizing: border-box; position: absolute; inset: 0; margin: 0; padding: 0.5rem 0.75rem; font: var(--code-font); tab-size: 4; white-space: pre; letter-spacing: 0; }
-.code-mirror { overflow: hidden; color: transparent; pointer-events: none; }
+.code-mirror { overflow: hidden; color: var(--text); pointer-events: none; }
+.tok-keyword { color: var(--tok-keyword); font-weight: 500; }
+.tok-string { color: var(--tok-string); }
+.tok-number { color: var(--tok-number); }
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-call { color: var(--tok-call); }
+.tok-class { color: var(--tok-class); }
+.tok-operator { color: var(--tok-operator); }
 .code-mirror > div > div { margin: 0 -0.75rem; padding: 0 0.75rem; }
 .code-mirror > div > div.is-hl { background: rgba(127, 119, 221, 0.14); }
-.code-text { width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; color: var(--text); caret-color: var(--text); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.code-text { width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--text); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.code-text::selection { background: rgba(127, 119, 221, 0.38); color: transparent; }
+/* Forced colours: no colouring layer, the textarea's own text in the system colour. */
+@media (forced-colors: active) {
+  .code-mirror { display: none; }
+  .code-text { color: CanvasText; caret-color: CanvasText; }
+  .code-text::selection { background: Highlight; color: HighlightText; }
+}
 .code-tools { flex: none; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .code-run { min-width: 5.5rem; }
 .code-status { margin: 0; flex: 1 1 12rem; font: 400 0.78rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }

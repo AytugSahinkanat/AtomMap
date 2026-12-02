@@ -699,6 +699,7 @@ try {
       await cp.waitForTimeout(900);
       await both("Code: idle (ring)");
       await atSize(cp, WIDE);
+      await codeColours(cp);
       await cp.locator(".code-run").click();
       await cp.waitForFunction(() => (document.querySelector(".code-done")?.textContent ?? "") !== "", undefined, { timeout: RUN });
       await cp.waitForTimeout(500);
@@ -739,7 +740,63 @@ mkdirSync(SHOTS_DIR, { recursive: true });
 const report = []; // numbers for design.md, printed at the end
 const CONTRAST = []; // { vp, label, ratio, need }
 
-/** sRGB relative luminance of 0..255 channels. */
+/**
+ * The colours of the code in the Editor (code spec, task 10): each of the seven token colours, as the page really
+ * paints them (a probe span of that kind inside the mirror), against the Editor's ground and against the
+ * highlighted line (the band over the ground, as the browser blends it). All need 4.5:1. The rows go into the
+ * report; a screenshot of the open Editor at 1366 x 768 goes to the temp folder.
+ */
+async function codeColours(cp) {
+  // The first step of the Guide has no lines; go on until a step marks some (so the band is on screen).
+  for (let i = 0; i < 6 && (await cp.locator(".code-mirror .is-hl").count()) === 0; i++) {
+    await cp.locator(".code-guide").getByRole("button", { name: "Next" }).click();
+    await cp.waitForTimeout(150);
+  }
+  const info = await cp.evaluate(() => {
+    const spans = document.querySelectorAll(".code-mirror .tok").length;
+    const hl = document.querySelector(".code-mirror .is-hl");
+    const ground = getComputedStyle(document.querySelector(".code-editor")).backgroundColor;
+    const band = hl ? getComputedStyle(hl).backgroundColor : null;
+    const mirror = document.querySelector(".code-mirror > div");
+    const rows = [];
+    for (const kind of ["keyword", "string", "number", "comment", "call", "class", "operator"]) {
+      const s = document.createElement("span");
+      s.className = `tok tok-${kind}`;
+      s.textContent = "x";
+      mirror.append(s);
+      rows.push({ kind, color: getComputedStyle(s).color });
+      s.remove();
+    }
+    rows.push({ kind: "plain", color: getComputedStyle(document.querySelector(".code-mirror")).color });
+    const ta = getComputedStyle(document.querySelector(".code-text"));
+    return { spans, ground, band, rows, ta: ta.color, caret: ta.caretColor };
+  });
+  const rgba = (s) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(s); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+  const g = rgba(info.ground);
+  const b = info.band ? rgba(info.band) : null;
+  const banded = b ? [0, 1, 2].map((i) => Math.round(b[i] * b[3] + g[i] * (1 - b[3]))) : null;
+  if (info.spans === 0) problems.push("code area colours: the mirror of the ring has no coloured token");
+  if (!banded) problems.push("code area colours: no highlighted line in the ring (the Guide band is missing)");
+  if (info.ground !== "rgb(7, 8, 15)") problems.push(`code area colours: the Editor ground is ${info.ground}, not #07080f`);
+  if (info.ta !== "rgba(0, 0, 0, 0)") problems.push(`code area colours: the textarea text is ${info.ta}, not transparent (the mirror paints it)`);
+  // (its own luminance: the shared one is declared further down, after this part runs)
+  const L = (r, g2, b2) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g2) + 0.0722 * f(b2); };
+  const ratio = (fg, bg) => { const a = L(...fg) + 0.05, c = L(...bg) + 0.05; return Math.max(a, c) / Math.min(a, c); };
+  for (const [name, bgc, label] of [["ground", g.slice(0, 3), "#07080f"], ["highlighted line", banded, banded ? `rgb(${banded.join(",")})` : "-"]]) {
+    if (!bgc) continue;
+    for (const r of info.rows) {
+      const fg = rgba(r.color).slice(0, 3);
+      const x = ratio(fg, bgc);
+      lines.push(`contrast  1366x768 code colour ${r.kind.padEnd(8)} on ${name.padEnd(16)} ${x.toFixed(2).padStart(5)}:1 (needs 4.5:1)  text rgb(${fg.join(",")}) on ${label}  ${x >= 4.5 ? "ok" : "FAIL"}`);
+      if (x < 4.5) problems.push(`code area colours: ${r.kind} on the ${name} is ${x.toFixed(2)}:1, needs 4.5:1`);
+    }
+  }
+  const dir = join(tmpdir(), "atommap-layout");
+  mkdirSync(dir, { recursive: true });
+  const shot = join(dir, "code-colours-ring-1366x768.png");
+  await cp.screenshot({ path: shot });
+  lines.push(`code colours screenshot (Six atoms in a ring, 1366 x 768): ${shot}`);
+}/** sRGB relative luminance of 0..255 channels. */
 const lum = (r, g, b) => {
   const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);

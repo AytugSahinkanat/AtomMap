@@ -103,6 +103,13 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
   - [x] 9.2 Final checkpoint
     - All web and engine tests, both typechecks, the build, smoke and the layout check pass; then the owner checks the Code_Area in the browser and decides on the release commit
 
+- [x] 10. Syntax colours in the Editor
+  - [x] 10.1 The tokenizer and the mirror
+    - `web/src/code/highlight.ts` (`tokenize`, pure, no DOM); the mirror paints spans, the textarea text is transparent with a visible caret; colour tokens in `style.css`; `::selection`; forced colours; tab, shift+tab, ctrl/cmd+enter, undo, the store, the label and the help unchanged
+    - _Requirements: 4.1, 4.5, 4.6, 4.7_
+  - [x] 10.2 Tests and checks
+    - vitest for each kind, the "#" in a string, keywords inside names, the numbers, a triple-quoted string over three lines, an unclosed string; a fast-check property that the token texts give back each line (Property 7); a DOM test that the mirror's text equals the textarea's value after `setValue` and after typing, and that the band marks the right lines; the layout check measures the seven colours (4.5:1) on the ground and on the highlighted line and saves a screenshot of "Six atoms in a ring" at 1366 x 768
+    - _Requirements: 4.5, 4.6, 4.7_
 ## Notes
 
 - No new dependencies: no editor library, the same pinned wheels; the fonts are the site's own files. Pyodide stays at 0.27.7.

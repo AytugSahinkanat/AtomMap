@@ -19,9 +19,11 @@ export function paperDoi(citation: string = CITATION): string | null {
   const m = /doi:(\S+)/.exec(citation);
   return m ? m[1].replace(/[.,;]+$/, "") : null;
 }
+/** The paper link of the method label. The citation must have a DOI: there is no other address to fall back to, so a citation without one throws (a test fails if the real one has none). */
 export function paperHref(citation: string = CITATION): string {
   const doi = paperDoi(citation);
-  return doi === null ? REPO : `https://doi.org/${doi}`;
+  if (doi === null) throw new Error("the citation has no doi, so the paper has no link");
+  return `https://doi.org/${doi}`;
 }
 
 export const OUTSIDE_LINKS: readonly OutsideLink[] = [

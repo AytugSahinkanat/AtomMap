@@ -94,6 +94,8 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 3. Ctrl+Enter (Cmd+Enter on macOS) and the Run button SHALL start a Run. Stop SHALL stop it. "Reset to the example" SHALL put back the Item's starting code after a confirmation.
 4. THE Code_Store SHALL keep the code of each Item in this browser, saved while typing; every access SHALL be in a try/catch, and THE Code_Area SHALL work without storage.
 5. THE Editor SHALL show the code lines of the current Guide step (Requirement 6) with a highlight that is not colour alone (a bar in the line-number column too).
+6. THE Editor SHALL colour the code by kind (comment, string, number, keyword, call, class, operator), with the colours of the site, still without an editor library. THE colours SHALL come from one pure tokenizer that never throws, loses or adds a character, whatever the text (an unclosed string or bracket included). EVERY colour SHALL have a contrast of at least 4.5:1 on the Editor's ground and on a highlighted line. The highlight of the current Guide step SHALL stay under the colours, and selected text SHALL stay visible.
+7. THE textarea SHALL stay the one real control: what it reads, selects, copies and undoes is unchanged, and its keys, its label and its description do not change. WHEN forced colours are active THE Editor SHALL show the textarea's own text in the system text colour, with no colouring layer behind it.
 
 ### Requirement 5: The two helpers
 

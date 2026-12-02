@@ -168,6 +168,7 @@ Solved = valid and size = Exact_Max and at least 1 Simulation. The Check_Line: "
 
 A `<textarea>` with `spellcheck=false`, `autocapitalize=off`, `wrap=off`, the monospace stack, and a line-number column beside it. Under the textarea sits a mirror `<pre>` with the same text and font that paints the Guide's highlighted lines behind the transparent textarea; its scroll follows the textarea. The highlighted lines' numbers get a bar, so the highlight is not colour alone. Keys: Tab inserts 4 spaces (or indents the selected lines), Shift+Tab removes up to 4, Ctrl/Cmd+Enter runs; after Escape the next Tab leaves the textarea (its description says "Press Escape, then Tab, to leave the editor."). No editor library.
 
+**Syntax colours** (Requirement 4.6, 4.7). web/src/code/highlight.ts has one pure function, `tokenize(text)`, with no DOM: it returns, for each line of `text.split("\n")`, a list of tokens `{ kind, text }`, and the texts of a line joined are exactly that line (Property 7). The kinds are comment, string, number, keyword, call (a name right before "("), class (a capital letter and then a lower-case letter), operator and plain. A keyword is a whole name only (`format` and `import_x` are not keywords); a "#" inside a string starts no comment; a triple-quoted string carries its state from line to line; an unclosed string is coloured to the end of its line (a triple-quoted one to the end of the text) and never touches the lines after it; a bracket is plain, so an unclosed one cannot break anything. The mirror paints each token as a `<span class="tok tok-<kind>">` (plain text has no span); the mirror's own text colour is the plain colour, and the textarea's text is transparent with `caret-color` set, so the caret stays visible. The mirror and the textarea keep one font, one padding and one scroll. The violet band stays on the mirror's line `div`, under the spans. `.code-text::selection` has a see-through background, so the coloured text under it stays readable. With `forced-colors: active` the mirror is hidden and the textarea's text is `CanvasText`. The colours are tokens in `style.css` (`--tok-keyword` #9b8cff weight 500, `--tok-string` #52e0b4, `--tok-number` #ffb86b, `--tok-comment` #8f8cb8 italic, `--tok-call` #7cc7ff, `--tok-class` #f3d98a, `--tok-operator` #c9c6e8; plain is `--text`); the layout check measures each on #07080f and on the highlighted line.
 ### The Guide and the words
 
 `guides.ts` holds, per Item, a list of steps `{text, lines: string[], claim?}`. `lines` are short anchors (a unique piece of a code line, like `"n, side = 6, 6e-6"`) resolved to line numbers in the Item's starting code. A vitest test checks that every anchor matches exactly one line of the Item's `.py` file. When the visitor has changed the code and an anchor matches nothing, the step shows without a highlight. The strip has Back, Next and "step N of M", like the Tutor strip, and its own polite live region.
@@ -240,6 +241,11 @@ Every anchor of every Guide step matches exactly one line of its Item's starting
 ### Property 6: The Boot_Terminal shows only what happened
 For any sequence of Boot_Stage messages, `bootLines` shows a line only for a stage with a `stage_start`, marks it ok only after its `stage_done`, and shows that message's `ms`.
 
+### Property 7: The colouring loses nothing
+
+*For any* text, `tokenize` returns one list of tokens per line of `text.split("\n")`, and the token texts of each list joined give back that line exactly. No token is empty.
+
+**Validates: Requirements 4.6**
 ## Error Handling
 
 | Case | Behaviour |

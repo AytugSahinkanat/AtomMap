@@ -12,7 +12,9 @@ import { buildStraightEdges } from "../edges/straight";
 import { MAPS, setYourPointsSource, getChips, setChips } from "./maps";
 import { COPYRIGHT_YEAR, OUTSIDE_LINKS, OUTSIDE_REL, REPO, paperDoi, paperHref, type OutsideLink } from "./links";
 import { FOOTER_CREDIT, FOOTER_NOTE, footerColumns } from "./footer";
-import { RULE_SLUGS, announcementShort, announcementShown, announcementText, numberWord } from "./announcement";
+import { RULE_SLUGS, announcementShort, announcementShown, announcementText, joinNames, numberWord, ruleMapNames } from "./announcement";
+import { mapDisplayName } from "../data/measured-summary";
+import { RULE_PLACES } from "../settings";
 import { cardCountLabel, nounOf } from "./card-count";
 import { formatRoute, parseRoute, MAP_SLUGS, type MapSlug } from "./router";
 import { navItems } from "./top-bar";
@@ -119,6 +121,42 @@ describe("the announcement", () => {
   });
 });
 
+describe("the announcement names its maps from the rule maps", () => {
+  it("the names come from RULE_SLUGS through the maps' own names, in lower case", () => {
+    expect(ruleMapNames()).toEqual(RULE_SLUGS.map((s) => mapDisplayName(RULE_PLACES.find((p) => p.slug === s)!.name).toLowerCase()));
+    expect(ruleMapNames()).toEqual(["park trees", "billboards"]);
+  });
+  it("the sentence names every rule map, and the text on screen is as before", () => {
+    const text = announcementText();
+    for (const n of ruleMapNames()) expect(text, n).toContain(n);
+    expect(text.endsWith(`: ${joinNames(ruleMapNames())}`)).toBe(true);
+    expect(text).toBe("Two maps whose rule comes from real life: park trees and billboards");
+  });
+  it("joins one, two and three names the plain way", () => {
+    expect(joinNames(["a"])).toBe("a");
+    expect(joinNames(["a", "b"])).toBe("a and b");
+    expect(joinNames(["a", "b", "c"])).toBe("a, b and c");
+  });
+  it("every rule slug is a rule map of the settings", () => {
+    for (const s of RULE_SLUGS) expect(RULE_PLACES.some((p) => p.slug === s), s).toBe(true);
+  });
+});
+describe("the paper link and its label", () => {
+  const LABEL = OUTSIDE_LINKS.find((l) => l.id === "method")!.label;
+  it("the citation has a doi (the paper label must never open the repository)", () => {
+    expect(paperDoi(CITATION)).not.toBeNull();
+    expect(paperHref(CITATION)).toBe(`https://doi.org/${paperDoi(CITATION)}`);
+  });
+  it("a citation without a doi has no link: no fallback to the repository", () => {
+    expect(() => paperHref("Schuetz et al., no doi")).toThrow();
+  });
+  it("the words of the footer label are in the citation", () => {
+    for (const part of ["Schuetz et al.", "Phys. Rev. Research", "2026"]) {
+      expect(LABEL, part).toContain(part);
+      expect(CITATION, part).toContain(part);
+    }
+  });
+});
 describe("no footer and no announcement outside the Content_Pages", () => {
   it("main.ts turns the chrome on in showPage only, and off in openMap and showCode", () => {
     const body = (name: string): string => {

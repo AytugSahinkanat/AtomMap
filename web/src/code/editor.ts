@@ -1,8 +1,9 @@
 // The Editor (code spec, Requirement 4; design "The Editor"): a plain textarea with line numbers,
-// and a mirror behind it that paints the current Guide step's lines. No editor library.
+// and a mirror behind it that paints the colours of the code and the current Guide step's lines. No editor library.
 //
 // Keys: Tab inserts 4 spaces (or indents the selected lines), Shift+Tab removes up to 4 at the
 // start of each selected line, Ctrl/Cmd+Enter runs. After Escape the next Tab leaves the editor.
+import { tokenize } from "./highlight";
 import { EDITOR_HELP } from "./messages";
 
 export const INDENT = "    ";
@@ -120,10 +121,21 @@ export function createEditor(deps: EditorDeps): Editor {
       );
     }
     // The mirror has the same text and font, so its line boxes sit under the textarea's lines.
+    // The tokens are spans in that text; plain text stays a bare text node. An empty line holds one space so
+    // it keeps its height. The band is on the line's div, under the spans.
     mirrorInner.replaceChildren(
-      ...lines.map((l) => {
+      ...tokenize(ta.value).map((tokens) => {
         const d = document.createElement("div");
-        d.textContent = l === "" ? " " : l;
+        if (tokens.length === 0) d.textContent = " ";
+        for (const t of tokens) {
+          if (t.kind === "plain") d.append(t.text);
+          else {
+            const s = document.createElement("span");
+            s.className = `tok tok-${t.kind}`;
+            s.textContent = t.text;
+            d.append(s);
+          }
+        }
         return d;
       }),
     );

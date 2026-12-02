@@ -1,6 +1,8 @@
 // The announcement bar above the Top_Bar (look spec, Requirement 2.4 and 2.5): on the Content_Pages only, and
 // only while both Rule_Maps are listed (the rule of their cards: RULE_MAPS on and a passing Rule_Map_Check).
 // The count word is computed from the list of rule maps, never typed.
+import { RULE_PLACES } from "../settings";
+import { mapDisplayName } from "../data/measured-summary";
 import type { MapSlug } from "./router";
 
 /** The rule maps the bar speaks of. */
@@ -13,9 +15,22 @@ export function numberWord(n: number): string {
 export const NEW_CHIP = "NEW";
 export const MAPS_HREF = "#/maps";
 export const ANNOUNCE_LINK = "Open the maps →";
+/** The maps' own names, lower case ("park trees"): the fixture name of each slug, in words. */
+export function ruleMapNames(slugs: readonly MapSlug[] = RULE_SLUGS): string[] {
+  return slugs.map((s) => {
+    const p = RULE_PLACES.find((r) => r.slug === s);
+    if (!p) throw new Error(`no rule map ${s}`);
+    return mapDisplayName(p.name).toLowerCase();
+  });
+}
+/** "a", "a and b", "a, b and c". */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 /** The long text, for wide screens. */
 export function announcementText(n: number = RULE_SLUGS.length): string {
-  return `${numberWord(n)} maps whose rule comes from real life: park trees and billboards`;
+  return `${numberWord(n)} maps whose rule comes from real life: ${joinNames(ruleMapNames())}`;
 }
 /** The short text, for phones (640 px or less). */
 export function announcementShort(n: number = RULE_SLUGS.length): string {
