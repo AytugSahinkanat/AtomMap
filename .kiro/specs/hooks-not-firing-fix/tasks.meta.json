@@ -1,0 +1,24 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration (baseline and live checks, before any fix)": [
+      {
+        "executionId": "9726d0be-f405-4372-b868-14acfca5e265",
+        "chatSessionId": "sess_0ff48c82-4d5c-426c-b66a-ecbca3a06331",
+        "timestamp": 1796330459575
+      }
+    ],
+    "3.2 Record that the web hook proof task ran": [
+      {
+        "executionId": "9726d0be-f405-4372-b868-14acfca5e265",
+        "chatSessionId": "sess_0ff48c82-4d5c-426c-b66a-ecbca3a06331",
+        "timestamp": 1796330459706
+      },
+      {
+        "executionId": "011728bf-5d55-4b38-85f8-7379f7f7d7b6",
+        "chatSessionId": "sess_ec245da2-ed74-41bd-a2ac-55205f27d25b",
+        "timestamp": 1796330733003
+      }
+    ]
+  }
+}

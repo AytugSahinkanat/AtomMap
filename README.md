@@ -268,7 +268,9 @@ AtomMap was built spec first with [Kiro](https://kiro.dev). Counted from the fil
   - `run-tutor-tests.json`: after a save of a file under `web/src/tutor`, runs the tutor tests.
   - `run-web-tests.json`: after each spec task finishes, runs the whole web test suite.
   - What the log shows: [`hook-runs.log`](.kiro/hooks/hook-runs.log) has 62 runs, all of the engine hook (47 passed, 15 failed), from 26 November to 1 December 2026. It has no run of the tutor hook and none of the web hook, so we have no log that these two ever ran.
-- **One custom agent**, `text-reviewer` in [`.kiro/agents`](.kiro/agents): read-only (it can read files, it cannot write or run commands). It checks the texts a visitor can read against the honesty rules and the word tests, and answers with a list.- **Property-based tests** with Hypothesis (engine) and fast-check (UI), plus checks on recorded real simulator runs.
+  - The web hook's trigger name was wrong (PostTaskExecution instead of PostTaskExec), so Kiro never registered it. Fixed on 3 December 2026 in the bug fix spec hooks-not-firing-fix; no run of it is logged yet.
+- **One custom agent**, `text-reviewer` in [`.kiro/agents`](.kiro/agents): read-only (it can read files, it cannot write or run commands). It checks the texts a visitor can read against the honesty rules and the word tests, and answers with a list.
+- **Property-based tests** with Hypothesis (engine) and fast-check (UI), plus checks on recorded real simulator runs.
 - **CI before every deploy** ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)): the web tests, a Playwright smoke test of the built site (it runs the wifi hall with normal and with reduced motion and checks that no request leaves the site), the fast engine tests and the map script tests. The site is deployed only when all of them pass.
 
 ## Run it locally
