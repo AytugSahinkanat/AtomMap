@@ -91,23 +91,22 @@ describe("map entrance look", () => {
     expect(MAP_ENTRANCE.leaveAt).toBe(ENTRANCE.leaveAt);
     expect(MAP_ENTRANCE.leave).toBe(ENTRANCE.leave);
   });
-  it("fits every step inside the frame, in the flask's order: outline, folds, land, glass, pin", () => {
+  it("fits every step inside the frame, in the flask's order: outline, folds, land, pin", () => {
     const T = MAP_ENTRANCE;
     const ends = {
       outline: T.outlineAt + T.outline,
       folds: T.foldsAt + (FOLD_COUNT - 1) * T.foldGap + T.fold,
       panels: T.panelsAt + T.panels,
       land: T.landAt + (LAND_COUNT - 1) * T.landGap + T.land,
-      glass: T.glassAt + T.glass,
       pin: T.pinAt + T.pin,
       text: T.textAt + T.text,
     };
     for (const [step, end] of Object.entries(ends)) expect(end, step).toBeLessThanOrEqual(T.leaveAt);
-    // The outline draws first, then the land fills in, then the pin drops after the glass has arrived.
+    // The outline draws first, then the land fills in, then the pin drops (its time is the same as before the glass went).
     expect(T.outlineAt).toBeLessThan(T.landAt);
-    expect(T.landAt).toBeLessThan(T.glassAt);
-    expect(T.pinAt).toBeGreaterThanOrEqual(ends.glass - 100);
-    expect(T.pinAt).toBeGreaterThan(T.glassAt);
+    expect(T.pinAt).toBeGreaterThan(T.landAt);
+    expect(T.pinAt).toBe(800);
+    expect(T.leaveAt).toBe(1000);
   });
   it("draws a folded map: four panels, three fold lines, an amber pin, no image file", () => {
     const src = new TextDecoder().decode(readFileSync(new URL("./map-entrance.ts", import.meta.url)));
@@ -116,5 +115,7 @@ describe("map entrance look", () => {
     expect(src).toMatch(/const PANELS = \[0, 1, 2, 3\]/);
     expect(src).toContain('const AMBER = "#ef9f27"');
     expect(src).not.toMatch(/<image|<img|url\(|\.png|\.svg"/);
+    // The magnifying glass is gone: no glass in the picture, the timeline or the animations.
+    expect(src).not.toMatch(/glass|magnif|"circle"|"line"/i);
   });
 });

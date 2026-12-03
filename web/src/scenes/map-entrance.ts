@@ -1,7 +1,7 @@
 // The map entrance: the way into a map from outside the map flow, made like the lab entrance
 // (lab/entrance.ts). The screen fades to the map scene's dark ground, a folded paper map draws itself
-// (the outline and the fold lines draw on in violet, land shapes fill in in teal like the flask's liquid,
-// a magnifying glass glides over it and an amber map pin drops in where it stops) and "OPENING " + the
+// (the outline and the fold lines draw on in violet, land shapes fill in in teal like the flask's liquid
+// and an amber map pin drops in) and "OPENING " + the
 // map's name settles in under it. Then the layer fades out while the map comes in. About 1 s, calm, no
 // bounce. Web Animations API only; nothing stays animated after. It shows no data: it is a picture.
 // With reduced motion there is no entrance (the caller does not play it).
@@ -25,8 +25,6 @@ export const MAP_ENTRANCE = {
   landAt: 400,
   land: 220,
   landGap: 60,
-  glassAt: 520,
-  glass: 380,
   pinAt: 800,
   pin: 200,
   textAt: 550,
@@ -51,7 +49,7 @@ const LAND = [
   "M64 50C70 46 80 48 83 54C84 59 76 62 70 61C65 60 62 55 64 50Z",
   "M92 22C98 16 106 18 108 25C109 31 102 34 96 33C91 31 90 26 92 22Z",
 ];
-// Where the glass stops and the pin drops (the pin's tip), in the 120 x 72 box.
+// Where the pin drops (the pin's tip), in the 120 x 72 box.
 const STOP: readonly [number, number] = [67, 36];
 // A classic teardrop pin with its tip at (0, 0) and a round hole.
 const PIN = "M0 0C-5.5 -7.5 -7.5 -11 -7.5 -14.5A7.5 7.5 0 0 1 7.5 -14.5C7.5 -11 5.5 -7.5 0 0ZM2.6 -14.5A2.6 2.6 0 1 0 -2.6 -14.5A2.6 2.6 0 1 0 2.6 -14.5Z";
@@ -66,7 +64,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
 }
 const done = (a: Animation): Promise<void> => a.finished.then(() => undefined, () => undefined);
 const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
-/** The picture: a folded paper map in the flask's line-art language, with a lens and a pin. */
+/** The picture: a folded paper map in the flask's line-art language, with a pin. */
 function picture() {
   const svg = el("svg", { viewBox: "0 0 120 72", width: 168, height: 101, fill: "none" });
   const panels = el("g", {});
@@ -80,16 +78,11 @@ function picture() {
   const stroke = { stroke: ACCENT, "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round", pathLength: 1, "stroke-dasharray": 1 } as const;
   const outline = el("path", { d: OUTLINE, ...stroke });
   const folds = FOLDS.map((d) => el("path", { d, ...stroke, "stroke-width": 1.1 }));
-  const glass = el("g", {});
-  glass.append(
-    el("circle", { cx: 0, cy: 0, r: 11, fill: "rgba(241,239,251,0.06)", stroke: "#f1effb", "stroke-width": 1.8 }),
-    el("line", { x1: 7.8, y1: 7.8, x2: 15, y2: 15, stroke: "#f1effb", "stroke-width": 3.2, "stroke-linecap": "round" }),
-  );
   const pinPlace = el("g", { transform: `translate(${STOP[0]} ${STOP[1]})` });
   const pin = el("path", { d: PIN, fill: AMBER, "fill-rule": "evenodd" });
   pinPlace.append(pin);
-  svg.append(panels, ...land, outline, ...folds, glass, pinPlace);
-  return { svg, panels, land, outline, folds, glass, pin };
+  svg.append(panels, ...land, outline, ...folds, pinPlace);
+  return { svg, panels, land, outline, folds, pin };
 }
 /**
  * Play the entrance over the page. `onCovered` is called once the screen is the map ground: it puts the
@@ -100,7 +93,7 @@ export async function playMapEntrance(title: string, onCovered: () => void): Pro
   const layer = document.createElement("div");
   layer.className = "map-entrance";
   layer.setAttribute("aria-hidden", "true");
-  const { svg, panels, land, outline, folds, glass, pin } = picture();
+  const { svg, panels, land, outline, folds, pin } = picture();
   const text = document.createElement("p");
   text.className = "map-entrance-text";
   text.textContent = openingText(title);
@@ -115,15 +108,6 @@ export async function playMapEntrance(title: string, onCovered: () => void): Pro
   panels.animate([{ opacity: 0 }, { opacity: 1 }], { ...both, duration: T.panels, delay: T.panelsAt });
   land.forEach((l, i) =>
     l.animate([{ opacity: 0, transform: "scaleY(0.2)" }, { opacity: 0.85, transform: "scaleY(1)" }], { ...both, duration: T.land, delay: T.landAt + i * T.landGap }),
-  );
-  // The glass glides in from the lower left and stops over the spot where the pin drops.
-  glass.animate(
-    [
-      { opacity: 0, transform: `translate(${STOP[0] - 40}px, ${STOP[1] + 10}px)` },
-      { opacity: 1, transform: `translate(${STOP[0] - 28}px, ${STOP[1] + 6}px)`, offset: 0.25 },
-      { opacity: 1, transform: `translate(${STOP[0]}px, ${STOP[1] - 8}px)` },
-    ],
-    { duration: T.glass, delay: T.glassAt, easing: "ease-in-out", fill: "both" },
   );
   // The pin drops straight down into place: ease-out, no bounce.
   pin.animate([{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "translateY(0)" }], { ...both, duration: T.pin, delay: T.pinAt });

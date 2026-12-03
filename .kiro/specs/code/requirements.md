@@ -81,6 +81,8 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 3. `LocalSimulator.run_batch` SHALL be refused with "Use run(...) here, one program at a time."
 4. WHEN a Run prints more than the line Limit, THE Output_Panel SHALL keep the first lines up to the Limit and add "Output cut after 2,000 lines."
 5. THE Limit_Wrapper SHALL count the Simulations and the shots of the Run (Run_Counts) for the Check, also when the Simulation comes from `atommap.api.run`.
+5a. (Added after the QA report.) WHEN one printed line is longer than 20,000 characters, THE Output_Panel SHALL keep its first 20,000 characters and add "Line cut after 20,000 characters." once for the Run. A normal print is never cut (the examples and challenges print lines of under 100 characters; a list of 2,000 whole numbers is about 10,000).
+5b. (Added after the QA report.) WHEN a program puts two atoms closer than 4 µm, THE Limit_Wrapper SHALL print one note per Run in place of Braket's raw warning (which shows a path inside the Braket package): "Atoms closer than 4 µm: Braket's simulator checks for this, because real neutral-atom devices typically need at least 4 µm between atoms. The simulation still runs." (It says only what the repo backs: that Braket checks. "Real devices typically need 4 µm" is the wording we kept; no device spec is in the repo.) The simulation SHALL still run. The 4 µm is the number of `.kiro/steering/physics.md` ("Atoms are at least 4 µm apart"), of `layout.MIN_SPACING_UM` and of Braket's local simulator (`rydberg.constants.MIN_DISTANCE = 4e-6`).
 6. THE Code_Area SHALL show the Limits in plain words, with the measured time "on our test laptop". Because the time depends on where the atoms are, not only on how many there are, the text SHALL say so and give the range measured on the Challenges as written, not only on a ring. THE card or Guide of "No safe first pick" SHALL say once that this Challenge takes longer, with its measured time on our test laptop.
 
 ### Requirement 4: The Editor
@@ -158,6 +160,8 @@ Out of scope: real hardware, accounts, a server, sharing code with other people,
 3. A Limit error SHALL say what to change (Requirement 3.2). For a LimitError THE Output_Panel SHALL show the sentence and the line number only, and SHALL NOT show the original line, because it repeats the sentence.
 4. WHEN a Run prints nothing, shows no Atom_Picture and submits nothing, THE Output_Panel SHALL say "Your code ran but printed nothing. Add print(...) to see values."
 5. AN error in the Code_Worker itself (it could not start) SHALL say so in plain words and offer "Try again".
+6. (Added after the QA report.) `input()` SHALL give "This browser Python can't ask for typed input. Put the value in the code instead, like name = "Ada"." and starting a thread SHALL give "This browser Python runs on one thread, so it can't start a new one." The original last line of the traceback stays under the sentence (9.1).
+7. (Added after the QA report.) A Run that ends in the middle of a line (the prompt of a failed `input()`, or `print(..., end="")`) SHALL NOT leave that text for the next Run: the line is ended when the Run ends, and the next Run prints only its own output.
 
 ### Requirement 10: The power screen and the boot terminal
 

@@ -32,7 +32,7 @@ describe("the group, short name and new flag of each map (33.1)", () => {
     for (const m of MAPS) expect(m.isNew, m.slug).toBe(m.slug === "park-trees" || m.slug === "billboards");
   });
   it("the group labels are the ones of the requirement", () => {
-    expect(GROUPS.map((g) => g.label)).toEqual(["Real places", "Rules from real life", "Your own"]);
+    expect(GROUPS.map((g) => g.label)).toEqual(["Real places", "Spacing rules", "Your own"]);
     expect(CHOOSE_TITLE).toBe("Choose a map");
     expect(CHOOSE_QUESTION).toContain("how many points can you pick");
   });

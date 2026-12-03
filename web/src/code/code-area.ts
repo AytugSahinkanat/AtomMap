@@ -21,6 +21,7 @@ import {
   atomsText,
   BOOT_FAILED,
   cutText,
+  lineCutText,
   doneText,
   EMPTY_RUN,
   errorLineText,
@@ -402,6 +403,9 @@ export function createCodeArea(): CodeArea {
         return;
       case "cut":
         note(cutText(m.lines), "code-out-note");
+        return;
+      case "line_cut":
+        note(lineCutText(m.chars), "code-out-note");
         return;
       case "atoms":
         drawAtoms(m.positions_um, m.freq, m.blockade_um);

@@ -6,7 +6,7 @@ import type { MapEntry } from "./maps";
 
 export const GROUPS: readonly { id: HomeTab; label: string }[] = [
   { id: "places", label: "Real places" },
-  { id: "rules", label: "Rules from real life" },
+  { id: "rules", label: "Spacing rules" },
   { id: "own", label: "Your own" },
 ];
 

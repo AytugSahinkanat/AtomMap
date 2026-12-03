@@ -12,7 +12,7 @@ import { browserHome, loadHome, saveHome, type HomeTab } from "../home/store";
 import { loadResults } from "../data/results";
 import { effectiveTab, GROUPS, scrollLeftFor, shownGroups, tabKeyTarget } from "./map-tabs";
 import { prefersReducedMotion } from "./transitions";
-import type { MapSlug } from "./router";
+import type { MapSlug, PageId } from "./router";
 import { readToday } from "../daily/today";
 import type { ContentPage } from "./content-page";
 import { sectionsFor, type Section } from "./page-model";
@@ -26,6 +26,37 @@ export const CHOOSE_TITLE = "Choose a map";
 export const CHOOSE_QUESTION =
   "Every map asks the same question: how many points can you pick, when no two that are too close may both be picked?";
 
+/** The words and ids of one use of the page: the Maps_Page, or the page "Choose a map for the lab". */
+export interface ChooseVariant {
+  id: PageId;
+  /** Start of the tab and panel ids, and of the heading id. */
+  prefix: string;
+  headingId: string;
+  title: string;
+  eyebrow: string;
+  question: string;
+  /** The accessible name of a card's open button (before the count). */
+  openLabel(name: string): string;
+}
+export const MAPS_VARIANT: ChooseVariant = {
+  id: "maps",
+  prefix: "maps",
+  headingId: "choose-title",
+  title: CHOOSE_TITLE,
+  eyebrow: "MAPS",
+  question: CHOOSE_QUESTION,
+  openLabel: (name) => `Open ${name}`,
+};
+export const LAB_CHOICE_TITLE = "Choose a map for the lab";
+export const LAB_VARIANT: ChooseVariant = {
+  id: "labpick",
+  prefix: "lab-pick",
+  headingId: "lab-pick-title",
+  title: LAB_CHOICE_TITLE,
+  eyebrow: "LAB",
+  question: "The lab works on one map at a time. Choose the map whose lab you want to open.",
+  openLabel: (name) => `Open the lab of ${name}`,
+};
 export interface ChooseDeps {
   /** The visitor opened a map. `preview` is the card's preview canvas, for the container transform. */
   onOpen(slug: MapSlug, preview: HTMLCanvasElement): void;
@@ -84,20 +115,20 @@ function radioChip(
   return { el: fs, set: (v) => inputs.forEach((i) => (i.checked = i.value === v)) };
 }
 
-export function createChooseScene(deps: ChooseDeps): ChooseScene {
+export function createChooseScene(deps: ChooseDeps, variant: ChooseVariant = MAPS_VARIANT): ChooseScene {
   const el = document.createElement("main");
   el.className = "scene scene-maps choose";
-  el.setAttribute("aria-labelledby", "choose-title");
+  el.setAttribute("aria-labelledby", variant.headingId);
   const heading = document.createElement("h1");
-  heading.id = "choose-title";
+  heading.id = variant.headingId;
   heading.tabIndex = -1;
-  heading.textContent = CHOOSE_TITLE;
+  heading.textContent = variant.title;
   const question = document.createElement("p");
   question.className = "choose-question";
-  question.textContent = CHOOSE_QUESTION;
+  question.textContent = variant.question;
   const eyebrow = document.createElement("p");
   eyebrow.className = "eyebrow choose-eyebrow";
-  eyebrow.textContent = "MAPS";
+  eyebrow.textContent = variant.eyebrow;
   const tablist = document.createElement("div");
   tablist.className = "map-tabs glass";
   tablist.setAttribute("role", "tablist");
@@ -108,13 +139,13 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   for (const g of GROUPS.filter((x) => shown.includes(x.id))) {
     const tab = document.createElement("button");
     tab.type = "button";
-    tab.id = `maps-tab-${g.id}`;
+    tab.id = `${variant.prefix}-tab-${g.id}`;
     tab.className = "map-tab";
     tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", `maps-panel-${g.id}`);
+    tab.setAttribute("aria-controls", `${variant.prefix}-panel-${g.id}`);
     tab.textContent = g.label;
     const panel = document.createElement("div");
-    panel.id = `maps-panel-${g.id}`;
+    panel.id = `${variant.prefix}-panel-${g.id}`;
     panel.className = "map-cards";
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", tab.id);
@@ -124,7 +155,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   }
   const grids = [...panels.values()];
   const maps = document.createElement("section");
-  maps.id = "maps";
+  maps.id = variant.prefix;
   maps.className = "choose-maps ground-line";
   maps.append(eyebrow, heading, question, tablist, ...grids);
   el.append(maps);
@@ -211,7 +242,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
     open.type = "button";
     open.className = "map-card-open";
     open.textContent = entry.name;
-    open.setAttribute("aria-label", `Open ${entry.name}`);
+    open.setAttribute("aria-label", variant.openLabel(entry.name));
     title.append(open);
     const desc = document.createElement("p");
     desc.className = "map-card-desc";
@@ -322,7 +353,7 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
         }
         count.textContent = data.countLabel;
       }
-      card.open.setAttribute("aria-label", `Open ${card.entry.name}, ${data.count} points`);
+      card.open.setAttribute("aria-label", `${variant.openLabel(card.entry.name)}, ${data.count} points`);
       card.open.disabled = false;
       card.status.hidden = true;
       card.label.textContent = cardCountLabel(card.entry.slug, data.points.length, data.edges.length);
@@ -369,11 +400,11 @@ export function createChooseScene(deps: ChooseDeps): ChooseScene {
   }
 
   return {
-    id: "maps",
+    id: variant.id,
     el,
     heading,
     h1: () => heading,
-    sections: () => sectionsFor("maps", { shownGroups: shown, steps: [], measured: null }),
+    sections: () => sectionsFor(variant.id, { shownGroups: shown, steps: [], measured: null }),
     onSections: () => {},
     onActive: (cb) => void activeCbs.push(cb),
     goTo(s: Section) {

@@ -333,7 +333,7 @@ main.screen.results
 
 ### Nav
 
-`navItems(home, isListed, codeArea)` returns, in order: `maps` "Maps" `#/maps`, `how` "How it works" `#/how`, `lab` "Lab" `#/map/<labTarget>/lab`, `code` "Code" `#/code` (only while `codeArea`), `measured` "What we measured" `#/results`. `NavPart` gains `"how"`.
+`navItems(labMap, codeArea)` (changed after the QA report: it used to take the Home_Store) returns, in order: `maps` "Maps" `#/maps`, `how` "How it works" `#/how`, `lab` "Lab" `#/map/<map>/lab` inside a map, else `#/lab` (the page "Choose a map for the lab", a fifth Content_Page `labpick`; experience spec, Requirement 28.3), `code` "Code" `#/code` (only while `codeArea`), `measured` "What we measured" `#/results`. `NavPart` gains `"how"`.
 
 `currentPart(route)`: `home` gives `null`; `how` gives `"how"`; `choose`, `map`, `run` and `results` give `"maps"`; `lab` gives `"lab"`; `code` gives `"code"`; `measured` gives `"measured"`. The Wordmark link gets `aria-current="page"` when the route is `home` and none otherwise.
 

@@ -30,7 +30,7 @@ export function joinNames(names: readonly string[]): string {
 }
 /** The long text, for wide screens. */
 export function announcementText(n: number = RULE_SLUGS.length): string {
-  return `${numberWord(n)} maps whose rule comes from real life: ${joinNames(ruleMapNames())}`;
+  return `${numberWord(n)} maps whose spacing follows a law or published guidelines: ${joinNames(ruleMapNames())}`;
 }
 /** The short text, for phones (640 px or less). */
 export function announcementShort(n: number = RULE_SLUGS.length): string {

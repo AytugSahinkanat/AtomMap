@@ -72,7 +72,8 @@ Worker to page:
 |---|---|
 | `{type: "stage_start", stage}` | A Boot_Stage begins: `python`, `braket`, `ahs`, `warmup`. |
 | `{type: "stage_done", stage, ms, detail}` | It finished; `ms` measured in the worker; `detail` holds what was read at runtime ("3.12.7 (pyodide 0.27.7)", "1.127.8", "2 atoms, 10 shots"). |
-| `{type: "ready", limits, loadMs}` | Boot done; `limits` read from `atommap.code.limits`. |
+| `{type: "ready", limits, loadMs}` | Boot done; `limits` read from `atommap.code.limits` (atoms, shots, steps, pulse_us, lines, line_chars). |
+| `{type: "line_cut", chars}` | A printed line passed `line_chars` (20,000): it was cut, once per Run; the page adds "Line cut after 20,000 characters." (3.5a). |
 | `{type: "boot_error", message}` | The worker could not start (Requirement 9.5). |
 | `{type: "out", lines}` | Printed lines, batched, until the line Limit; then one `{type: "cut"}`. |
 | `{type: "atoms", positions_um, freq, blockade_um}` | One per `show_atoms` call (the last one is drawn). |
@@ -126,6 +127,8 @@ The Limits:
 - **1,000 steps per Simulation**, Braket's default, so copied Braket code runs unchanged.
 - **A 4 µs pulse**, the examples' length. A longer pulse costs time (8 µs: up to 2.6x in the browser; 20 µs: about 6x natively), and Braket's local simulator allows up to 20 µs.
 - **2,000 printed lines per Run.**
+- **20,000 characters per printed line** (added after the QA report, where one 5,000,000-character line was kept whole). The examples and challenges print lines of under 100 characters, `str(["1010101010"] * 1000)` (1,000 shots of 10 atoms as text) is about 14,000 and `str(list(range(2000)))` about 10,000, so a normal print is never cut. The worker cuts in `printed`, the number comes from `LIMITS["line_chars"]`.
+- **Atoms closer than 4 µm** are not refused: the wrapper prints a plain note once per Run and hides Braket's raw warning (3.5b). Where 4 µm comes from: `physics.md`, `layout.MIN_SPACING_UM`, `braket.analog_hamiltonian_simulator.rydberg.constants.MIN_DISTANCE`.
 
 The Limit_Wrapper replaces `braket.devices.LocalSimulator.run` for the Run. For an AHS program it counts the filled sites of `program.register`, reads `shots` and `steps` (Braket's defaults when they are not given) and the pulse length (the last time point of every time series in the Hamiltonian), refuses a program over a Limit with `LimitError(sentence)` before the simulator starts, and adds 1 Simulation and its shots to the Run_Counts. `run_batch` raises `LimitError("Use run(...) here, one program at a time.")`. The wrapper also covers the Engine's own simulator call, so `atommap.api.run` in "Your own graph" is limited and counted the same way (the Engine simulates at most 10 atoms in one call, with a 4 µs pulse and 400 steps).
 
@@ -181,7 +184,7 @@ The first visit opens "Six atoms in a ring" at step 1: "This is the code area. H
 
 ### Errors
 
-`errors.explain(exc, code)` turns an exception into `{sentence, line, original}`: the line is the last traceback frame in `<your code>` (or the SyntaxError's line), the original is the traceback's last line. Sentences, for example: NameError "Python doesn't know the name `atom`. Check the spelling on line 12."; SyntaxError "Python can't read line 7. Look for a missing bracket, comma or colon."; IndentationError "The spaces at the start of line 9 don't match the lines around it."; TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError and ImportError each have one; any other error "Something went wrong on line N." A LimitError keeps its own sentence and shows no original line (it would repeat the sentence): the Output_Panel shows the sentence and the line only. An empty Run gets "Your code ran but printed nothing. Add print(...) to see values."
+`errors.explain(exc, code)` turns an exception into `{sentence, line, original}`: the line is the last traceback frame in `<your code>` (or the SyntaxError's line), the original is the traceback's last line. Sentences, for example: NameError "Python doesn't know the name `atom`. Check the spelling on line 12."; SyntaxError "Python can't read line 7. Look for a missing bracket, comma or colon."; IndentationError "The spaces at the start of line 9 don't match the lines around it."; TypeError, ValueError, AttributeError, IndexError, KeyError, ZeroDivisionError and ImportError each have one; any other error "Something went wrong on line N." Two have their own sentence (added after the QA report): `input()` (an EOFError, or the OSError [Errno 29] the browser gives, on a line of the visitor's code that calls `input(`) and "can't start new thread" (9.6); the original line stays under both. A Run's stdout is wrapped for the Run (`_LineTail`): if the last text written did not end a line, a newline is written when the Run ends, so the browser's whole-line stdout does not keep the rest for the next Run (9.7). A LimitError keeps its own sentence and shows no original line (it would repeat the sentence): the Output_Panel shows the sentence and the line only. An empty Run gets "Your code ran but printed nothing. Add print(...) to see values."
 
 ### The power screen and the boot terminal
 
@@ -253,6 +256,9 @@ For any sequence of Boot_Stage messages, `bootLines` shows a line only for a sta
 | A Python error in the code | The plain sentence with its line, the original under it (9.1); for a LimitError the sentence and the line only (9.3) |
 | A program over a Limit, or `run_batch` | Refused before it runs, with what to change (3.2, 3.3) |
 | More than 2,000 printed lines | The first 2,000 and "Output cut after 2,000 lines." (3.4) |
+| A printed line over 20,000 characters | Its first 20,000 characters and "Line cut after 20,000 characters." once (3.5a) |
+| Two atoms closer than 4 µm | A plain note once per Run, the simulation runs, no raw Braket warning (3.5b) |
+| A Run ends in the middle of a line | The line is ended, nothing is left for the next Run (9.7) |
 | A Run that takes long | The real elapsed time; Stop terminates the worker and starts a new one (2.5, 2.8) |
 | The Code_Worker cannot start | A plain message and "Try again" (9.5) |
 | localStorage missing, full or blocked | The Code_Area works, the code is forgotten on reload (4.4) |

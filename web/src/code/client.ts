@@ -11,6 +11,8 @@ export interface CodeLimits {
   steps: number;
   pulse_us: number;
   lines: number;
+  /** One printed line is cut after this many characters. */
+  line_chars: number;
 }
 
 export interface RunCountsMsg {
@@ -43,6 +45,7 @@ export type FromCodeWorker =
   | { type: "boot_error"; message: string }
   | { type: "out"; lines: string[] }
   | { type: "cut"; lines: number }
+  | { type: "line_cut"; chars: number }
   | { type: "atoms"; positions_um: [number, number][]; freq: number[] | null; blockade_um: number | null }
   | { type: "notice"; text: string }
   | { type: "check"; id: string; result: CheckResultMsg }

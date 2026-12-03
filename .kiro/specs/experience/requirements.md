@@ -25,7 +25,8 @@ Out of scope: accounts, a server, sharing results with other people, real hardwa
 - **Card_Chips**: The small setting controls inside a Map_Card (walls on or off, walking or straight line, r).
 - **How_To_Read**: The three short icon items of the Map_Scene that explain a dot, a line and the run.
 - **Container_Transform**: The transition in which the Card_Preview grows into the map box of the Map_Scene.
-- **Map_Entrance**: The short entrance played when a map is opened from outside the map flow without a Map_Card (see Requirement 4.7): a folded paper map draws itself with a magnifying glass and a map pin on it, and "OPENING " and the map's name settle in under it.
+- **Map_Entrance**: The short entrance played when a map is opened from outside the map flow without a Map_Card (see Requirement 4.7): a folded paper map draws itself and an amber map pin drops onto it (no magnifying glass), and "OPENING " and the map's name settle in under it.
+- **Lab_Choice_Page**: The Content_Page at `#/lab`, "Choose a map for the lab": the Maps_Page's tabs and cards, where a card opens that map's lab with the lab entrance. It is where every way into the lab goes that is not inside a map.
 - **Run_Number**: The Seed of a run as the visitor sees it, for example "Run #4821".
 - **Group**: A Tile part that one Simulator call runs, as in the engine spec (at most 10 Points).
 - **Shots_Event**: A new progress event with the repaired shots of one Simulator call: for each shot, the Points of the Group that are kept after repair.
@@ -77,7 +78,7 @@ Out of scope: accounts, a server, sharing results with other people, real hardwa
 - **Home_Store**: The localStorage entry `atommap.home.v1`: the Released_Maps with a finished run in this browser, the experiment cards done, the last map with a finished run, and the selected Map_Group.
 - **How_It_Works**: The section with four steps as tabs and, for each step, a Plate with Kadıköy drawn from real data. Changed by the pages spec: it is the body of the How_Page at `#/how`, not a section of the Choose_Scene.
 - **How_File**: The committed file `web/public/how-it-works.json`: one group of the measured Kadıköy run with Run_Number 1 (its points and their real frequencies), the picks of the four plans, their totals and their Quantum_Shares, recorded in the built site.
-- **Map_Group**: One of the three tabs of the maps section: "Real places", "Rules from real life" and "Your own".
+- **Map_Group**: One of the three tabs of the maps section: "Real places", "Spacing rules" and "Your own".
 - **Map_Tag**: The small label on a Map_Card: MEASURED, NEW, YOURS or DAILY. A Map_Tag is a label. A Card_Chip is a setting.
 - **Map_Switcher**: The menu behind the map's name in the Map_Scene and the Results_Scene, with the Released_Maps in their Map_Groups.
 - **Map_Opening**: The map drawing itself from its own data, from the centre outward, the first time a map opens in a visit.
@@ -181,7 +182,7 @@ This is an Engine prerequisite of Requirement 7. The Engine spec is updated by t
 5. WHEN an atom pick event arrives, THE picked Atom SHALL collapse into a locked Point with a pulse and its `removed` neighbours SHALL fade, and WHEN a rule pick arrives, THE Point SHALL lock with the short pulse of the ui spec.
 6. THE Run_Scene SHALL draw nothing that has no event behind it: no extra shots, no made-up frequencies, no halo for a Point that is not in the current Group.
 7. THE speed control and the skip button SHALL keep working, and skip SHALL end in the same final state as a full replay.
-8. WHERE `prefers-reduced-motion: reduce` is set, THE Run_Scene SHALL show the final state of each step at once: Atoms with their halos, the final glow and histogram, and the pick, with no sweep, flashes, pulses or fades.
+8. WHERE `prefers-reduced-motion: reduce` is set, THE Run_Scene SHALL NOT step round by round and SHALL have no "Next round" and no "Skip to the end". IT SHALL show only the status line of the run (text, no sweep, flashes, pulses or fades), and THE Results_Scene SHALL come when the run is done, with the same results as with normal motion (changed after the QA report, by the owner's decision).
 9. IF a Group has no Shots_Event (for example a cached Group), THEN THE Run_Scene SHALL show its frequencies without a Shot_Replay and say "results reused from an earlier step" in the status line.
 
 ### Requirement 8: Results scene
@@ -444,7 +445,10 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 #### Acceptance Criteria
 1. THE Top_Bar SHALL show the Brand_Mark, the Wordmark (Space Grotesk 500, about 21 px) and, on each Content_Page, the Tag_Line "SIMULATED ATOMS · REAL MAPS". THE Brand_Mark SHALL also be the site's `favicon.svg`. Changed by the pages spec (decision 29): the Tag_Line shows on the Home_Page, How_Page, Maps_Page and Measured_Page, not only on two pages. Changed by the look spec (Requirement 2): the Top_Bar is full width with a bottom line, 72 px (above 1440 px) or 64 px tall on the Content_Pages, and has a "Source ↗" link; the Tag_Line hides at 1180 px or less.
 2. THE Nav SHALL be a Glass pill with "Maps" (`#/maps`), "How it works" (`#/how`), "Lab", "Code" (only while CODE_AREA is on, Requirement 1.5 of the code spec) and "What we measured" (`#/results`). THE current part SHALL have `aria-current="page"`, and the Wordmark link (to `#/`) SHALL have it on the Home_Page. Changed by the pages spec (Requirement 9): the Maps link goes to its own page and no longer scrolls, and "How it works" is new.
-3. "Lab" (in the Nav and in the hero) SHALL open `#/map/<map>/lab`, where `<map>` is the last map with a finished run in this browser (Home_Store) if it is still a Released_Map, and the wifi hall otherwise.
+3. "Lab" SHALL open the lab of the map being looked at when the visitor is inside a map, and ask for a map first otherwise (the owner's decision of 2 December, after the QA report; it replaces "the last map with a finished run, else the wifi hall"):
+   - Inside a map (the Map_Scene, the Run_Scene, the Results_Scene or the lab itself; also Your map and Today's map; also before any run), the Nav's "Lab" SHALL open `#/map/<that map>/lab`.
+   - From anywhere else (the Nav on any other page, the footer "Lab", the home page's "Open the lab", the Path_Strip's lab card, a plain `#/lab` address), "Lab" SHALL open the Lab_Choice_Page. It has its own heading "Choose a map for the lab", the same look as the Maps_Page (tabs and cards), the side panel and the footer of the other pages; a card opens `#/map/<that map>/lab` with the lab entrance. The Home_Store's last map is no longer read for this.
+   - Escape, "Leave the lab" and the browser's back button keep working as before.
 4. WHEN the Lab opens without a run in this visit, IT SHALL open as its route does now (Requirement 15.1): no run shown, the readouts empty, the history saying "Each lab run adds a row here.", and the run button reading "Run" until the first Lab_Run. Nothing SHALL suggest that a run took place.
 5. ON the Map_Scene, the Run_Scene and the Results_Scene, THE Top_Bar SHALL keep the Scene_Steps, and those Scenes SHALL still fit 1366 x 768 (Requirement 21.1). THE Lab and the Code_Area SHALL keep their own bars. Changed by the look spec: the Top_Bar is the same on every Scene; on these Scenes it keeps its compact height and only its inner width differs.
 6. AT 375 px THE Nav SHALL be one row under the Wordmark. IF it does not fit, IT SHALL scroll sideways inside its pill, and the page SHALL not scroll sideways.
@@ -494,14 +498,14 @@ This replaces the Loading_Screen of the ui spec (its Requirement 1) in the norma
 ### Requirement 33: Map groups and map cards
 **User Story:** As a visitor, I want the maps sorted into a few kinds, so that I can find the real places, the rule-based maps and my own.
 #### Acceptance Criteria
-1. THE maps section SHALL have the eyebrow "MAPS", the heading "Choose a map" with the question line of Requirement 2.1, and a tab bar in a Glass pill with three Map_Groups: "Real places" (Kadıköy cafés, San Francisco bus stops, New York bike-share stations), "Rules from real life" (the wifi hall, and park trees and billboards once they are Released_Maps) and "Your own" (Your map, Today's map). THE labels SHALL be shown in capitals.
+1. THE maps section SHALL have the eyebrow "MAPS", the heading "Choose a map" with the question line of Requirement 2.1, and a tab bar in a Glass pill with three Map_Groups: "Real places" (Kadıköy cafés, San Francisco bus stops, New York bike-share stations), "Spacing rules" (the wifi hall, and park trees and billboards once they are Released_Maps) and "Your own" (Your map, Today's map). THE labels SHALL be shown in capitals.
 2. THE Map_Groups SHALL be real tabs (`role="tablist"`, the arrow keys). THE selected Map_Group SHALL be kept in the Home_Store. A Map_Group with no Released_Map SHALL not be shown.
 3. EACH Map_Card SHALL be a Surface with its Card_Preview on a Plate, its title in Space Grotesk 500, its Map_Tags and its one line. THE Map_Tags SHALL be MEASURED (teal) on the maps of the Results_Page (the wifi hall and Kadıköy), NEW (amber) on a map marked new in `scenes/maps.ts`, YOURS on Your map and DAILY on Today's map.
 4. THE Card_Chips, the notes of the US_Maps and the rest of Requirement 2 SHALL stay. Requirement 2.2 SHALL hold over all Map_Groups together.
 ### Requirement 34: The map switcher
 **User Story:** As a visitor on a map, I want to change to another map without going back to the first page, so that comparing maps is quick.
 #### Acceptance Criteria
-1. ON the Map_Scene and the Results_Scene, THE map's name in the side panel heading SHALL be a button that opens the Map_Switcher: the Released_Maps in their three Map_Groups, the current map marked.
+1. ON the Map_Scene and the Results_Scene, THE map's name in the side panel heading SHALL be a button that opens the Map_Switcher: the Released_Maps in their three Map_Groups, the current map marked. Each map SHALL carry the name of its card on the Maps_Page (the `name` of the one list of maps, not a second list of shorter names).
 2. CHOOSING a map SHALL open its Map_Scene with its Card_Chips as last set in this visit. Escape or a click outside SHALL close the menu and give the focus back to the button.
 3. ON the Run_Scene and in the Lab, THE map's name SHALL be plain text with no menu.
 4. THE Map_Switcher SHALL be operable by keyboard and SHALL say what it is ("Change the map").

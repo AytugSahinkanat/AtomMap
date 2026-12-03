@@ -81,7 +81,7 @@ Playback (`render/playback.ts`):
 - Only `competitor === "Hybrid"` events change the map. Events of the other three only update a plain-words status line ("Annealing + rules is running").
 - `frequencies` sets the glow target of the Tile's Points (glow level = frequency). `pick` locks the Point (small pulse) and fades `removed`. A pick with source `rule` is drawn as an outlined lock with a "rule" tag. A pick with source `annealing` (a single-Point Tile, not atom-informed) is a plain lock with no glow. `simulate` draws the dashed stitch outline of its Tile until the next `frequencies` event.
 - Skip sets the cursor to the end of the buffer, waits for `result`, and applies the final state without tweens. The end state equals the state after full playback (checked by a test).
-- `prefers-reduced-motion: reduce`: no rAF tweening, no glow transitions, no fades. The Run_Screen shows static steps: one state per Round with a "next round" button and the same skip button. Colours and shapes change at once.
+- `prefers-reduced-motion: reduce`: no rAF tweening, no glow transitions, no fades. The Run_Screen shows static steps: one state per Round with a "next round" button and the same skip button. Colours and shapes change at once. (Replaced on 3 dec 2026: with reduced motion the run goes straight to the results, see the experience spec.)
 - After the result arrives, the Round colours come from the selected Competitor's `rounds` and `five_ghz_only` in the result, not from the event stream. Atoms alone also shows the Points it left uncovered (`stats.gaps`).
 
 ### Plan_Selector

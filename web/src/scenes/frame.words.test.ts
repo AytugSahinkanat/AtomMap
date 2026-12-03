@@ -45,7 +45,7 @@ const texts = (): string[] => [
   CHOOSE_QUESTION,
   "Your path",
   ...OUTSIDE_LINKS.map((l) => l.label),
-  ...footerColumns(HOME, () => true, true).flatMap((c) => [c.title, ...c.links.map((l) => l.label)]),
+  ...footerColumns(true).flatMap((c) => [c.title, ...c.links.map((l) => l.label)]),
   ...MAP_SLUGS.flatMap((s) => [cardCountLabel(s, 1, 0), cardCountLabel(s, 323, 2096), cardCountLabel(s, 70, 1)]),
 ];
 

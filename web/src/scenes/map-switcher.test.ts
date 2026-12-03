@@ -33,7 +33,8 @@ describe("the groups of the popup (34.1)", () => {
     for (const g of switcherGroups(MAPS, "hall")) {
       for (const l of g.links) {
         expect(l.href).toBe(`#/map/${l.slug}`);
-        expect(l.label).toBe(MAPS.find((m) => m.slug === l.slug)!.shortName);
+        // The name on the card (the same field), not a second list.
+          expect(l.label).toBe(MAPS.find((m) => m.slug === l.slug)!.name);
       }
     }
   });
@@ -49,7 +50,7 @@ describe("the groups of the popup (34.1)", () => {
     expect(slugs).not.toContain("sf-bus");
     expect(slugs).not.toContain("nyc-bike");
     expect(switcherGroups([], "hall")).toEqual([]);
-    expect(switcherGroups([{ slug: "hall", group: "rules", shortName: "Wifi hall" }], "hall").map((g) => g.label)).toEqual(["Rules from real life"]);
+    expect(switcherGroups([{ slug: "hall", group: "rules", name: "Wifi hall" }], "hall").map((g) => g.label)).toEqual(["Spacing rules"]);
   });
 });
 
@@ -109,7 +110,7 @@ describe("where a map was opened from (34.2, Map_Opening)", () => {
 describe("the words", () => {
   it("the label and the popup texts use neutral words", () => {
     expect(SWITCHER_LABEL).toBe("Change the map");
-    const texts = [SWITCHER_LABEL, ...GROUPS.map((g) => g.label), ...MAPS.map((m) => m.shortName), "here"];
+    const texts = [SWITCHER_LABEL, ...GROUPS.map((g) => g.label), ...MAPS.map((m) => m.name), "here"];
     for (const t of texts) expect(problems(t), t).toEqual([]);
   });
 });

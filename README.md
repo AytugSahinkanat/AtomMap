@@ -29,8 +29,8 @@ On the two US maps the safe rules made every pick in our runs before the atoms g
 A visit goes through four steps:
 
 1. **Choose a map.**
-2. **Read the map.** A dot is a place you could pick, a line joins two that are too close. While the simulator loads you can **try it by hand**: click points to pick them, and the app counts your picks and shows clashes in red. On Today's map your best count and your streak stay in this browser.
-3. **Run.** The atoms appear for each group the simulator works on. You see the real shots replayed (an atom lights up when a shot kept it) and a bar chart of how often each atom was kept. Change the speed or skip to the end.
+2. **Read the map.** A dot is a place you could pick, a line joins two that are too close. While the simulator loads you can **try it by hand**: click points to pick them, and the app counts your picks and shows clashes in red. On Today's map your highest count and your streak stay in this browser.
+3. **Run.** The atoms appear for each group the simulator works on. You see the real shots replayed (an atom lights up when a shot kept it) and a bar chart of how often each atom was kept. Change the replay rate or skip to the end. With reduced motion on in your system there is no replay and no steps: the results come when the run is done.
 4. **Results.**
    - **The answer** in plain words, for example "Answer: you can pick 74 of these 323 cafés, with no two within a 150 m walk", with the plans that found it and the others' counts. "Show them on the map" draws that plan, "Show the list" names the points. This is the most found in that run. It is not proven to be the most possible.
    - **Scoreboard.** Four plans for the same map: atoms alone, atoms + rules (hybrid), annealing + rules and coin flip + rules, each with its quantum share (the percent of picks that came from the atoms). Click a card title to see that plan on the map.
@@ -38,7 +38,7 @@ A visit goes through four steps:
    - **Run numbers.** Each run has a number, for example "Run #4821". "Repeat this run" gives the same result, "Run again" tries a new number. One run proves nothing.
    - **Export** the plan on the map as CSV or GeoJSON.
 
-**The lab** ("Open the lab" on the results): change the run number, r, the shots per group and the share of top points the next atom pick is drawn from, then run again. Five short experiments set the controls for you, a history table keeps your lab runs, and "Copy request" gives you the exact request the engine got. Every lab result is labelled "Lab settings, not the measured defaults."
+**The lab** ("Open the lab" on the results): change the run number, r, the shots per group and the share of top points the next atom pick is drawn from, then run again. Five short experiments set the controls for you, a history table keeps your lab runs, and "Copy request" gives you the exact request the engine got. The Lab link in the top bar opens the lab of the map you are looking at, also before a run. From any other page it first asks "Choose a map for the lab". Every lab result is labelled as the app shows it, for example "Lab settings: shots 100, top group 40%. Not the measured defaults." (with the numbers of that run).
 
 ## How it works
 
@@ -76,7 +76,7 @@ The two US maps and Today's map have their own check, [`web/src/data/map-checks.
 
 ## Rule maps: park trees and billboards
 
-Two more maps take their rule from something people really have to follow. They are on the Maps page like the other maps (see [`.kiro/specs/rule-maps`](.kiro/specs/rule-maps)). In both, the real place comes from OpenStreetMap and the candidate points are placed by a script, and the map card says which is which.
+Two more maps use a spacing rule. Billboards use a state law (Minnesota). Park trees use a distance we chose, 10 m, inside two published street tree guidelines (see "Why 10 m" below). They are on the Maps page like the other maps (see [`.kiro/specs/rule-maps`](.kiro/specs/rule-maps)). In both, the real place comes from OpenStreetMap and the candidate points are placed by a script, and the map card says which is which.
 
 ### Park trees (Loring Park, Minneapolis)
 
@@ -158,7 +158,7 @@ Three examples show one idea each:
 
 Three challenges ask for a set of points with no two neighbours: Ring of seven, The tangled eight and No safe first pick. Press submit and the check does three things. It tests that your set is valid (no two neighbours), compares its size with the most possible, found by trying every subset, and reports how many simulations and shots your run used. A challenge counts as solved only when the set is valid, has the most points possible, and at least one simulation ran in the same run. The check tests that a simulation ran. It cannot tell whether your set came from its shots.
 
-Limits per simulation: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse. The time depends on where the atoms are, not only on how many there are. On our test laptop (Chromium 159, one machine) a 10-atom simulation took 5 to 33 s in the browser. The challenges as written took 1.0 to 1.1 s (Ring of seven), 4.7 s (The tangled eight) and 26 to 32 s (No safe first pick). With nothing else running, No safe first pick took 25.8 s, and the same code with every point 1.25 times farther out took 5.1 s. The runs are in [`web/scripts/code-challenge-times.json`](web/scripts/code-challenge-times.json) and in [`.kiro/specs/code/design.md`](.kiro/specs/code/design.md). These are waiting times on one laptop, not a speed comparison.
+Limits per simulation: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse. A run shows up to 2,000 lines, and one line is cut after 20,000 characters (the page says so). Two atoms closer than 4 µm still run, with a note: Braket's simulator checks for this, because real neutral-atom devices typically need at least 4 µm between atoms. The time depends on where the atoms are, not only on how many there are. On our test laptop (Chromium 159, one machine) a 10-atom simulation took 5 to 33 s in the browser. The challenges as written took 1.0 to 1.1 s (Ring of seven), 4.7 s (The tangled eight) and 26 to 32 s (No safe first pick). With nothing else running, No safe first pick took 25.8 s, and the same code with every point 1.25 times farther out took 5.1 s. The runs are in [`web/scripts/code-challenge-times.json`](web/scripts/code-challenge-times.json) and in [`.kiro/specs/code/design.md`](.kiro/specs/code/design.md). These are waiting times on one laptop, not a speed comparison.
 ## Build on AtomMap
 
 The engine is one Python package, [`engine/`](engine), and the web app runs the same code in the browser. You send it a request as JSON and get the four plans back as JSON.
@@ -253,12 +253,22 @@ Every command and example in this section was run once in this repository before
 
 ## Built with Kiro
 
-AtomMap was built spec first with [Kiro](https://kiro.dev):
+AtomMap was built spec first with [Kiro](https://kiro.dev). Counted from the files in the repository:
 
-- **Four specs** in [`.kiro/specs`](.kiro/specs), each with requirements, design and tasks: the engine, the UI, the explanation (tutor), and the experience (the scenes, the shot replay, trying it by hand, the daily map, the US maps, the answer and the lab).
-- **Six steering files** in [`.kiro/steering`](.kiro/steering): honesty, product, structure, tech, design and physics. `honesty.md` is always included.
-- **Two hooks** in [`.kiro/hooks`](.kiro/hooks): saving an engine file runs the fast engine tests, saving an explanation file runs its tests. Each run is logged.
-- **Property-based tests** with Hypothesis (engine) and fast-check (UI), plus checks on recorded real simulator runs.
+- **Eleven spec folders** in [`.kiro/specs`](.kiro/specs).
+  - Eight feature specs, each with requirements, design and tasks: `engine` (the Python engine), `ui` (the first web app), `tutor` (the fixed sentences that explain a run), `experience` (the scenes, the shot replay, trying it by hand, the daily map, the US maps, the answer and the lab), `pages` (home, how it works, maps and what we measured, with the side panel), `look` (fonts, colours and surfaces), `rule-maps` (park trees and billboards) and `code` (the code area).
+  - Three bug fix specs, each with a `bugfix.md`: `daily-map-point-count-fix` (the daily map must have 30 to 40 points), `lab-entrance-first-fix` (the lab entrance plays before the plain map shows) and `lab-details-from-outside-fix` (the lab shows the right r and note when opened from outside the flow). The last one has only its `bugfix.md`, no design or tasks.
+- **Six steering files** in [`.kiro/steering`](.kiro/steering):
+  - `honesty.md`: always included.
+  - `product.md`, `structure.md` and `tech.md`: no front matter, so Kiro includes them always.
+  - `design.md`: included when a file under `web/` is in play (`fileMatch`, `web/**`).
+  - `physics.md`: included when a file under `engine/` is in play (`fileMatch`, `engine/**/*`).
+- **Three hooks** in [`.kiro/hooks`](.kiro/hooks):
+  - `run-fast-tests.json`: after a save of an engine Python file, runs the fast engine tests (not the slow ones).
+  - `run-tutor-tests.json`: after a save of a file under `web/src/tutor`, runs the tutor tests.
+  - `run-web-tests.json`: after each spec task finishes, runs the whole web test suite.
+  - What the log shows: [`hook-runs.log`](.kiro/hooks/hook-runs.log) has 62 runs, all of the engine hook (47 passed, 15 failed), from 26 November to 1 December 2026. It has no run of the tutor hook and none of the web hook, so we have no log that these two ever ran.
+- **One custom agent**, `text-reviewer` in [`.kiro/agents`](.kiro/agents): read-only (it can read files, it cannot write or run commands). It checks the texts a visitor can read against the honesty rules and the word tests, and answers with a list.- **Property-based tests** with Hypothesis (engine) and fast-check (UI), plus checks on recorded real simulator runs.
 - **CI before every deploy** ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)): the web tests, a Playwright smoke test of the built site (it runs the wifi hall with normal and with reduced motion and checks that no request leaves the site), the fast engine tests and the map script tests. The site is deployed only when all of them pass.
 
 ## Run it locally
@@ -297,7 +307,7 @@ fixtures/          map data as committed files: wifi hall, Kadıköy cafés, the
 wheels/            self-hosted pinned Python wheels, served to Pyodide
 scripts/           build-time scripts, run by hand (fetch_place.py, fetch_pyodide.py, ...)
 .github/workflows/ the GitHub Pages deploy workflow
-.kiro/             steering/, specs/ (engine, ui, tutor, experience) and hooks/
+.kiro/             steering/ (6 files), specs/ (11 folders: 8 feature specs and 3 bug fix specs), hooks/ (3 hooks) and agents/ (the text-reviewer)
 ```
 
 All logic lives in `engine/`. `worker/` and `web/` hold no MIS algorithm. `pyodide/` is created by `npm run build` and is not committed.

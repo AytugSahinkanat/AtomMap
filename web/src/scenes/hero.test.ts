@@ -19,18 +19,18 @@ describe("hero texts (Requirement 29.2, 29.3)", () => {
 
 describe("hero buttons (Requirement 29.3; pages spec 5.3)", () => {
   it("Start with a map is a link to #/maps", () => {
-    expect(heroButtons("hall", false)[0]).toMatchObject({ id: "start", href: "#/maps" });
+    expect(heroButtons(false)[0]).toMatchObject({ id: "start", href: "#/maps" });
   });
   it("has no code link while CODE_AREA is off", () => {
-    const b = heroButtons("hall", false);
+    const b = heroButtons(false);
     expect(b.map((x) => x.label)).toEqual(["Start with a map", "Open the lab"]);
     expect(b.some((x) => x.href?.startsWith("#/code"))).toBe(false);
   });
-  it("adds the code link while it is on, and the lab link follows the map", () => {
-    const b = heroButtons("kadikoy", true);
+  it("adds the code link while it is on, and the lab link asks for a map", () => {
+    const b = heroButtons(true);
     expect(b.map((x) => x.label)).toEqual(["Start with a map", "Open the lab", "Write your own code"]);
     expect(b[0].kind).toBe("primary");
-    expect(b[1].href).toBe("#/map/kadikoy/lab");
+    expect(b[1].href).toBe("#/lab");
     expect(b[2].href).toBe("#/code");
   });
 });

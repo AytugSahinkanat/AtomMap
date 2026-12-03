@@ -1,4 +1,4 @@
-// The Map_Group tabs scroll the selected tab into the pill at 375 px, in real headless Chromium like
+// The Map_Group tabs scroll the selected tab into the pill at 320 px (at 375 px the shorter label "Spacing rules" fits without scrolling), in real headless Chromium like
 // map-switcher.dom.test.ts. If Chromium cannot start, the tests are skipped with a message.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
@@ -23,7 +23,7 @@ beforeAll(async () => {
     const base = server.resolvedUrls?.local[0];
     if (!base) throw new Error("no dev server url");
     browser = await chromium.launch();
-    page = await browser.newPage({ viewport: { width: 375, height: 667 } });
+    page = await browser.newPage({ viewport: { width: 320, height: 667 } });
     await page.route(`${base}harness.html`, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><html><head><meta name='viewport' content='width=device-width'></head><body></body></html>" }));
     await page.goto(`${base}harness.html`);
     await page.addScriptTag({ type: "module", content: HARNESS });
@@ -73,7 +73,7 @@ const measure = (p: Page) =>
     };
   });
 
-describe("Map_Group tabs at 375 px (real Chromium)", () => {
+describe("Map_Group tabs at 320 px (real Chromium)", () => {
   it("ArrowRight twice scrolls the pill so Your own is whole, and the page stays", async (ctx) => {
     const p = need(ctx);
     await p.emulateMedia({ reducedMotion: "no-preference" });

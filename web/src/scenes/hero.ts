@@ -4,9 +4,6 @@
 // atom (Requirement 30) is wired here, with its state in `hero/follow.ts`. Text is set with textContent only.
 
 import { CODE_AREA } from "../settings";
-import { browserHome, loadHome } from "../home/store";
-import type { MapSlug } from "./router";
-import { labTarget } from "./top-bar";
 import { createGlowSprites, glowLevel } from "../render/sprites";
 import { layoutAtoms } from "../code/atom-picture";
 import { frame, heroCaption, lines, loadHeroShots, type HeroShots } from "../hero/replay";
@@ -38,10 +35,10 @@ export interface HeroButton {
 }
 
 /** The buttons, in order. "Write your own code" is only there while CODE_AREA is on. */
-export function heroButtons(labMap: MapSlug, codeArea: boolean): HeroButton[] {
+export function heroButtons(codeArea: boolean): HeroButton[] {
   const list: HeroButton[] = [
     { id: "start", label: "Start with a map", kind: "primary", href: "#/maps" },
-    { id: "lab", label: "Open the lab", kind: "secondary", href: `#/map/${labMap}/lab` },
+    { id: "lab", label: "Open the lab", kind: "secondary", href: "#/lab" },
   ];
   if (codeArea) list.push({ id: "code", label: "Write your own code", kind: "secondary", href: "#/code" });
   return list;
@@ -515,8 +512,6 @@ export interface Hero {
   /** The Plate. `mount` holds the Hero_Ring. */
   plate: HTMLElement;
   mount: HTMLElement;
-  /** Read the Home_Store again (the Lab link follows the last map). */
-  refresh(): void;
   /** The hero title, the Page_Heading of the Home_Page. */
   title: HTMLElement;
   /** Pause (false) or resume (true) the replay without touching a pause the visitor made. */
@@ -555,14 +550,12 @@ export function createHero(opts: HeroOptions): Hero {
 
   const buttons = document.createElement("div");
   buttons.className = "hero-buttons";
-  let labLink: HTMLAnchorElement | null = null;
-  for (const b of heroButtons("hall", codeArea)) {
+  for (const b of heroButtons(codeArea)) {
     const cls = b.kind === "primary" ? "btn-primary" : "btn-secondary";
     const a = document.createElement("a");
     a.className = `${cls} hero-btn`;
     a.href = b.href;
     a.textContent = b.label;
-    if (b.id === "lab") labLink = a;
     buttons.append(a);
   }
   const note = document.createElement("p");
@@ -594,10 +587,5 @@ export function createHero(opts: HeroOptions): Hero {
 
   el.append(left, right);
 
-  function refresh(): void {
-    const target = labTarget(loadHome(browserHome()), opts.isListed);
-    if (labLink) labLink.href = `#/map/${target}/lab`;
-  }
-  refresh();
-  return { el, plate, mount, refresh, title, setActive: (on) => ring.setActive(on) };
+  return { el, plate, mount, title, setActive: (on) => ring.setActive(on) };
 }

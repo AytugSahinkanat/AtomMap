@@ -35,11 +35,35 @@ def original_line(exc: BaseException) -> str:
     return lines[-1] if lines else type(exc).__name__
 
 
-def _sentence(exc: BaseException, n: Optional[int]) -> str:
+#: The browser's Python has no keyboard: input() ends in OSError [Errno 29] (EIO), or EOFError natively.
+INPUT_SENTENCE = (
+    "This browser Python can't ask for typed input. "
+    "Put the value in the code instead, like name = \"Ada\"."
+)
+THREAD_SENTENCE = "This browser Python runs on one thread, so it can't start a new one."
+_EIO = 29  # errno 29 in the browser's Python (Emscripten), where input() has no stdin to read
+
+
+def _line_text(code: str, n: Optional[int]) -> str:
+    lines = code.splitlines()
+    return lines[n - 1] if n and 0 < n <= len(lines) else ""
+
+
+def _is_input_error(exc: BaseException, n: Optional[int], code: str) -> bool:
+    """input() failed: the error is the lack of a stdin, and the line of the visitor's code calls input(."""
+    no_stdin = isinstance(exc, EOFError) or (isinstance(exc, OSError) and exc.errno in (_EIO, None))
+    return no_stdin and "input(" in _line_text(code, n)
+
+
+def _sentence(exc: BaseException, n: Optional[int], code: str = "") -> str:
     on = f" on line {n}" if n else ""
     at = f"line {n}" if n else "a line"
     if isinstance(exc, LimitError):
         return exc.sentence
+    if _is_input_error(exc, n, code):
+        return INPUT_SENTENCE
+    if isinstance(exc, RuntimeError) and str(exc) == "can't start new thread":
+        return THREAD_SENTENCE
     if isinstance(exc, NameError) and getattr(exc, "name", None):
         check = f" Check the spelling on line {n}." if n else " Check the spelling."
         return f"Python doesn't know the name `{exc.name}`.{check}"
@@ -81,4 +105,4 @@ def explain(exc: BaseException, code: str = "") -> dict[str, Any]:
     n = user_line(exc)
     # A LimitError's sentence already says everything: no original line under it (Requirement 9.3).
     original = "" if isinstance(exc, LimitError) else original_line(exc)
-    return {"sentence": _sentence(exc, n), "line": n, "original": original}
+    return {"sentence": _sentence(exc, n, code), "line": n, "original": original}

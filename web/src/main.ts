@@ -10,7 +10,7 @@ import { applyLoadProgress, onFinished, state, update } from "./state";
 import { plainError } from "./screens/loading";
 import { createMapScreen, type FlowScene, type MapScreen } from "./screens/map";
 import { createMeasuredPage } from "./screens/results";
-import { createChooseScene } from "./scenes/choose";
+import { createChooseScene, LAB_VARIANT } from "./scenes/choose";
 import { createHomePage } from "./scenes/home-page";
 import { createHowPage } from "./scenes/how-page";
 import type { ContentPage } from "./scenes/content-page";
@@ -119,6 +119,16 @@ const pages: Record<PageId, ContentPage> = {
   home: createHomePage(),
   how: createHowPage(),
   maps: choose,
+  // The page "Choose a map for the lab": a card opens that map's lab with the lab entrance.
+  labpick: createChooseScene(
+    {
+      onOpen: (slug) => {
+        if (stage.locked) return;
+        location.hash = formatRoute({ scene: "lab", map: slug });
+      },
+    },
+    LAB_VARIANT,
+  ),
   measured: createMeasuredPage(),
 };
 const host = createPageHost({
@@ -370,9 +380,9 @@ async function route(): Promise<void> {
   const resolved = resolveRoute(hash, isListed);
   const r = resolved.route;
   // A Map_Switcher choice that did not lead to a map (the address went elsewhere) is dropped.
-  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "measured" || r.scene === "code") clearSwitcherChoice();
+  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "labpick" || r.scene === "measured" || r.scene === "code") clearSwitcherChoice();
   // Page_Ground (Requirement 27): only the Choose_Scene and the Results_Page have it.
-  if (r.scene !== "home" && r.scene !== "how" && r.scene !== "choose" && r.scene !== "measured") document.documentElement.classList.remove("ground");
+  if (r.scene !== "home" && r.scene !== "how" && r.scene !== "choose" && r.scene !== "labpick" && r.scene !== "measured") document.documentElement.classList.remove("ground");
   if (r.scene === "code") {
     await showCode(r.item);
     return;
@@ -385,7 +395,7 @@ async function route(): Promise<void> {
     ensureFlow();
   }
   mountApp();
-  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "measured") {
+  if (r.scene === "home" || r.scene === "how" || r.scene === "choose" || r.scene === "labpick" || r.scene === "measured") {
     if (resolved.canonical !== null) replaceHash(resolved.canonical);
     const id: PageId = r.scene === "choose" ? "maps" : r.scene;
     if (top === "page") {

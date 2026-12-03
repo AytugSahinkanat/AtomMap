@@ -93,7 +93,7 @@ describe("streak", () => {
   it("the card line shows the largest count of today and the streak", () => {
     let p = recordDaily(emptyProgress(), "2026-12-04", 2);
     p = recordDaily(p, "2026-12-04", 1); // a later pick with a clash: the card keeps 2
-    expect(progressLine(p, "2026-12-04")).toBe("Your best today: 2. 1-day streak.");
+    expect(progressLine(p, "2026-12-04")).toBe("Your highest today: 2. 1-day streak.");
     for (const w of ["beat", "win", "winner", "won", "lose", "lost", "better", "worse"]) expect(progressLine(p, "2026-12-04")!.toLowerCase().split(/[^a-z]+/)).not.toContain(w);
     expect(progressLine(recordDaily(emptyProgress(), "2026-12-04", 0), "2026-12-04")).toBe("1-day streak.");
     expect(progressLine(emptyProgress(), "2026-12-04")).toBeNull();

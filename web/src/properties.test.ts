@@ -28,6 +28,7 @@ const routeArb: fc.Arbitrary<Route> = fc.oneof(
   fc.constant<Route>({ scene: "home" }),
   fc.constant<Route>({ scene: "how" }),
   fc.constant<Route>({ scene: "choose" }),
+  fc.constant<Route>({ scene: "labpick" }),
   fc.constant<Route>({ scene: "measured" }),
   fc.record({
     scene: fc.constantFrom("map" as const, "run" as const, "results" as const, "lab" as const),

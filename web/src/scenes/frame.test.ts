@@ -66,7 +66,7 @@ describe("outside links: one list", () => {
 });
 
 describe("footer columns", () => {
-  const cols = footerColumns(HOME, all, true);
+  const cols = footerColumns(true);
   it("has Explore, Learn and Project with the texts of the design", () => {
     expect(cols.map((c) => c.title)).toEqual(["Explore", "Learn", "Project"]);
     expect(cols[0].links.map((l) => l.label)).toEqual(["Maps", "How it works", "Lab", "Code", "What we measured"]);
@@ -80,13 +80,13 @@ describe("footer columns", () => {
   });
   it("Explore has the hrefs and the on/off rules of the Nav", () => {
     for (const codeArea of [true, false]) {
-      const nav = navItems(HOME, all, codeArea).map((n) => [n.label, n.href]);
-      const explore = footerColumns(HOME, all, codeArea)[0].links.map((l) => [l.label, l.href]);
+      const nav = navItems(null, codeArea).map((n) => [n.label, n.href]);
+      const explore = footerColumns(codeArea)[0].links.map((l) => [l.label, l.href]);
       expect(explore).toEqual(nav);
     }
-    expect(footerColumns(HOME, all, false)[0].links.map((l) => l.label)).not.toContain("Code");
-    // The Lab link follows the last map, as in the Nav.
-    expect(footerColumns({ lastMap: "kadikoy" }, all, true)[0].links[2].href).toBe("#/map/kadikoy/lab");
+    expect(footerColumns(false)[0].links.map((l) => l.label)).not.toContain("Code");
+    // The footer is on the pages only, so its Lab link goes to the page "Choose a map for the lab".
+    expect(footerColumns(true)[0].links[2].href).toBe("#/lab");
   });
   it("every outside href is in the one list and every inside href is a route the router knows", () => {
     const listed = new Set(OUTSIDE_LINKS.map((l) => l.href));
@@ -101,7 +101,7 @@ describe("footer columns", () => {
         }
       }
     }
-    const nav = navItems(HOME, all, true);
+    const nav = navItems(null, true);
     for (const n of nav) expect(formatRoute(parseRoute(n.href, true))).toBe(n.href);
   });
 });
@@ -116,7 +116,7 @@ describe("the announcement", () => {
   });
   it("has the texts of the design, with the count word computed", () => {
     expect(numberWord(RULE_SLUGS.length)).toBe("Two");
-    expect(announcementText()).toBe("Two maps whose rule comes from real life: park trees and billboards");
+    expect(announcementText()).toBe("Two maps whose spacing follows a law or published guidelines: park trees and billboards");
     expect(announcementShort()).toBe("Two new rule maps");
   });
 });
@@ -130,7 +130,7 @@ describe("the announcement names its maps from the rule maps", () => {
     const text = announcementText();
     for (const n of ruleMapNames()) expect(text, n).toContain(n);
     expect(text.endsWith(`: ${joinNames(ruleMapNames())}`)).toBe(true);
-    expect(text).toBe("Two maps whose rule comes from real life: park trees and billboards");
+    expect(text).toBe("Two maps whose spacing follows a law or published guidelines: park trees and billboards");
   });
   it("joins one, two and three names the plain way", () => {
     expect(joinNames(["a"])).toBe("a");

@@ -4,8 +4,8 @@
 import { browserStore, loadStore } from "../code/store";
 import { CHALLENGE_IDS } from "../code/items";
 import { CODE_AREA } from "../settings";
+import { LAB_PICK_HASH } from "./router";
 import { browserHome, loadHome, pathCounts, type PathCounts } from "../home/store";
-import { labTarget } from "./top-bar";
 
 export interface StripCard {
   step: 1 | 2 | 3;
@@ -101,7 +101,7 @@ export function createPathStrip(opts: PathStripOptions): PathStrip {
       }
     }
     const counts = pathCounts(home, listed, solved, codeArea);
-    const cards = stripCards(counts, `#/map/${labTarget(home, (s) => listed.includes(s))}/lab`);
+    const cards = stripCards(counts, LAB_PICK_HASH);
     list.replaceChildren(
       ...cards.map((c) => {
         const li = document.createElement("li");

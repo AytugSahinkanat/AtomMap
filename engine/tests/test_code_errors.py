@@ -85,3 +85,42 @@ def test_submit_on_an_example_says_to_open_a_challenge():
     limits.uninstall()
     assert out["ok"] is True
     assert msgs == [{"type": "notice", "text": "Open a challenge to submit an answer."}]
+
+
+# --- plain messages for input() and threads (QA findings 4 and 5); the raw Python error stays under them ---
+INPUT_SENTENCE = "This browser Python can't ask for typed input. Put the value in the code instead, like name = \"Ada\"."
+
+
+def test_input_gets_its_own_sentence_and_keeps_the_raw_error(monkeypatch):
+    class NoStdin:
+        def readline(self, *a):
+            raise OSError(29, "I/O error")
+
+    monkeypatch.setattr("sys.stdin", NoStdin())
+    out = run("name = input('name? ')\n")
+    assert out["error"]["sentence"] == INPUT_SENTENCE
+    assert out["error"]["line"] == 1
+    assert out["error"]["original"] == "OSError: [Errno 29] I/O error"
+
+
+def test_input_at_the_end_of_a_stream_gets_the_same_sentence(monkeypatch):
+    import io
+
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    out = run("x = 1\nname = input()\n")
+    assert out["error"]["sentence"] == INPUT_SENTENCE
+    assert out["error"]["line"] == 2
+    assert out["error"]["original"].startswith("EOFError")
+
+
+def test_an_os_error_that_is_not_input_keeps_the_generic_sentence():
+    out = run("open('no-such-file.txt')\n")
+    assert out["error"]["sentence"] == "Something went wrong on line 1."
+    assert out["error"]["original"].startswith("FileNotFoundError")
+
+
+def test_the_thread_error_gets_its_own_sentence_and_keeps_the_raw_error():
+    out = run("raise RuntimeError(\"can't start new thread\")\n")
+    assert out["error"]["sentence"] == "This browser Python runs on one thread, so it can't start a new one."
+    assert out["error"]["original"] == "RuntimeError: can't start new thread"
+    assert run("raise RuntimeError('boom')\n")["error"]["sentence"] == "Something went wrong on line 1."

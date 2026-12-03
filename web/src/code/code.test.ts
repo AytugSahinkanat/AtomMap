@@ -259,11 +259,12 @@ describe("the Editor's keys", () => {
 });
 
 describe("the messages", () => {
-  const limits = { atoms: 10, shots: 1000, steps: 1000, pulse_us: 4e-6 * 1e6, lines: 2000 };
+  const limits = { atoms: 10, shots: 1000, steps: 1000, pulse_us: 4e-6 * 1e6, lines: 2000, line_chars: 20000 };
   it("say the Limits from the worker in plain words", () => {
     expect(MSG.limitsLine(limits)).toBe("limits: 10 atoms, 1,000 shots, 1,000 steps, 4 µs per simulation");
     expect(MSG.limitsNote(limits)).toContain("On our test laptop a 10-atom simulation took 5 to 33 s in the browser, depending on where the atoms are.");
     expect(MSG.cutText(2000)).toBe("Output cut after 2,000 lines.");
+    expect(MSG.lineCutText(20000)).toBe("Line cut after 20,000 characters.");
   });
   it("count simulations and shots", () => {
     expect(MSG.countsText({ simulations: 1, shots: 100 })).toBe("Atoms used: 1 simulation, 100 shots.");
@@ -288,7 +289,7 @@ function problems(text: string): string[] {
 
 describe("every text of the code area follows the word rules", () => {
   it("the Guides, the Words_List, the Items and the messages", () => {
-    const limits = { atoms: 10, shots: 1000, steps: 1000, pulse_us: 4, lines: 2000 };
+    const limits = { atoms: 10, shots: 1000, steps: 1000, pulse_us: 4, lines: 2000, line_chars: 20000 };
     const texts = [
       ...Object.values(GUIDES).flatMap((steps) => steps.map((s) => s.text)),
       ...WORDS.flatMap((w) => [w.term, w.text]),

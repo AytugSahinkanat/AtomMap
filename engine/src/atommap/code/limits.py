@@ -12,6 +12,8 @@ the code is the visitor's own and runs only in their own browser.
 
 from __future__ import annotations
 
+import math
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,6 +22,13 @@ MAX_SHOTS = 1000
 MAX_STEPS = 1000
 MAX_PULSE_S = 4e-6
 MAX_LINES = 2000
+#: One printed line is cut after this many characters. Normal prints are far shorter (the examples and
+#: challenges print under 100); a list of 2,000 whole numbers is about 10,000.
+MAX_LINE_CHARS = 20_000
+#: Closest two atoms may be on a real neutral-atom device, in metres. The same 4 µm as steering/physics.md
+#: ("Atoms are at least 4 µm apart"), layout.MIN_SPACING_UM and Braket's local simulator
+#: (braket.analog_hamiltonian_simulator.rydberg.constants.MIN_DISTANCE = 4e-6).
+MIN_SPACING_M = 4e-6
 #: Braket's local AHS simulator: steps when the call gives none.
 DEFAULT_STEPS = 1000
 
@@ -29,6 +38,7 @@ LIMITS = {
     "steps": MAX_STEPS,
     "pulse_us": MAX_PULSE_S * 1e6,
     "lines": MAX_LINES,
+    "line_chars": MAX_LINE_CHARS,
 }
 
 
@@ -46,6 +56,8 @@ class RunCounts:
 
     simulations: int = 0
     shots: int = 0
+    #: True once the "atoms closer than 4 µm" note is printed in this Run (not part of the counts).
+    spacing_noted: bool = False
 
     def as_dict(self) -> dict[str, int]:
         return {"simulations": self.simulations, "shots": self.shots}
@@ -59,6 +71,32 @@ def _filled_atoms(program: Any) -> int:
     from braket.ahs.atom_arrangement import SiteType
 
     return sum(1 for site in program.register if site.site_type == SiteType.FILLED)
+
+
+def closest_atoms_m(program: Any) -> float | None:
+    """The smallest distance between two filled atoms of the program, in metres, or None with fewer than two."""
+    from braket.ahs.atom_arrangement import SiteType
+
+    sites = [
+        (float(site.coordinate[0]), float(site.coordinate[1]))
+        for site in program.register
+        if site.site_type == SiteType.FILLED
+    ]
+    best: float | None = None
+    for i, a in enumerate(sites):
+        for b in sites[i + 1 :]:
+            d = math.hypot(a[0] - b[0], a[1] - b[1])
+            best = d if best is None or d < best else best
+    return best
+
+
+def spacing_note() -> str:
+    """The plain note for two atoms closer than 4 µm. It says only what the repo backs: Braket checks for it."""
+    return (
+        f"Atoms closer than {MIN_SPACING_M * 1e6:g} µm: Braket's simulator checks for this, because real "
+        f"neutral-atom devices typically need at least {MIN_SPACING_M * 1e6:g} µm between atoms. "
+        "The simulation still runs."
+    )
 
 
 def pulse_length_s(program: Any) -> float:
@@ -128,6 +166,15 @@ def install(counts: RunCounts) -> None:
             check_program(task_specification, shots, steps)
             counts.simulations += 1
             counts.shots += shots
+            closest = closest_atoms_m(task_specification)
+            if closest is not None and closest < MIN_SPACING_M * (1 - 1e-9):
+                # Braket would warn with a path inside its package; the note says the same in plain words, once per Run.
+                if not counts.spacing_noted:
+                    counts.spacing_noted = True
+                    print(spacing_note())
+                with warnings.catch_warnings():
+                    warnings.filterwarnings("ignore", message=".*are too close.*")
+                    return original(self, task_specification, shots, *args, **kwargs)
         return original(self, task_specification, shots, *args, **kwargs)
 
     def run_batch(self, *args, **kwargs):

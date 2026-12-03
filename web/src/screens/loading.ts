@@ -6,7 +6,7 @@ export const STAGE_SENTENCES: Record<LoadStage, string> = {
   engine: "Loading the AtomMap engine.",
   packages: "Loading a quantum simulator into your browser.",
   boot: "Getting the simulator ready.",
-  warmup: "Running a tiny test so the first run is quick.",
+  warmup: "Running a tiny test so the simulator is warm before your first run.",
 };
 
 export function stageSentence(stage: LoadStage | null): string {

@@ -30,7 +30,7 @@ export interface SwitcherGroup {
  * with no passing Map_Check is not in them), in the fixed group order, a group with none left out.
  */
 export function switcherGroups(
-  entries: readonly Pick<MapEntry, "slug" | "group" | "shortName">[],
+  entries: readonly Pick<MapEntry, "slug" | "group" | "name">[],
   current: MapSlug,
 ): SwitcherGroup[] {
   return GROUPS.map((g) => ({
@@ -38,7 +38,7 @@ export function switcherGroups(
     label: g.label,
     links: entries
       .filter((e) => e.group === g.id)
-      .map((e) => ({ slug: e.slug, label: e.shortName, href: formatRoute({ scene: "map", map: e.slug }), current: e.slug === current })),
+      .map((e) => ({ slug: e.slug, label: e.name, href: formatRoute({ scene: "map", map: e.slug }), current: e.slug === current })),
   })).filter((g) => g.links.length > 0);
 }
 
@@ -101,7 +101,7 @@ export interface MapSwitcherDeps {
   /** The heading that holds the map's name. It stays the Scene heading the stage focuses. */
   heading: HTMLElement;
   /** The Released_Maps now (the maps with a card). */
-  entries(): readonly Pick<MapEntry, "slug" | "group" | "shortName">[];
+  entries(): readonly Pick<MapEntry, "slug" | "group" | "name">[];
   /** True while a transition runs: a link is then ignored. */
   locked?(): boolean;
 }

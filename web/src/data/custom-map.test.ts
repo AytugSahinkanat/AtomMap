@@ -16,6 +16,25 @@ function bad(text: string, kind: "csv" | "geojson" = "csv", limit = LIMIT): stri
   return r.reason;
 }
 
+describe("a file that is not text", () => {
+  const SENTENCE = "This file isn't a text file. Use a CSV or GeoJSON file.";
+  it("says so in one sentence, without the raw characters", () => {
+    // What a PNG becomes when a browser reads it as UTF-8: a replacement character, then control characters.
+    const png = "\uFFFDPNG\r\n\u001A\n\u0000\u0000\u0000\rIHDR\u0000";
+    for (const kind of ["csv", "geojson"] as const) {
+      const reason = bad(png, kind);
+      expect(reason).toBe(SENTENCE);
+      expect(reason).not.toContain("\uFFFD");
+      expect(reason).not.toContain("PNG");
+    }
+    expect(bad("PK\u0003\u0004\u0000\u0000", "csv")).toBe(SENTENCE);
+  });
+  it("keeps the other messages for text, also with a tab or an odd name in the first line", () => {
+    expect(bad("name\tlat\tlon\na\t1\t2")).toContain("The first line must name the columns id, x and y.");
+    expect(bad("hello world")).toContain("The first line must name the columns");
+    expect(good("id,x,y\na,1,2")).toHaveLength(1);
+  });
+});
 describe("CSV: good files", () => {
   it("reads comma separated values", () => {
     expect(good("id,x,y\na,1,2\nb,3.5,-4.25\n")).toEqual([

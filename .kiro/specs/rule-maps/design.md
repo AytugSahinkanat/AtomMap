@@ -1,6 +1,6 @@
 # Design Document: Rule maps
 ## Overview
-Two Place maps whose edges come from a real rule: Park_Trees (no two trees closer than 10 m) and Billboards (Minnesota Statutes 173.16, subd. 4(b)(1)). Each has the same path as the other built-in maps: a fetch script and a seeded generator, committed fixtures with the OpenStreetMap attribution, a Rule_Map_Check, ten measured runs in `results.json`, the Results_Page and the README. Both sit in the "Rules from real life" Map_Group next to the wifi hall (experience spec, Requirement 33) and get the Map_Opening (experience spec, Requirement 35) like every map.
+Two Place maps whose edges come from a real rule: Park_Trees (no two trees closer than 10 m) and Billboards (Minnesota Statutes 173.16, subd. 4(b)(1)). Each has the same path as the other built-in maps: a fetch script and a seeded generator, committed fixtures with the OpenStreetMap attribution, a Rule_Map_Check, ten measured runs in `results.json`, the Results_Page and the README. Both sit in the "Spacing rules" Map_Group next to the wifi hall (experience spec, Requirement 33) and get the Map_Opening (experience spec, Requirement 35) like every map.
 Principles:
 - **The ground is real, the candidates are placed by a script, and the card says which is which.**
 - **The edges follow the rule exactly**, including where the rule is stricter than distance (Billboards joins only sites on the same Carriageway).
@@ -174,7 +174,7 @@ Running each generator on its committed Ground_File gives its committed fixture 
 - **pytest, offline** (`scripts/test_rule_maps.py`, in CI next to `test_fetch_place.py`): Properties 1 and 2 with hypothesis on small hand-made grounds (at least 100 examples each), the example networks of Requirement 11.2 (two directions, a second freeway, a shared stretch, a ramp, two sites 20 m apart across the median that are not joined), Property 3 on the committed files, the fixture shapes.
 - **vitest:** the two loaders, the card texts and counts from the fixtures, the Map_Caption numbers, `ruleListed` with RULE_MAPS off and on and the check missing, stale or slow, `atomsNotNeededNote` keeping the US texts word for word, the word tests over every new text.
 - **smoke** (a build with `VITE_RULE_MAPS=1`): open both maps, run Park_Trees, four cards, 0 requests to another origin. In a build without it, the smoke test says it skipped this part.
-- **layout check:** both maps at 1366 x 768 and 375 px, with their cards in the "Rules from real life" group and the Billboards note.
+- **layout check:** both maps at 1366 x 768 and 375 px, with their cards in the "Spacing rules" group and the Billboards note.
 - **record-results --check** (by hand): all 50 runs.
 ## Open questions and decisions
 Decided by the owner after the review:

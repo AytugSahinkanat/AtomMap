@@ -1,12 +1,10 @@
 // The footer of the four Content_Pages (look spec, Requirement 5). The columns are a pure model
 // (tested natively); the DOM is built with textContent only. Explore comes from `navItems`, so it can
 // not drift from the Nav. Outside links come from the one list in links.ts.
-import { browserHome, loadHome, type HomeStore } from "../home/store";
 import { CODE_AREA } from "../settings";
 import { CHOOSE_QUESTION } from "./choose";
 import { COPYRIGHT_YEAR, OUTSIDE_LINKS, outsideAnchor, outsideLink, type OutsideId } from "./links";
 import { brandMark, navItems, WORDMARK } from "./top-bar";
-import { isMapSlug } from "./router";
 
 export interface FooterLink {
   label: string;
@@ -31,15 +29,11 @@ function out(id: OutsideId): FooterLink {
 }
 
 /** The three link columns, in order. Explore follows the Nav (Code only while the build has the code area on). */
-export function footerColumns(
-  home: Pick<HomeStore, "lastMap">,
-  isListed: (slug: string) => boolean,
-  codeArea: boolean,
-): FooterColumn[] {
+export function footerColumns(codeArea: boolean): FooterColumn[] {
   return [
     {
       title: "Explore",
-      links: navItems(home, isListed, codeArea).map((n) => ({ label: n.label, href: n.href, outside: false })),
+      links: navItems(null, codeArea).map((n) => ({ label: n.label, href: n.href, outside: false })),
     },
     {
       title: "Learn",
@@ -102,9 +96,8 @@ export function createFooter(opts: FooterOptions): Footer {
   el.append(inner, bottom);
 
   function refresh(): void {
-    const home = loadHome(browserHome());
     cols.replaceChildren(
-      ...footerColumns(home, (s) => isMapSlug(s) && opts.isListed(s), codeArea).map((c) => {
+      ...footerColumns(codeArea).map((c) => {
         const nav = document.createElement("nav");
         nav.className = "footer-col";
         nav.setAttribute("aria-label", c.title);

@@ -66,6 +66,9 @@ export function cutText(lines: number): string {
   return `Output cut after ${int(lines)} lines.`;
 }
 
+export function lineCutText(chars: number): string {
+  return `Line cut after ${int(chars)} characters.`;
+}
 function plural(n: number, one: string, many: string): string {
   return `${int(n)} ${n === 1 ? one : many}`;
 }

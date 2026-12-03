@@ -114,7 +114,7 @@ export function progressLine(p: Progress, today: string): string | null {
   const parts: string[] = [];
   // A run alone marks the day with 0: no hand count to show then.
   // The largest Valid_Picks of the day, not the pick on screen now: so "best", not "pick".
-  if (best !== undefined && best > 0) parts.push(`Your best today: ${best}`);
+  if (best !== undefined && best > 0) parts.push(`Your highest today: ${best}`);
   if (s > 0) parts.push(p.days[today] ? `${s}-day streak` : `${s}-day streak, play today to keep it`);
   return parts.length === 0 ? null : parts.join(". ") + ".";
 }

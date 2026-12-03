@@ -11,7 +11,7 @@
 //   ahs      the local AHS simulator module
 //   warmup   a real 2-atom simulation with LocalSimulator("braket_ahs")
 // Then "ready" with the Limits. A Run: {type: "run", code, item}; printed lines come back batched,
-// capped at the line Limit. Stop is the page terminating this worker.
+// capped at the line Limit; one very long line is cut at the character Limit. Stop is the page terminating this worker.
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -27,6 +27,7 @@ let codePy: PyodideApi | null = null;
 let codeReady = false;
 let codeRunning = false;
 let maxLines = 2000;
+let maxLineChars = 20000;
 
 // ---- printed lines: batched, capped, flushed from inside the print callback ----
 // While the visitor's Python runs, this worker's timers cannot fire, so the batch is sent from the
@@ -34,6 +35,7 @@ let maxLines = 2000;
 let outBuffer: string[] = [];
 let outCount = 0;
 let outCut = false;
+let outLineCut = false;
 let outLast = 0;
 
 function flushOut(): void {
@@ -56,7 +58,15 @@ function printed(line: string): void {
     return;
   }
   outCount++;
-  outBuffer.push(line);
+  // One very long line is cut like the lines are: the rest is dropped and the page says so once.
+  const tooLong = line.length > maxLineChars;
+  outBuffer.push(tooLong ? line.slice(0, maxLineChars) : line);
+  if (tooLong && !outLineCut) {
+    outLineCut = true;
+    flushOut();
+    send({ type: "line_cut", chars: maxLineChars });
+    return;
+  }
   if (outBuffer.length >= 100 || performance.now() - outLast > 50) flushOut();
 }
 
@@ -121,6 +131,7 @@ _n
   );
   const limits = JSON.parse(String(py.runPython("import json\nfrom atommap.code import LIMITS\njson.dumps(LIMITS)")));
   maxLines = Number(limits.lines) || maxLines;
+  maxLineChars = Number(limits.line_chars) || maxLineChars;
   py.registerJsModule("atommap_code_host", {
     // Printed lines first, so the page shows them in the order the code made them.
     emit: (json: string) => {
@@ -149,6 +160,7 @@ async function handleRun(code: string, item: string | null): Promise<void> {
   outBuffer = [];
   outCount = 0;
   outCut = false;
+  outLineCut = false;
   outLast = performance.now();
   const t = performance.now();
   let out: any;

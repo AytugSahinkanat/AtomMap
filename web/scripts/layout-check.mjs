@@ -1192,7 +1192,7 @@ try {
 // Skipped with VITE_RULE_MAPS=0. The page must agree with the switch: the cards exist exactly when it is on.
 // Decision: both maps are run in Part 2 (Park trees and Billboards: Map_Scene, Run_Scene, Results_Scene,
 // list open, at both sizes), because a Billboards run takes about a minute and that fits.
-// Here: the cards in the "Rules from real life" tab, the Billboards note on its card, the Lab with
+// Here: the cards in the "Spacing rules" tab, the Billboards note on its card, the Lab with
 // Billboards' read-only r note, and the facing ticks of Billboards (screenshots, FIT and 4x, and their
 // contrast against the plate from rendered pixels, 3:1 for a graphic, WCAG 1.4.11).
 const TICK_MIN_CONTRAST = 3;
@@ -1275,7 +1275,7 @@ try {
   const cardsOn = await (async () => {
     const { ctx, page } = await chooseContext(WIDE, origin);
     const both = page.locator('.map-card[data-slug="park-trees"], .map-card[data-slug="billboards"]');
-    await page.getByRole("tab", { name: "Rules from real life" }).click();
+    await page.getByRole("tab", { name: "Spacing rules" }).click();
     // The cards are drawn once the maps' checks are read; give them time before saying they are missing.
     await page.waitForFunction(() => document.querySelectorAll('.map-card[data-slug="park-trees"], .map-card[data-slug="billboards"]').length >= 2, undefined, { timeout: RULE_ON ? 15_000 : 2_000 }).catch(() => {});
     const n = await both.count();
@@ -1287,10 +1287,10 @@ try {
   if (!RULE_ON) {
     console.log("layout-check: this is the VITE_RULE_MAPS=0 build; the rule map part is skipped (and the two maps are not listed)");
   } else {
-    // 1. The cards in the "Rules from real life" tab, with the Billboards note.
+    // 1. The cards in the "Spacing rules" tab, with the Billboards note.
     for (const vp of VIEWPORTS) {
       const { ctx, page } = await chooseContext(vp, origin);
-      await page.getByRole("tab", { name: "Rules from real life" }).click();
+      await page.getByRole("tab", { name: "Spacing rules" }).click();
       await page.waitForTimeout(500);
       for (const slug of ["park-trees", "billboards"]) {
         const card = page.locator(`.map-card[data-slug="${slug}"]`);
@@ -1331,7 +1331,7 @@ try {
         lines.push(`${vp.name}  card ${slug.padEnd(28)} preview px ${g.drawn}  note ${g.note ? `"${g.note.text.slice(0, 40)}..."` : "none"}  screenshot ${shot}  ${bad.length === 0 ? "ok" : `FAIL: ${bad.join("; ")}`}`);
         for (const b of bad) problems.push(`${vp.name}, card ${slug}: ${b}`);
       }
-      await checkFlow(page, vp, "Maps_Page: Rules from real life");
+      await checkFlow(page, vp, "Maps_Page: Spacing rules");
       await ctx.close();
     }
     console.log(`layout-check: the rule map cards done at ${secs()}`);

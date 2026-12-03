@@ -107,7 +107,7 @@ export function createRunView(deps: RunDeps): RunView {
 
   const speedLabelEl = document.createElement("label");
   speedLabelEl.className = "run-speed";
-  speedLabelEl.append("Speed ");
+  speedLabelEl.append("Replay rate ");
   const speedSelect = document.createElement("select");
   for (const v of SPEED_STEPS) {
     const o = document.createElement("option");
@@ -118,16 +118,12 @@ export function createRunView(deps: RunDeps): RunView {
   speedSelect.value = String(DEFAULT_SPEED);
   speedLabelEl.append(speedSelect);
 
-  const nextButton = document.createElement("button");
-  nextButton.type = "button";
-  nextButton.textContent = "Next round";
-  nextButton.hidden = true;
 
   const skipButton = document.createElement("button");
   skipButton.type = "button";
   skipButton.textContent = "Skip to the end";
 
-  controls.append(speedLabelEl, nextButton, skipButton);
+  controls.append(speedLabelEl, skipButton);
 
   const errorBox = document.createElement("div");
   errorBox.className = "error run-error";
@@ -151,11 +147,10 @@ export function createRunView(deps: RunDeps): RunView {
   let failed = false;
   let active = false;
   let reduced = false;
-  // Reduced motion: own cursor and state, one Round per step.
+  // Reduced motion: no replay and no steps. Events are taken in as they arrive (own cursor and state),
+  // nothing is drawn on the map, and the Results_Scene comes when the run is done.
   let rState: PlaybackState | null = null;
   let rCursor = 0;
-  /** Reduced motion: skip was pressed, so events that arrive later are applied at once too. */
-  let rSkipped = false;
   let lastRound: number | null = null;
 
   const eventsPerSecond = (): number => Number(speedSelect.value) || DEFAULT_SPEED;
@@ -234,9 +229,8 @@ export function createRunView(deps: RunDeps): RunView {
     finished = true;
     active = false;
     player?.stop();
-    const hadFocus = focusInside(controls, document.activeElement);
+    const hadFocus = focusInside(controls, document.activeElement) || document.activeElement === status;
     skipButton.disabled = true;
-    nextButton.disabled = true;
     controls.hidden = true; // finished: the speed/skip bar goes (display:none, so nothing focusable stays)
     el.classList.add('run-done');
     const st = currentState();
@@ -247,50 +241,23 @@ export function createRunView(deps: RunDeps): RunView {
     deps.onFinished(resultValue, hadFocus);
   }
 
-  // ---- reduced motion steps ----
-  /** End index of the next Round's events, or null while that Round is not complete. */
-  function nextEnd(): number | null {
-    const buf = deps.buffer;
-    let r: number | null = null;
-    for (let i = rCursor; i < buf.length; i++) {
-      const e = buf[i];
-      if (e.competitor !== "Hybrid") continue;
-      if (r === null) r = e.round;
-      else if (e.round !== r) return i;
+  // ---- reduced motion: take the events in, draw once at the end ----
+  function absorb(): void {
+    if (rState === null || map === null) return;
+    for (; rCursor < deps.buffer.length; rCursor++) rState = apply(rState, deps.buffer[rCursor] as PlaybackEvent);
+    status.textContent = rState.statusLine || "Starting the run…";
+    if (rState.round !== null && rState.round !== lastRound) {
+      lastRound = rState.round;
+      map.announce(`Round ${rState.round}.`);
     }
-    return resultIn ? buf.length : null;
+    deps.onProgress?.(rCursor);
+    tryFinish();
   }
-
-  function updateNextButton(): void {
-    if (!reduced || finished || failed) return;
-    const ready = rCursor < deps.buffer.length && nextEnd() !== null;
-    nextButton.disabled = !ready;
-    if (!ready && rCursor < deps.buffer.length) status.textContent = "Waiting for the next round…";
-  }
-
-  function stepTo(end: number): void {
-    if (rState === null) return;
-    // Reduced motion: no replay. The histogram shows the last Group of the step with all its shots.
-    for (; rCursor < end; rCursor++) rState = apply(rState, deps.buffer[rCursor] as PlaybackEvent);
-    sync(rState, 0, true, settledView(rState));
-    updateNextButton();
-  }
-
-  nextButton.addEventListener("click", () => {
-    const end = nextEnd();
-    if (end !== null) stepTo(end);
-  });
-
   skipButton.addEventListener("click", () => {
     if (!active) return;
-    if (reduced) {
-      rSkipped = true;
-      stepTo(deps.buffer.length);
-    }
-    else player?.skip();
+    player?.skip();
     tryFinish();
   });
-
   backButton.addEventListener("click", () => {
     hide();
     deps.onBack();
@@ -322,16 +289,12 @@ export function createRunView(deps: RunDeps): RunView {
       lastRound = null;
       reduced = deps.reducedMotion();
       rCursor = 0;
-      rSkipped = false;
       m.layer.reset();
       histogram.clear();
       errorBox.hidden = true;
-      controls.hidden = false;
       el.classList.remove('run-done');
       skipButton.disabled = false;
-      nextButton.hidden = !reduced;
-      nextButton.disabled = true;
-      speedLabelEl.hidden = reduced;
+      controls.hidden = reduced; // reduced motion: nothing to speed up or skip, the status line tells where the run is
       status.textContent = "Starting the run…";
       el.hidden = false;
       m.announce("Run started.");
@@ -354,23 +317,21 @@ export function createRunView(deps: RunDeps): RunView {
       }
     },
     focusSkip() {
-      if (!skipButton.disabled && !controls.hidden && !el.hidden) skipButton.focus();
+      if (el.hidden) return;
+      if (!skipButton.disabled && !controls.hidden) skipButton.focus();
+      else if (controls.hidden && active) status.focus({ preventScroll: true });
     },
     wake() {
       if (!active) return;
-      if (reduced) {
-        if (rSkipped) stepTo(deps.buffer.length);
-        else updateNextButton();
-      } else player?.wake();
+      if (reduced) absorb();
+      else player?.wake();
     },
     result(r) {
       if (!active) return;
       resultIn = true;
       resultValue = r;
       if (reduced) {
-        if (rSkipped) stepTo(deps.buffer.length);
-        else updateNextButton();
-        tryFinish();
+        absorb();
       } else {
         player?.wake();
         tryFinish();

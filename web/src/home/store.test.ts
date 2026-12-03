@@ -5,7 +5,6 @@ import { HOME_KEY, emptyHome, loadHome, pathCounts, recordExperiment, recordRun,
 import { CHALLENGE_IDS } from "../code/items";
 import { EXPERIMENTS } from "../lab/experiments";
 import { MAP_SLUGS, isMapSlug } from "../scenes/router";
-import { labTarget } from "../scenes/top-bar";
 
 const LISTED = ["hall", "kadikoy", "your-map", "today", "sf-bus", "nyc-bike"];
 const mem = (raw: string | null): StoreLike => ({ getItem: () => raw, setItem: () => {} });
@@ -96,7 +95,6 @@ describe("Property 13: the Home_Store never breaks the first page", () => {
             expect(n).toBeLessThanOrEqual(m);
           }
           expect(c.challenges === null).toBe(!codeArea);
-          expect(LISTED).toContain(labTarget(h, (s) => LISTED.includes(s)));
         },
       ),
       { numRuns: 200 },

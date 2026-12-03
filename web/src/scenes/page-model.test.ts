@@ -17,21 +17,21 @@ const ctx = (over: Partial<SectionCtx> = {}): SectionCtx => ({ shownGroups: ALL_
 describe("pageList", () => {
   it("is Home followed by the Nav items", () => {
     for (const codeArea of [true, false]) {
-      const list = pageList("home", HOME, listed, codeArea);
-      const nav = navItems(HOME, listed, codeArea);
+      const list = pageList("home", codeArea);
+      const nav = navItems(null, codeArea);
       expect(list.map((l) => l.label)).toEqual(["Home", ...nav.map((n) => n.label)]);
       expect(list.slice(1).map((l) => l.href)).toEqual(nav.map((n) => n.href));
     }
   });
 
   it("marks only the current page, and none for a Scene", () => {
-    expect(pageList("home", HOME, listed, true).filter((l) => l.current).map((l) => l.part)).toEqual(["home"]);
-    expect(pageList("measured", HOME, listed, true).filter((l) => l.current).map((l) => l.part)).toEqual(["measured"]);
-    expect(pageList(null, HOME, listed, true).some((l) => l.current)).toBe(false);
+    expect(pageList("home", true).filter((l) => l.current).map((l) => l.part)).toEqual(["home"]);
+    expect(pageList("measured", true).filter((l) => l.current).map((l) => l.part)).toEqual(["measured"]);
+    expect(pageList(null, true).some((l) => l.current)).toBe(false);
   });
 
-  it("PAGES has the four pages, Home first, and the Home title is the hero title", () => {
-    expect(PAGES.map((p) => p.id)).toEqual(["home", "maps", "how", "measured"]);
+  it("PAGES has the five pages, Home first, and the Home title is the hero title", () => {
+    expect(PAGES.map((p) => p.id)).toEqual(["home", "maps", "labpick", "how", "measured"]);
     expect(PAGES[0].h1).toBe(HERO_TITLE);
   });
 });

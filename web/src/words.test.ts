@@ -160,7 +160,7 @@ describe("the new texts use neutral words and no brand name", () => {
       ...PAGES.flatMap((p) => [p.label, p.h1, p.announce]),
       PANEL_NAV_LABEL,
       ON_THIS_PAGE,
-      ...pageList("home", { lastMap: null }, () => true, true).map((l) => l.label),
+      ...pageList("home", true).map((l) => l.label),
       ...sections,
     ];
     for (const t of texts) expect(problems(t), t).toEqual([]);

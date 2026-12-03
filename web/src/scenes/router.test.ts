@@ -13,6 +13,7 @@ describe("scene routes", () => {
     expect(formatRoute({ scene: "map", map: "hall" })).toBe("#/map/hall");
     expect(formatRoute({ scene: "run", map: "hall" })).toBe("#/map/hall/run");
     expect(formatRoute({ scene: "choose" })).toBe("#/maps");
+    expect(formatRoute({ scene: "labpick" })).toBe("#/lab");
     expect(formatRoute({ scene: "home" })).toBe("#/");
     expect(formatRoute({ scene: "how" })).toBe("#/how");
   });
@@ -27,8 +28,10 @@ describe("scene routes", () => {
     expect(parseRoute("#/how")).toEqual({ scene: "how" });
     expect(parseRoute("#/maps")).toEqual({ scene: "choose" });
     expect(parseRoute("#/maps/")).toEqual({ scene: "choose" });
+    expect(parseRoute("#/lab")).toEqual({ scene: "labpick" });
+    expect(parseRoute("#/lab/")).toEqual({ scene: "labpick" });
     const pages: [Route, string | null][] = [
-      [{ scene: "home" }, "home"], [{ scene: "how" }, "how"], [{ scene: "choose" }, "maps"], [{ scene: "measured" }, "measured"],
+      [{ scene: "home" }, "home"], [{ scene: "how" }, "how"], [{ scene: "choose" }, "maps"], [{ scene: "labpick" }, "labpick"], [{ scene: "measured" }, "measured"],
       [{ scene: "map", map: "hall" }, null], [{ scene: "code", item: null }, null],
     ];
     for (const [r, p] of pages) expect(pageOf(r)).toBe(p);

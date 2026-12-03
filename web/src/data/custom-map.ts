@@ -23,6 +23,13 @@ export function tooLargeReason(): string {
 export const NO_POINTS_REASON = "There are no points in this text.";
 export const NOT_MAP_TEXT_REASON = "This is neither CSV nor GeoJSON.";
 
+/** The message for a file that is not text (a picture, a zip): never the raw characters of it. */
+export const NOT_TEXT_REASON = "This file isn't a text file. Use a CSV or GeoJSON file.";
+/** True when the first line has a replacement character or a control character other than tab (what a binary file decodes to). */
+export function firstLineIsNotText(text: string): boolean {
+  const first = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/, 1)[0] ?? "";
+  return /[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(first);
+}
 function tooManyReason(count: number, limit: number): string {
   return `There are ${count} points. The limit is ${limit}.`;
 }
@@ -44,6 +51,7 @@ export function detectKind(text: string, fileName?: string): MapTextKind {
 /** Read the text as CSV or GeoJSON. `limit` is the Point_Limit. */
 export function parseMapText(text: string, kind: MapTextKind, limit: number): ParseResult {
   if (text.length > MAX_TEXT_BYTES) return fail(tooLargeReason());
+  if (firstLineIsNotText(text)) return fail(NOT_TEXT_REASON);
   try {
     return kind === "geojson" ? parseGeoJson(text, limit) : parseCsv(text, limit);
   } catch {

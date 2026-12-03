@@ -331,10 +331,10 @@ describe("the VITE_RULE_MAPS=0 build lists exactly the six maps", () => {
     expect(maps.MAPS).toHaveLength(6);
     expect(maps.MAPS.map((m) => m.slug)).toEqual(SIX);
   });
-  it("the Map_Switcher and the 'Rules from real life' tab show only the wifi hall", async () => {
+  it("the Map_Switcher and the 'Spacing rules' tab show only the wifi hall", async () => {
     const maps = await mapsWith(false);
     const groups = switcherGroups(maps.MAPS, "hall");
-    const rules = groups.find((g) => g.label === "Rules from real life")!;
+    const rules = groups.find((g) => g.label === "Spacing rules")!;
     expect(rules.links.map((l) => l.label)).toEqual(["Wifi hall"]);
     expect(groups.flatMap((g) => g.links.map((l) => l.slug))).toEqual(["kadikoy", "sf-bus", "nyc-bike", "hall", "your-map", "today"]);
     expect(maps.MAPS.filter((m) => m.group === "rules").map((m) => m.slug)).toEqual(["hall"]);
@@ -356,8 +356,8 @@ describe("the VITE_RULE_MAPS=0 build lists exactly the six maps", () => {
   it("with RULE_MAPS on and both checks passing: the two maps join the Rules group, after the wifi hall", async () => {
     const maps = await mapsWith(true, passingFile());
     expect(maps.MAPS).toHaveLength(8);
-    const rules = switcherGroups(maps.MAPS, "hall").find((g) => g.label === "Rules from real life")!;
-    expect(rules.links.map((l) => l.label)).toEqual(["Wifi hall", "Loring Park", "Minneapolis freeways"]);
+    const rules = switcherGroups(maps.MAPS, "hall").find((g) => g.label === "Spacing rules")!;
+    expect(rules.links.map((l) => l.label)).toEqual(["Wifi hall", "Park trees", "Billboards"]);
   });
 });
 

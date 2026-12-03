@@ -19,8 +19,8 @@ describe("with CODE_AREA off no link goes to #/code", () => {
     for (const home of [emptyHome(), finishedMaps]) {
       const strip = stripCards(pathCounts(home, LISTED, [], false), "#/map/hall/lab");
       const all = [
-        ...hrefs(navItems(home, isListed, false)),
-        ...hrefs(heroButtons("hall", false)),
+        ...hrefs(navItems(null, false)),
+        ...hrefs(heroButtons(false)),
         ...strip.flatMap((c) => (c.link ? [c.link.href ?? ""] : [])),
       ];
       expect(all.filter((h) => h.startsWith("#/code"))).toEqual([]);
@@ -35,8 +35,8 @@ describe("with CODE_AREA off no link goes to #/code", () => {
 
 describe("with CODE_AREA on the links are there", () => {
   it("one in the Nav, one in the hero, and the Path_Strip sends step 3 to the code area", () => {
-    expect(hrefs(navItems(emptyHome(), isListed, true))).toContain("#/code");
-    expect(hrefs(heroButtons("hall", true))).toContain("#/code");
+    expect(hrefs(navItems(null, true))).toContain("#/code");
+    expect(hrefs(heroButtons(true))).toContain("#/code");
     const strip = stripCards(pathCounts(finishedMaps, LISTED, [], true), "#/map/hall/lab");
     expect(strip[2].link?.href).toBe("#/code");
     expect(parseRoute("#/code/ring", true)).toEqual({ scene: "code", item: "ring" });

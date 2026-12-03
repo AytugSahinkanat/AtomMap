@@ -552,7 +552,7 @@ html.lab-open .app-bar { display: none; }
 }
 .lab-entrance-text { margin: 0; font: 500 0.78rem var(--font-mono); letter-spacing: 0.32em; color: var(--text); }
 
-/* The map entrance: a small map draws itself, a magnifying glass glides over it. Calm, no bounce. */
+/* The map entrance: a small map draws itself and a pin drops in. Calm, no bounce. */
 .map-entrance {
   position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
   background-color: #0b0d17;

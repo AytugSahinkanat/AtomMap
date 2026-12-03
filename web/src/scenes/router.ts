@@ -7,6 +7,7 @@
 //   #/map/<map>/run            Run_Scene
 //   #/map/<map>/results        Results_Scene
 //   #/map/<map>/lab            the lab (experience task 14)
+//   #/lab                      the page "Choose a map for the lab" (a Content_Page)
 //   #/results                  the "What we measured" page (ui spec), unchanged
 //   #/code, #/code/<id>        the code area (code spec), on unless the build has VITE_CODE_AREA=0
 //
@@ -23,12 +24,13 @@ export type Route =
   | { scene: "home" }
   | { scene: "how" }
   | { scene: "choose" } // the Maps_Page, #/maps
+  | { scene: "labpick" } // the page "Choose a map for the lab", #/lab
   | { scene: "measured" }
   | { scene: "code"; item: string | null }
   | { scene: MapScene; map: MapSlug };
 
 /** The Content_Pages (pages spec). */
-export type PageId = "home" | "how" | "maps" | "measured";
+export type PageId = "home" | "how" | "maps" | "labpick" | "measured";
 
 /** The Content_Page of a route, or null for the map Scenes and the code area. */
 export function pageOf(r: Route): PageId | null {
@@ -36,11 +38,14 @@ export function pageOf(r: Route): PageId | null {
     case "home": return "home";
     case "how": return "how";
     case "choose": return "maps";
+    case "labpick": return "labpick";
     case "measured": return "measured";
     default: return null;
   }
 }
 
+/** The address of the page "Choose a map for the lab": every way into the lab from outside a map goes here. */
+export const LAB_PICK_HASH = "#/lab";
 export function isMapSlug(s: string): s is MapSlug {
   return (MAP_SLUGS as readonly string[]).includes(s);
 }
@@ -58,6 +63,7 @@ export function parseRoute(hash: string, codeArea: boolean = CODE_AREA): Route {
   if (h === "/results") return { scene: "measured" };
   if (h === "/how" || h === "/how/") return { scene: "how" };
   if (h === "/maps" || h === "/maps/") return { scene: "choose" };
+  if (h === "/lab" || h === "/lab/") return { scene: "labpick" };
   const c = codeArea ? CODE_ROUTE.exec(h) : null;
   if (c) return { scene: "code", item: c[1] ?? null };
   const m = MAP_ROUTE.exec(h);
@@ -70,6 +76,7 @@ export function formatRoute(r: Route): string {
   if (r.scene === "home") return "#/";
   if (r.scene === "how") return "#/how";
   if (r.scene === "choose") return "#/maps";
+  if (r.scene === "labpick") return "#/lab";
   if (r.scene === "measured") return "#/results";
   if (r.scene === "code") return r.item ? `#/code/${r.item}` : "#/code";
   return r.scene === "map" ? `#/map/${r.map}` : `#/map/${r.map}/${r.scene}`;

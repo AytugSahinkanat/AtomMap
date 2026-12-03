@@ -1,10 +1,9 @@
 // The Top_Bar (experience spec, Requirement 28; design "Top_Bar, Brand_Mark and Nav"): the
 // Brand_Mark, the Wordmark, the Tag_Line, the Scene_Steps (handed in by the stage) and the Nav.
-// The pure parts (labTarget, navItems, currentPart) are tested natively; the DOM is built with
+// The pure parts (labMapOf, navItems, currentPart) are tested natively; the DOM is built with
 // textContent only.
 
 import { CODE_AREA } from "../settings";
-import { browserHome, loadHome, type HomeStore } from "../home/store";
 import { scrollLeftFor } from "./map-tabs";
 import { isMapSlug, parseRoute, type MapSlug, type Route } from "./router";
 import { prefersReducedMotion } from "./transitions";
@@ -36,18 +35,20 @@ export interface NavItem {
   href: string;
 }
 
-/** The map the Lab opens on: the last map with a finished run if it is still listed, else the hall. */
-export function labTarget(home: Pick<HomeStore, "lastMap">, isListed: (slug: string) => boolean): MapSlug {
-  const last = home.lastMap;
-  return last !== null && isListed(last) ? (last as MapSlug) : "hall";
+/** The map the Lab opens on from this route: the map of a map Scene, else none (the Lab then asks for a map). */
+export function labMapOf(r: Route, isListed: (slug: string) => boolean): MapSlug | null {
+  if (r.scene !== "map" && r.scene !== "run" && r.scene !== "results" && r.scene !== "lab") return null;
+  return isListed(r.map) ? r.map : null;
 }
-
-/** The Nav links, in order. "Code" is only there while the build has the code area on. */
-export function navItems(home: Pick<HomeStore, "lastMap">, isListed: (slug: string) => boolean, codeArea: boolean): NavItem[] {
+/**
+ * The Nav links, in order. "Code" is only there while the build has the code area on. The Lab link opens the
+ * lab of `labMap` (the map being looked at); with no map it goes to the page "Choose a map for the lab".
+ */
+export function navItems(labMap: MapSlug | null, codeArea: boolean): NavItem[] {
   const items: NavItem[] = [
     { part: "maps", label: "Maps", href: "#/maps" },
     { part: "how", label: "How it works", href: "#/how" },
-    { part: "lab", label: "Lab", href: `#/map/${labTarget(home, isListed)}/lab` },
+    { part: "lab", label: "Lab", href: labMap === null ? "#/lab" : `#/map/${labMap}/lab` },
   ];
   if (codeArea) items.push({ part: "code", label: "Code", href: "#/code" });
   items.push({ part: "measured", label: "What we measured", href: "#/results" });
@@ -60,7 +61,7 @@ export function currentPart(r: Route): NavPart | null {
   if (r.scene === "how") return "how";
   if (r.scene === "measured") return "measured";
   if (r.scene === "code") return "code";
-  if (r.scene === "lab") return "lab";
+  if (r.scene === "lab" || r.scene === "labpick") return "lab";
   return "maps";
 }
 
@@ -133,13 +134,12 @@ export function createTopBar(opts: TopBarOptions): TopBar {
   el.append(nav, source);
 
   function build(): void {
-    const home = loadHome(browserHome());
     const route = parseRoute(location.hash, codeArea);
     const current = currentPart(route);
     if (route.scene === "home") brand.setAttribute("aria-current", "page");
     else brand.removeAttribute("aria-current");
     nav.replaceChildren();
-    for (const item of navItems(home, (s) => isMapSlug(s) && opts.isListed(s), codeArea)) {
+    for (const item of navItems(labMapOf(route, (s) => isMapSlug(s) && opts.isListed(s)), codeArea)) {
       const a = document.createElement("a");
       a.className = "nav-link";
       a.href = item.href;

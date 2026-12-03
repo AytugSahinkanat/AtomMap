@@ -25,7 +25,7 @@ On a big screen the site should look like a finished website. Today it sits in a
 1. THE Top_Bar SHALL be full width with a bottom line, 72 px tall above 1440 px of window width and 64 px at or below it, on the Content_Pages.
 2. IT SHALL show the brand (logo, AtomMap, the Tag_Line; the Tag_Line hides at 1180 px or less), the Nav pill (12.5 px mono, the current page marked) and a "Source ↗" link to the repository, opening in a new tab with `rel="noopener noreferrer"`. THE Source link SHALL hide on phones (the footer has it).
 3. THE Top_Bar SHALL be the same on every Scene. On the Map_Scenes only its inner width changes.
-4. ON the Content_Pages ONLY, an announcement bar above the Top_Bar SHALL be 36 px tall, 11.5 px mono uppercase, centred: a "NEW" chip, "Two maps whose rule comes from real life: park trees and billboards" and "Open the maps →" (`#/maps`). On phones the text SHALL be "Two new rule maps".
+4. ON the Content_Pages ONLY, an announcement bar above the Top_Bar SHALL be 36 px tall, 11.5 px mono uppercase, centred: a "NEW" chip, "Two maps whose spacing follows a law or published guidelines: park trees and billboards" and "Open the maps →" (`#/maps`). On phones the text SHALL be "Two new rule maps".
 5. THE announcement SHALL be shown only when both rule maps are listed, computed by the rule of their cards.
 
 ### Requirement 3: Home

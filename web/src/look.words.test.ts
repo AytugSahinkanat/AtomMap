@@ -19,7 +19,8 @@ import { GROUPS } from "./scenes/map-tabs";
 import { MAPS, mapTags } from "./scenes/maps";
 import { SWITCHER_LABEL, switcherGroups } from "./scenes/map-switcher";
 import { mapCaption } from "./scenes/map-caption";
-import { CHOOSE_QUESTION, CHOOSE_TITLE } from "./scenes/choose";
+import { CHOOSE_QUESTION, CHOOSE_TITLE, LAB_VARIANT } from "./scenes/choose";
+import { lineCutText } from "./code/messages";
 import { TAG_LINE, WORDMARK, navItems } from "./scenes/top-bar";
 
 /** Whole words, any case. */
@@ -81,7 +82,7 @@ describe("the new texts use neutral words only", () => {
   it("the hero", () => {
     expectClean([
       HERO_EYEBROW, HERO_TITLE, HERO_TEAL, HERO_NOTE, HERO_PLATE_LABEL, heroMuted(false), heroMuted(true),
-      ...heroButtons("hall", true).map((b) => b.label),
+      ...heroButtons(true).map((b) => b.label),
       RING_CANVAS_LABEL, BARS_TITLE, SHOTS_ERROR,
       ...[false, true].flatMap((a) => [false, true].flatMap((b) => [false, true].map((c) => pauseLabel(a, b, c)))),
     ]);
@@ -124,6 +125,7 @@ describe("the new texts use neutral words only", () => {
     const measured = new Set(MAPS.map((m) => m.slug));
     const texts = [
       "MAPS", CHOOSE_TITLE, CHOOSE_QUESTION, SWITCHER_LABEL,
+      LAB_VARIANT.title, LAB_VARIANT.eyebrow, LAB_VARIANT.question, LAB_VARIANT.openLabel("Wifi hall"), lineCutText(20000),
       ...GROUPS.map((g) => g.label),
       ...MAPS.flatMap((m) => [m.name, m.title, m.shortName, m.credit ?? ""]),
       ...MAPS.flatMap((m) => [true, false].flatMap((isNew) => mapTags({ slug: m.slug, isNew }, measured).map((t) => t.text))),
@@ -145,7 +147,7 @@ describe("the new texts use neutral words only", () => {
   });
   it("the Nav, the Wordmark and the Tag_Line", () => {
     const listed = (s: string) => MAPS.some((m) => m.slug === s);
-    expectClean([WORDMARK, TAG_LINE, ...[false, true].flatMap((c) => navItems(emptyHome(), listed, c).map((i) => i.label))], true);
+    expectClean([WORDMARK, TAG_LINE, ...[false, true].flatMap((c) => navItems(null, c).map((i) => i.label))], true);
     expect(TAG_LINE).toBe("SIMULATED ATOMS · REAL MAPS");
   });
 });

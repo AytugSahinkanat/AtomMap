@@ -351,3 +351,16 @@ Built on December 1, after the Code_Area's final checkpoint is green; frozen tha
   ]
 }
 ```
+## Fix round after the QA report (owner's decisions of 2 December)
+
+- [x] Lab ways in: inside a map "Lab" opens that map's lab, anywhere else the page "Choose a map for the lab" (`#/lab`, `labpick`) comes first; `labTarget` is gone (`scenes/top-bar.ts`, `choose.ts`, `router.ts`, `page-model.ts`, `main.ts`; tests `lab-ways-in.test.ts`, `top-bar.test.ts`; smoke `labWaysInFlow`)
+- [x] Reduced motion: the run does not step; no "Next round", no "Skip to the end"; the Results_Scene comes when the run is done (`screens/run.ts`; smoke checks both buttons are absent)
+- [x] The magnifying glass is out of the map entrance (`scenes/map-entrance.ts`, `map-way-in.test.ts`)
+- [x] The Map_Switcher names are the card names (`map-switcher.ts`); Your map says "This file isn't a text file. Use a CSV or GeoJSON file." for a binary file (`data/custom-map.ts`)
+## Text review round (kept findings, owner and author checked each against the code)
+
+- [x] Banned words out of visible text: "Your best today: N" is now "Your highest today: N" (`daily/progress.ts`, the stored field keeps its name); the replay control is "Replay rate " (`screens/run.ts`); the README says "highest count" and "replay rate"
+- [x] The warm-up stage reads "Running a tiny test so the simulator is warm before your first run." (`screens/loading.ts`)
+- [x] The rule maps claim only what we can back: the announcement reads "... maps whose spacing follows a law or published guidelines: ..." (`scenes/announcement.ts`), the Map_Group tab is "Spacing rules" (`scenes/map-tabs.ts`), and the README says billboards use a state law and park trees a distance we chose inside two published guidelines
+- [x] The README repository layout line for `.kiro/` matches "Built with Kiro"; the meta description ends "with simulated atoms."
+- [x] The 4 µm note says only what the repo backs (code spec 3.5b)

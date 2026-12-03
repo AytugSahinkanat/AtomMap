@@ -1,32 +1,43 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { currentPart, labTarget, navItems } from "./top-bar";
+import { currentPart, labMapOf, navItems } from "./top-bar";
 import { HOME_KEY, emptyHome, loadHome, recordRun, saveHome } from "../home/store";
 import { parseRoute } from "./router";
 
 const listed = (s: string) => ["hall", "kadikoy", "your-map", "today"].includes(s);
 
-describe("labTarget", () => {
-  it("is the last map when it is still listed", () => {
-    expect(labTarget({ lastMap: "kadikoy" }, listed)).toBe("kadikoy");
+// Lab ways in: inside a map the Lab is that map's lab (also before a run); anywhere else it is the page #/lab.
+describe("labMapOf", () => {
+  it("is the map of every map Scene, also before any run", () => {
+    for (const hash of ["#/map/kadikoy", "#/map/kadikoy/run", "#/map/kadikoy/results", "#/map/kadikoy/lab"]) {
+      expect(labMapOf(parseRoute(hash, true), listed), hash).toBe("kadikoy");
+    }
+    expect(labMapOf(parseRoute("#/map/your-map", true), listed)).toBe("your-map");
+    expect(labMapOf(parseRoute("#/map/today", true), listed)).toBe("today");
   });
-  it("is the wifi hall without a last map or when it is not listed", () => {
-    expect(labTarget({ lastMap: null }, listed)).toBe("hall");
-    expect(labTarget({ lastMap: "sf-bus" }, listed)).toBe("hall");
+  it("is none on every other page, and for a map that is not listed", () => {
+    for (const hash of ["#/", "#/maps", "#/how", "#/results", "#/code", "#/code/ring", "#/lab"]) {
+      expect(labMapOf(parseRoute(hash, true), listed), hash).toBeNull();
+    }
+    expect(labMapOf(parseRoute("#/map/sf-bus", true), listed)).toBeNull();
+  });
+  it("is not changed by what ran before (the last map is not read)", () => {
+    expect(navItems(labMapOf(parseRoute("#/map/today", true), listed), true)[2].href).toBe("#/map/today/lab");
   });
 });
 
 describe("Nav", () => {
   it("has no Code link while CODE_AREA is off", () => {
-    const items = navItems(emptyHome(), listed, false);
+    const items = navItems(null, false);
     expect(items.map((i) => i.label)).toEqual(["Maps", "How it works", "Lab", "What we measured"]);
     expect(items.some((i) => i.href.startsWith("#/code"))).toBe(false);
   });
-  it("has Code between Lab and What we measured while it is on, and Lab follows the last map", () => {
-    const items = navItems({ ...emptyHome(), lastMap: "kadikoy" }, listed, true);
+  it("has Code between Lab and What we measured while it is on, and Lab opens the map being looked at", () => {
+    const items = navItems("kadikoy", true);
     expect(items.map((i) => i.label)).toEqual(["Maps", "How it works", "Lab", "Code", "What we measured"]);
     expect(items[2].href).toBe("#/map/kadikoy/lab");
     expect(items[4].href).toBe("#/results");
+    expect(navItems(null, true)[2].href).toBe("#/lab");
     expect(items[0].href).toBe("#/maps");
     expect(items[1].href).toBe("#/how");
   });
@@ -38,6 +49,7 @@ describe("Nav", () => {
     expect(currentPart(parseRoute("#/map/hall/results", true))).toBe("maps");
     expect(currentPart(parseRoute("#/map/hall/run", true))).toBe("maps");
     expect(currentPart(parseRoute("#/map/hall/lab", true))).toBe("lab");
+    expect(currentPart(parseRoute("#/lab", true))).toBe("lab");
     expect(currentPart(parseRoute("#/code/ring", true))).toBe("code");
     expect(currentPart(parseRoute("#/results", true))).toBe("measured");
   });
@@ -46,14 +58,14 @@ describe("Nav", () => {
 // Feature: pages, Property 3: At most one Nav item is current
 describe("Property 3: at most one Nav item is current", () => {
   const hashes = fc.oneof(
-    fc.constantFrom("", "#/", "#/maps", "#/how", "#/results", "#/code", "#/code/ring", "#/map/hall", "#/map/hall/run", "#/map/hall/results", "#/map/kadikoy/lab"),
+    fc.constantFrom("", "#/", "#/maps", "#/how", "#/results", "#/code", "#/code/ring", "#/map/hall", "#/map/hall/run", "#/map/hall/results", "#/map/kadikoy/lab", "#/lab"),
     fc.string(),
   );
   it("holds for any route and CODE_AREA setting; map Scenes mark Maps; Code only with CODE_AREA", () => {
     fc.assert(
       fc.property(hashes, fc.boolean(), (hash, codeArea) => {
         const route = parseRoute(hash, codeArea);
-        const items = navItems(emptyHome(), listed, codeArea);
+        const items = navItems(null, codeArea);
         const cur = currentPart(route);
         expect(items.filter((i) => i.part === cur).length).toBeLessThanOrEqual(1);
         if (route.scene === "home") expect(cur).toBeNull();

@@ -33,7 +33,6 @@ export function createHomePage(opts: HomePageOptions = {}): ContentPage {
     onActive: () => {},
     goTo: () => {},
     show() {
-      hero.refresh();
       strip.refresh();
       hero.setActive(true);
     },

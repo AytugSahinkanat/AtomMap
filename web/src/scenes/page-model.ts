@@ -21,6 +21,7 @@ export interface PageDef {
 export const PAGES: readonly PageDef[] = [
   { id: "home", label: "Home", href: "#/", h1: "Pick as many points as you can on a real map.", announce: "Home" },
   { id: "maps", label: "Maps", href: "#/maps", h1: "Choose a map", announce: "Choose a map" },
+  { id: "labpick", label: "Lab", href: "#/lab", h1: "Choose a map for the lab", announce: "Choose a map for the lab" },
   { id: "how", label: "How it works", href: "#/how", h1: "Four steps on a real map", announce: "How it works" },
   { id: "measured", label: "What we measured", href: "#/results", h1: "What we measured", announce: "What we measured" },
 ];
@@ -49,18 +50,13 @@ export interface PageLink {
 }
 
 /** The part of the Nav that stands for a page. */
-const PART_OF: Record<PageId, PagePart> = { home: "home", how: "how", maps: "maps", measured: "measured" };
+const PART_OF: Record<PageId, PagePart> = { home: "home", how: "how", maps: "maps", labpick: "lab", measured: "measured" };
 
 /** "Home" followed by the Nav items, so the panel and the Nav cannot drift. `page` null marks none (map Scenes, Lab, Code). */
-export function pageList(
-  page: PageId | null,
-  home: Parameters<typeof navItems>[0],
-  isListed: (slug: string) => boolean,
-  codeArea: boolean,
-): PageLink[] {
+export function pageList(page: PageId | null, codeArea: boolean): PageLink[] {
   const current = page === null ? null : PART_OF[page];
   const items: PageLink[] = [{ part: "home", label: "Home", href: "#/", current: current === "home" }];
-  for (const n of navItems(home, isListed, codeArea)) {
+  for (const n of navItems(null, codeArea)) {
     items.push({ part: n.part, label: n.label, href: n.href, current: current === n.part });
   }
   return items;
@@ -74,6 +70,7 @@ export function sectionsFor(page: PageId, ctx: SectionCtx): Section[] {
     case "how":
       return ctx.steps.slice(0, 4).map((s, i) => ({ kind: "tab", id: String(i + 1), label: `${s.number} ${s.title}` }));
     case "maps":
+    case "labpick":
       return GROUPS.filter((g) => ctx.shownGroups.includes(g.id)).map((g) => ({ kind: "tab", id: g.id, label: g.label }));
     case "measured": {
       if (ctx.measured === null) return [];

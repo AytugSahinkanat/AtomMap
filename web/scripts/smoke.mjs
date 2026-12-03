@@ -5,7 +5,8 @@
 //
 // Steps, twice (normal motion, then reducedMotion "reduce"), each in a fresh browser context: the
 // Choose_Scene shows before the simulator is ready; the wifi hall card; wait for the enabled Run
-// button; Run (Run #1, fixed in the test page only); "Skip to the end"; the Results_Scene within
+// button; Run (Run #1, fixed in the test page only); "Skip to the end" (with reduced motion there is none:
+// the run does not step and the Results_Scene comes by itself); the Results_Scene within
 // RESULTS_LAG_S of the worker's result; four ready cards; the answer headline with the most picks;
 // with reduced motion no Element.animate call. On the Choose_Scene (Requirement 38.3): the Wordmark,
 // the hero caption counting ("All 100 shots." with reduced motion), following an atom by ArrowRight
@@ -328,8 +329,8 @@ async function flow(name, reducedMotion) {
     await chooseChecks(page, reducedMotion === "reduce", say, fail);
     await navChecks(page, say, fail);
     await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
-    // The wifi hall is in the "Rules from real life" Map_Group (Requirement 33); select its tab first.
-    await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
+    // The wifi hall is in the "Spacing rules" Map_Group (Requirement 33); select its tab first.
+    await page.getByRole("tab", { name: "Spacing rules" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: /^Open Wifi hall/ }).click({ timeout: 30_000 });
     await page.waitForFunction(() => document.querySelectorAll("main.mapflow").length === 1, undefined, { timeout: 30_000 });
     const runText = await page.locator(".run-row button").first().textContent();
@@ -341,10 +342,21 @@ async function flow(name, reducedMotion) {
     if (!(chooseAt < readyAt)) fail("the Choose_Scene did not show before the simulator was ready");
     say("simulator ready");
     await run.click({ timeout: LOAD });
-    const skipBtn = page.getByRole("button", { name: "Skip to the end" });
-    await skipBtn.waitFor({ state: "visible", timeout: RUN });
-    await skipBtn.click({ timeout: RUN });
-    say("Run and skip pressed");
+    if (reducedMotion === "reduce") {
+      // Reduced motion: the run does not step round by round. No "Next round", no Skip; the Results_Scene
+      // comes by itself when the run is done.
+      await page.locator(".run-view:not([hidden])").waitFor({ state: "attached", timeout: RUN }).catch(() => {});
+      const next = await page.getByRole("button", { name: "Next round" }).count();
+      const skip = await page.getByRole("button", { name: "Skip to the end" }).count();
+      if (next !== 0) fail(`the run scene has a "Next round" button with reduced motion (${next})`);
+      if (skip !== 0) fail(`the run scene has a "Skip to the end" button with reduced motion (${skip})`);
+      say("Run pressed, waiting for the results scene without any step");
+    } else {
+      const skipBtn = page.getByRole("button", { name: "Skip to the end" });
+      await skipBtn.waitFor({ state: "visible", timeout: RUN });
+      await skipBtn.click({ timeout: RUN });
+      say("Run and skip pressed");
+    }
     await page.waitForFunction(() => window.__resultsSceneAt !== null, undefined, { timeout: RUN }).catch(() => {});
     await page.waitForFunction(
       () => document.querySelectorAll('[role="radiogroup"] .score-card[data-state="ready"]').length === 4,
@@ -492,7 +504,7 @@ async function frameFlow() {
 /**
  * The two Rule_Maps (rule-maps spec, Requirement 11.5). Whether the build lists them is told by
  * VITE_RULE_MAPS=0 in this process (on unless it is "0", the same rule the build uses), and the page must agree with it.
- * With the switch on (the default): each map opens from its card in the "Rules from real life" tab, its Map_Caption
+ * With the switch on (the default): each map opens from its card in the "Spacing rules" tab, its Map_Caption
  * shows the real counts while the Map_Opening plays, the Billboards card carries its note; Park trees
  * runs, the Results_Scene follows, all four cards show the quantum share (0% too) and, when the hybrid's
  * share is 0, the "atoms were not needed" note shows on the card and in the Answer_Box. With the switch
@@ -546,7 +558,7 @@ async function ruleFlow() {
       page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
       await page.goto(origin + "/#/maps", { timeout: 30_000 });
       await page.getByRole("heading", { name: "Choose a map" }).waitFor({ state: "visible", timeout: 30_000 });
-      await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
+      await page.getByRole("tab", { name: "Spacing rules" }).click({ timeout: 30_000 });
       const card = page.locator(`.map-card[data-slug="${m.slug}"]`);
       if ((await card.count()) !== 1) { bad(`${m.title} has no card in a build with rule maps on (default)`); await page.close(); continue; }
       await card.locator(".map-card-status").waitFor({ state: "hidden", timeout: LOAD }).catch(() => {});
@@ -661,6 +673,10 @@ async function labEntranceFlow(reduced) {
         const link = page.locator("a", { hasText: "Open the lab" }).first();
         if ((await link.count()) === 0) { bad("home has no link with the text \"Open the lab\""); continue; }
         await link.click({ timeout: 30_000 });
+        // From the home page the lab asks for a map first: the wifi hall's card opens its lab with the entrance.
+        await page.locator("#lab-pick-title").waitFor({ state: "visible", timeout: 30_000 });
+        await page.getByRole("tab", { name: "Spacing rules" }).click({ timeout: 30_000 });
+        await page.locator('.map-card[data-slug="hall"] .map-card-open').click({ timeout: 30_000 });
       } else {
         await page.goto(origin + "/#/map/hall/lab", { timeout: 30_000 });
       }
@@ -738,6 +754,65 @@ async function labDetailsFlow() {
   }
 }
 /**
+ * The lab's ways in (owner's decision of 2 December): inside a map, the top Lab opens THAT map's lab, also before
+ * any run; from anywhere else (the footer, a plain #/lab) the page "Choose a map for the lab" comes first and a card
+ * opens that map's lab with the entrance.
+ */
+async function labWaysInFlow() {
+  const name = "lab ways in";
+  const bad = (m) => problems.push(`${name}: ${m}`);
+  const labIn = (page) =>
+    page.waitForFunction(() => !document.querySelector(".lab-entrance") && document.querySelector('main.mapflow[data-scene="lab"] .lab-col') && getComputedStyle(document.querySelector(".lab-col")).opacity === "1", undefined, { timeout: 15_000 });
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  page.on("request", (r) => urls.push(r.url()));
+  page.on("pageerror", (e) => problems.push(`${name}: page error: ${e.message}`));
+  try {
+    // 1. On #/map/kadikoy with no run, the top Lab opens the Kadikoy lab (r 150), not the hall's (r 20).
+    await page.goto(`${origin}/#/map/kadikoy`, { timeout: 30_000 });
+    await page.locator('main.mapflow[data-scene="map"] ul[aria-label="Points"] li').first().waitFor({ state: "attached", timeout: 60_000 });
+    await page.locator('.nav-link[data-part="lab"]').click({ timeout: 30_000 });
+    await labIn(page);
+    const inside = await page.evaluate(() => ({ hash: location.hash, r: document.querySelector("#lab-r")?.value ?? "" }));
+    console.log(`smoke (${name}): top Lab on #/map/kadikoy: ${JSON.stringify(inside)} at ${secs()}`);
+    if (inside.hash !== "#/map/kadikoy/lab" || inside.r !== "150") bad(`the top Lab on #/map/kadikoy gave ${JSON.stringify(inside)}, expected #/map/kadikoy/lab and r 150`);
+    // 2. The footer Lab (on a page) opens the choose page, and a card opens that map's lab.
+    await page.goto(`${origin}/#/how`, { timeout: 30_000 });
+    await page.getByRole("heading", { level: 1, name: "Four steps on a real map" }).waitFor({ state: "visible", timeout: 30_000 });
+    await page.locator('.site-footer a.footer-link', { hasText: /^Lab$/ }).click({ timeout: 30_000 });
+    await page.getByRole("heading", { level: 1, name: "Choose a map for the lab" }).waitFor({ state: "visible", timeout: 30_000 });
+    await page.waitForTimeout(500);
+    const choose = await page.evaluate(() => ({
+      hash: location.hash,
+      h1s: [...document.querySelectorAll("h1")].map((h) => h.textContent.trim()),
+      current: [...document.querySelectorAll('.nav-link[aria-current="page"]')].map((e) => e.dataset.part),
+      roots: document.querySelectorAll(".page-slot > *").length,
+      footer: !!document.querySelector(".site-footer:not([hidden])"),
+      panel: !!document.querySelector(".side-panel"),
+    }));
+    console.log(`smoke (${name}): footer Lab: ${JSON.stringify(choose)} at ${secs()}`);
+    if (choose.hash !== "#/lab") bad(`the footer Lab gave ${choose.hash}, expected #/lab`);
+    if (choose.h1s.length !== 1 || choose.roots !== 1) bad(`the choose page has ${choose.h1s.length} h1 and ${choose.roots} page roots`);
+    if (choose.current.length !== 1 || choose.current[0] !== "lab") bad(`aria-current is on ${JSON.stringify(choose.current)}, expected ["lab"]`);
+    if (!choose.footer || !choose.panel) bad(`the choose page lacks its footer (${choose.footer}) or side panel (${choose.panel})`);
+    await page.getByRole("tab", { name: "Spacing rules" }).click({ timeout: 30_000 });
+    await page.locator('.map-card[data-slug="hall"] .map-card-open').click({ timeout: 30_000 });
+    await labIn(page);
+    const card = await page.evaluate(() => ({ hash: location.hash, r: document.querySelector("#lab-r")?.value ?? "" }));
+    console.log(`smoke (${name}): card on the choose page: ${JSON.stringify(card)} at ${secs()}`);
+    if (card.hash !== "#/map/hall/lab" || card.r !== "20") bad(`the wifi hall card gave ${JSON.stringify(card)}, expected #/map/hall/lab and r 20`);
+    // 3. A plain #/lab address shows the choose page too.
+    await page.goto(`${origin}/#/maps`, { timeout: 30_000 });
+    await page.locator("#choose-title").waitFor({ state: "visible", timeout: 30_000 });
+    await page.evaluate(() => { location.hash = "#/lab"; });
+    await page.locator("#lab-pick-title").waitFor({ state: "visible", timeout: 30_000 });
+  } catch (e) {
+    bad(String(e.message).split("\n")[0]);
+  } finally {
+    await ctx.close();
+  }
+}
+/**
  * Page side of mapEntranceFlow: samples every frame from t0 until the entrance layer (or, for a card, the
  * container copy) has come and gone. Test page only. `start` is "load" (from the page start), "click"
  * (the first click on a link or a map card).
@@ -803,7 +878,7 @@ async function mapEntranceFlow() {
         await page.locator("#smoke-link").click({ timeout: 30_000 });
       } else {
         await page.goto(origin + "/" + hash, { timeout: 30_000 });
-        if (rulesTab) await page.getByRole("tab", { name: "Rules from real life" }).click({ timeout: 30_000 });
+        if (rulesTab) await page.getByRole("tab", { name: "Spacing rules" }).click({ timeout: 30_000 });
         const card = page.locator(`.map-card[data-slug="${cardSlug}"] .map-card-open`);
         await card.waitFor({ state: "visible", timeout: 30_000 });
         await page.locator(`.map-card[data-slug="${cardSlug}"] .map-card-status`).waitFor({ state: "hidden", timeout: 60_000 }).catch(() => {});
@@ -858,6 +933,7 @@ try {
   await labEntranceFlow(false);
   await labEntranceFlow(true);
   await labDetailsFlow();
+  await labWaysInFlow();
   await mapEntranceFlow();
   await frameFlow();
   await codeFlow();

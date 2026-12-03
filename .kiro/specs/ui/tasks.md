@@ -201,7 +201,7 @@ Task 6 writes and tests the script offline (no Overpass calls in tests). There i
 
   - [x] 8.6 Build the Run_Screen
     - Create `web/src/screens/run.ts`: speed control, skip button, plain-words status line, error message with a back button on a run `error`
-    - With `prefers-reduced-motion: reduce`: static steps, one state per Round with a "next round" button, no glow transitions or fades
+    - With `prefers-reduced-motion: reduce`: static steps, one state per Round with a "next round" button, no glow transitions or fades (Replaced on 3 dec 2026: with reduced motion the run goes straight to the results, see the experience spec.)
     - Show the Scoreboard when the run finishes
     - _Requirements: 3.1, 3.6, 3.7, 3.8, 3.9_
 

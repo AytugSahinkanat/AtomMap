@@ -114,5 +114,6 @@ The map Worker's request path must not move. After Task 1.1 (the shared boot) th
 
 - No new dependencies: no editor library, the same pinned wheels; the fonts are the site's own files. Pyodide stays at 0.27.7.
 - The Code_Area never touches `results.json`, `map-checks.json`, the fixtures or the map Worker's requests.
-- The Limits come from the measurement in the design: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse per Simulation, 2,000 lines per Run.
+- The Limits come from the measurement in the design: 10 atoms, 1,000 shots, 1,000 steps and a 4 µs pulse per Simulation, 2,000 lines per Run (and 20,000 characters per line, added after the QA report).
+- Fix round after the QA report (tests in `engine/tests`): `test_code_output_leak.py` (no text left for the next Run), `test_code_errors.py` (the `input()` and thread sentences), `test_code_spacing.py` (the 4 µm note, no raw warning, the simulation runs), `test_code_line_cap.py` (the 20,000 characters; the cut itself is in `worker/src/code-worker.ts`, its text `lineCutText` is tested in `web/src/code/code.test.ts`).
 - Word rules as in the app: plain English, "simulation" not "quantum computer", no speed claims, no "AI", no winner words.
